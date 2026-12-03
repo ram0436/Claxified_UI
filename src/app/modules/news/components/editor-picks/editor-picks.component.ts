@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { NewsService } from '../../service/news.service';
 import { NewsArticle, NewsCategory } from '../../model/News';
+import { formatRelativeTime, timestampMs } from '../../../../shared/utils/date-time.util';
 
 type DateFilter = 'all' | '24h' | '7d' | '30d';
 
@@ -54,8 +55,8 @@ export class EditorPicksComponent implements OnInit {
           .filter((a) => a.isFeatured || a.isTrending)
           .sort(
             (a, b) =>
-              new Date(b.publishedAt || b.createdAt).getTime() -
-              new Date(a.publishedAt || a.createdAt).getTime()
+              timestampMs(b.publishedAt || b.createdAt) -
+              timestampMs(a.publishedAt || a.createdAt)
           );
 
         this.loading = false;
@@ -85,7 +86,7 @@ export class EditorPicksComponent implements OnInit {
         '30d': 24 * 30,
       };
       const cutoffMs = Date.now() - hoursMap[this.activeDateFilter] * 3600000;
-      result = result.filter((a) => new Date(a.publishedAt || a.createdAt).getTime() >= cutoffMs);
+      result = result.filter((a) => timestampMs(a.publishedAt || a.createdAt) >= cutoffMs);
     }
 
     return result;
@@ -131,15 +132,7 @@ export class EditorPicksComponent implements OnInit {
   }
 
   timeAgo(dateStr?: string | null): string {
-    if (!dateStr) return '';
-    const diffMs = Date.now() - new Date(dateStr).getTime();
-    const hrs = Math.floor(diffMs / 3600000);
-    if (hrs < 1) return 'Just now';
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    if (days < 7) return `${days}d ago`;
-    const weeks = Math.floor(days / 7);
-    return `${weeks}w ago`;
+    return formatRelativeTime(dateStr);
   }
 
   get rangeStart(): number {

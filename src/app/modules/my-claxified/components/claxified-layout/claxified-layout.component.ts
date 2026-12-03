@@ -11,7 +11,7 @@ import { AnalyticsService } from 'src/app/services/analytics.service';
 export class ClaxifiedLayoutComponent implements OnInit {
   navItems = [
     { label: 'Dashboard', icon: 'home', route: 'dashboard' },
-    { label: 'My Listings', icon: 'listings', route: 'my-listings' },
+    { label: 'My Claxified Ads', icon: 'listings', route: 'my-listings' },
     { label: 'My Businesses', icon: 'business', route: 'my-businesses' },
     { label: 'Enquiries & Leads', icon: 'chat', route: 'enquiries' },
     { label: 'Analytics', icon: 'chart', route: 'analytics' },

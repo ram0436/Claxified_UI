@@ -5,7 +5,10 @@ import { forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { BusinessService } from 'src/app/modules/business/service/business.service';
 import { OfferingWishlistService } from 'src/app/modules/business/service/offering-wishlist.service';
-import { buildBusinessCommands } from '../../../business/utils/business-url.util';
+import {
+  buildBusinessCommands,
+  legacyOfferingCommands,
+} from '../../../business/utils/business-url.util';
 import { Observable } from 'rxjs';
 import {
   BusinessDirectoryItem,
@@ -330,20 +333,16 @@ export class SavedItemsComponent implements OnInit {
     this.router.navigate(cmds ?? ['/business/profile', b.guid]);
   }
 
+  /** Wishlist entries only carry the offering id, so this opens the id-based
+   * URL; the detail page resolves the business and rewrites the address bar
+   * to the canonical SEO URL (/business/{city}/{business}/{type}/{name}/{id}). */
   openOffering(o: OfferingVm): void {
-    if (o.kind === 'product') {
-      this.router.navigate(['/business/product', o.id], {
-        state: { isOwner: false },
-      });
-    } else if (o.kind === 'service') {
-      this.router.navigate(['/business/service', o.id], {
-        state: { isOwner: false },
-      });
-    } else {
-      this.router.navigate(['/business/offering', o.id], {
-        state: { isOwner: false, offering: o.offering },
-      });
-    }
+    this.router.navigate(legacyOfferingCommands(o.kind, o.id), {
+      state:
+        o.kind === 'offering'
+          ? { isOwner: false, offering: o.offering }
+          : { isOwner: false },
+    });
   }
 
   removeBusiness(b: BizVm, event: Event): void {

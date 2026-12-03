@@ -193,13 +193,22 @@ export class MyListingsComponent implements OnInit, AfterViewInit {
     this.openMenuId = this.openMenuId === id ? null : id;
   }
 
+  /** Opens the listing's existing public detail page (same URL the ad cards use). */
   viewDetails(ad: any): void {
-    const cmds = buildPostCommands({ ...ad, category: ad.__category });
-    this.router.navigate(
-      cmds ?? [
+    this.openMenuId = null;
+    const cmds = buildPostCommands({
+      ...ad,
+      title: ad.__title,
+      city: ad.city || ad.cityName,
+      category: ad.__category,
+    });
+    if (cmds) {
+      this.router.navigate(cmds);
+    } else if (ad.tableRefGuid) {
+      this.router.navigate([
         `/classified-ads/${ad.__category}/post-details/${ad.tableRefGuid}`,
-      ],
-    );
+      ]);
+    }
   }
 
   createListing(): void {

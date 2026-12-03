@@ -14,6 +14,7 @@ import { CommonService } from 'src/app/shared/service/common.service';
 import { UserService } from '../../../user/service/user.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AdminDashboardService } from 'src/app/modules/admin/service/admin-dashboard.service';
+import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 
 @Component({
   selector: 'app-post-detail',
@@ -381,21 +382,9 @@ export class PostDetailComponent {
       this.isLoading = false;
     });
   }
-  formatDate(date: any): any {
-    const inputDate: Date = new Date(date);
-    const daysAgo = moment(this.currentDate).diff(inputDate, 'days');
-
-    if (daysAgo >= 0 && daysAgo <= 7) {
-      if (daysAgo === 0) {
-        return 'Today';
-      } else if (daysAgo === 1) {
-        return 'Yesterday';
-      } else {
-        return daysAgo + ' days ago';
-      }
-    } else {
-      return moment(inputDate).format('MMM DD');
-    }
+  /** Posted time, e.g. "5 minutes ago" (server UTC timestamp, see date-time.util). */
+  formatDate(date: any): string {
+    return formatRelativeTime(date);
   }
 
   openLoginModal() {

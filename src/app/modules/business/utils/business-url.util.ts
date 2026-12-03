@@ -113,3 +113,67 @@ export function buildBusinessPath(b: BusinessUrlSource): string {
   const cmds = buildBusinessCommands(b);
   return cmds ? cmds.join('/').replace('//', '/') : '';
 }
+
+// ---------------------------------------------------------------------------
+// Business offering (product / service / other offering) URLs
+//
+//   /business/{city}/{business-name}-{area}-{tabRefGUID}/{type}/{offering-name}/{offering-id}
+//   e.g. /business/bangalore/alphazed-digital-marketing-whitefield-3bfbad28-.../service/seo-services/187
+//
+// - The business segment is exactly the business profile slug (buildBusinessCommands),
+//   so it carries the same stable tabRefGUID the profile page resolves.
+// - {type} is the API family the id belongs to: product ids, service ids and
+//   generic offering ids are separate sequences, so the type is part of identity.
+// - The offering id at the end is what loads the record; the name slugs are
+//   descriptive only. Detail pages rewrite stale slugs to the canonical URL.
+// ---------------------------------------------------------------------------
+
+export type OfferingKind = 'product' | 'service' | 'offering';
+
+export const OFFERING_KINDS: OfferingKind[] = ['product', 'service', 'offering'];
+
+const MAX_OFFERING_SLUG = 80;
+
+export function offeringNameSlug(
+  name: string | null | undefined,
+  kind: OfferingKind,
+): string {
+  const slug = slugify(name).slice(0, MAX_OFFERING_SLUG).replace(/-+$/g, '');
+  return slug || kind;
+}
+
+/**
+ * Router commands for an offering's SEO URL, or null when the business GUID is
+ * unknown (callers then fall back to the legacy /business/{kind}/{id} URL,
+ * which redirects once the business is resolved).
+ */
+export function buildOfferingCommands(
+  business: BusinessUrlSource | null | undefined,
+  kind: OfferingKind,
+  offeringId: number | string,
+  offeringName: string | null | undefined,
+): string[] | null {
+  const id = String(offeringId ?? '').trim();
+  if (!business || !id) return null;
+  const biz = buildBusinessCommands(business);
+  if (!biz) return null;
+  return [...biz, kind, offeringNameSlug(offeringName, kind), id];
+}
+
+export function buildOfferingPath(
+  business: BusinessUrlSource | null | undefined,
+  kind: OfferingKind,
+  offeringId: number | string,
+  offeringName: string | null | undefined,
+): string {
+  const cmds = buildOfferingCommands(business, kind, offeringId, offeringName);
+  return cmds ? cmds.join('/') : '';
+}
+
+/** Legacy URL; still routed, and redirected to the SEO URL once resolvable. */
+export function legacyOfferingCommands(
+  kind: OfferingKind,
+  offeringId: number | string,
+): (string | number)[] {
+  return [`/business/${kind}`, offeringId];
+}

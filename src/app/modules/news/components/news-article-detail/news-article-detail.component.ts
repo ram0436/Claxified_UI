@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NewsService } from '../../service/news.service';
 import { NewsArticle, NewsArticleDetail } from '../../model/News';
+import { formatRelativeTime, formatIstDate, timestampMs } from '../../../../shared/utils/date-time.util';
 
 @Component({
   selector: 'app-news-article-detail',
@@ -64,8 +65,8 @@ export class NewsArticleDetailComponent implements OnInit {
               .filter((a) => a.newsCategoryId === match.newsCategoryId && a.id !== match.id)
               .sort(
                 (a, b) =>
-                  new Date(b.publishedAt || b.createdAt).getTime() -
-                  new Date(a.publishedAt || a.createdAt).getTime()
+                  timestampMs(b.publishedAt || b.createdAt) -
+                  timestampMs(a.publishedAt || a.createdAt)
               )
               .slice(0, 5);
 
@@ -99,22 +100,11 @@ export class NewsArticleDetailComponent implements OnInit {
   }
 
   timeAgo(dateStr?: string | null): string {
-    if (!dateStr) return '';
-    const diffMs = Date.now() - new Date(dateStr).getTime();
-    const hrs = Math.floor(diffMs / 3600000);
-    if (hrs < 1) return 'Just now';
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
+    return formatRelativeTime(dateStr);
   }
 
   formattedDate(dateStr?: string | null): string {
-    if (!dateStr) return '';
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
+    return formatIstDate(dateStr);
   }
 
   reads(count: number): string {

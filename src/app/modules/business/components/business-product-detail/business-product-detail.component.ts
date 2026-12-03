@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
 import {
   BusinessProductDto,
@@ -11,6 +12,7 @@ import {
   BusinessAnalyticsEventType,
   BusinessOfferingAnalyticsEventType,
 } from '../../model/business-analytics';
+import { OfferingPageService } from '../../service/offering-page.service';
 import {
   openPhoneCall,
   openWhatsAppChat,
@@ -22,7 +24,7 @@ import {
   templateUrl: './business-product-detail.component.html',
   styleUrls: ['./business-product-detail.component.css'],
 })
-export class BusinessProductDetailComponent implements OnInit {
+export class BusinessProductDetailComponent implements OnInit, OnDestroy {
   loading = true;
   product: BusinessProductDto | null = null;
   isOwner = false;
@@ -30,12 +32,17 @@ export class BusinessProductDetailComponent implements OnInit {
   contactWhatsApp = '';
   activeImageIndex = 0;
 
+  private params: ParamMap | null = null;
+  private subs = new Subscription();
+  private pageSub?: Subscription;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private businessService: BusinessService,
     public wishlist: OfferingWishlistService,
     private tracker: BusinessAnalyticsTracker,
+    private offeringPage: OfferingPageService,
   ) {}
 
   ngOnInit(): void {
@@ -46,11 +53,20 @@ export class BusinessProductDetailComponent implements OnInit {
     this.contactMobile = navState?.contactMobile || '';
     this.contactWhatsApp = navState?.contactWhatsApp || '';
 
-    this.route.paramMap.subscribe((params) => {
-      const id = Number(params.get('productId'));
-      if (id) this.loadProduct(id);
-    });
+    this.subs.add(
+      this.route.paramMap.subscribe((params) => {
+        this.params = params;
+        const id = Number(params.get('productId'));
+        if (id) this.loadProduct(id);
+      }),
+    );
     this.wishlist.load();
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    this.pageSub?.unsubscribe();
+    this.offeringPage.reset();
   }
 
   toggleWishlist(): void {
@@ -63,6 +79,36 @@ export class BusinessProductDetailComponent implements OnInit {
       next: (product) => {
         this.product = product;
         this.loading = false;
+        this.resolveBusiness(product);
+      },
+      error: () => (this.loading = false),
+    });
+  }
+
+  /** Owning business -> canonical SEO URL, metadata, contact + owner info
+   * (so a refreshed / directly opened page works without router state). */
+  private resolveBusiness(product: BusinessProductDto): void {
+    this.pageSub?.unsubscribe();
+    this.pageSub = this.offeringPage
+      .resolveBusiness(this.params ?? this.route.snapshot.paramMap, product.businessId)
+      .subscribe((business) => {
+        if (business) {
+          this.isOwner = this.isOwner || this.offeringPage.isOwner(business);
+          this.contactMobile ||= business.businessContactDto?.mobile || '';
+          this.contactWhatsApp ||= business.businessContactDto?.whatsApp || '';
+        }
+        const image =
+          product.images?.find((i) => i.isPrimary) || product.images?.[0];
+        this.offeringPage.apply(
+          {
+            kind: 'product',
+            id: product.id,
+            name: product.name,
+            description: product.shortDescription || product.about,
+            imageUrl: image?.imageUrl,
+          },
+          business,
+        );
         if (!this.isOwner && product.businessId) {
           this.tracker.trackOffering(
             product.businessId,
@@ -72,9 +118,7 @@ export class BusinessProductDetailComponent implements OnInit {
             'product',
           );
         }
-      },
-      error: () => (this.loading = false),
-    });
+      });
   }
 
   get sortedImages() {

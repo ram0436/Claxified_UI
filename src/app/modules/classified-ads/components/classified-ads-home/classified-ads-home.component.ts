@@ -10,6 +10,7 @@ import {
   WishlistItem,
 } from '../../model/ads';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
+import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 
 interface AdCategory {
   id: number;
@@ -441,13 +442,7 @@ export class ClassifiedAdsHomeComponent implements OnInit {
   }
 
   private getPostedAgo(createdOn: string): string {
-    if (!createdOn) return '';
-    const diffMs = Date.now() - new Date(createdOn).getTime();
-    const diffMins = Math.max(Math.floor(diffMs / 60000), 0);
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${Math.floor(diffHours / 24)}d ago`;
+    return formatRelativeTime(createdOn);
   }
 
   trackByCategoryId(_index: number, category: AdCategory): number {

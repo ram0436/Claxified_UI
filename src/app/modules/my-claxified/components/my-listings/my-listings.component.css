@@ -141,3 +141,42 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Whole row opens the listing's detail page */
+.table-row.clickable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.table-row.clickable:hover .col-details .title {
+  color: #7b2ff7;
+  text-decoration: underline;
+}
+.table-row.clickable:focus-visible {
+  outline: 2px solid #7b2ff7;
+  outline-offset: -2px;
+  background: #fafafe;
+}
+.col-actions {
+  cursor: default;
+}
+
+/* Menu items are buttons (keyboard accessible); match the global `.dropdown a` look */
+.dropdown button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  color: #1e2138;
+  cursor: pointer;
+}
+.dropdown button:hover,
+.dropdown button:focus-visible {
+  background: #f6f7fb;
+  outline: none;
+}
+.dropdown button.danger {
+  color: #e11d48;
+}

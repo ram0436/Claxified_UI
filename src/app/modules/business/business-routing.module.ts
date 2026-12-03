@@ -36,6 +36,23 @@ const routes: Routes = [
       },
       { path: 'offering/:id', component: BusinessOfferingDetailComponent },
       { path: 'page/:slug', component: BusinessPageComponent },
+      // SEO offering URLs:
+      // /business/{city}/{business-name}-{area}-{tabRefGUID}/{type}/{offering-name}/{id}
+      // The legacy product/:productId, service/:serviceId and offering/:id
+      // routes above stay registered; those pages rewrite the address bar to
+      // the SEO URL once the business is resolved (see OfferingPageService).
+      {
+        path: ':city/:businessSlug/product/:offeringSlug/:productId',
+        component: BusinessProductDetailComponent,
+      },
+      {
+        path: ':city/:businessSlug/service/:offeringSlug/:serviceId',
+        component: BusinessServiceDetailComponent,
+      },
+      {
+        path: ':city/:businessSlug/offering/:offeringSlug/:id',
+        component: BusinessOfferingDetailComponent,
+      },
       // {
       //   path: "admin/attribute-mapping",
       //   component: BusinessAttributeMappingComponent,

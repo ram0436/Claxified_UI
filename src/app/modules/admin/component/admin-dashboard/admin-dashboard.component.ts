@@ -4,6 +4,7 @@ import { CommonService } from "./../../../../shared/service/common.service";
 import { AdminDashboardService } from "../../service/admin-dashboard.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import * as moment from "moment";
+import { formatIstDate } from "src/app/shared/utils/date-time.util";
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 
 @Component({
@@ -77,9 +78,8 @@ export class AdminDashboardComponent implements OnInit {
     );
   }
 
-  formatDate(date: any): any {
-    const inputDate: Date = new Date(date);
-    return moment(inputDate).format("MMM DD, YYYY");
+  formatDate(date: any): string {
+    return formatIstDate(date);
   }
 
   getCardImageURL(card: any): string {

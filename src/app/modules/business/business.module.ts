@@ -1,6 +1,8 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { IstDatePipe } from 'src/app/shared/pipes/ist-date.pipe';
+import { RelativeTimePipe } from 'src/app/shared/pipes/relative-time.pipe';
 
 import { BusinessRoutingModule } from './business-routing.module';
 import { BusinessLayoutComponent } from './components/business-layout/business-layout.component';
@@ -76,6 +78,8 @@ import { BusinessAnalyticsModule } from './business-analytics.module';
   ],
   imports: [
     CommonModule,
+    IstDatePipe,
+    RelativeTimePipe,
     RouterModule,
     BusinessRoutingModule,
     FormsModule,

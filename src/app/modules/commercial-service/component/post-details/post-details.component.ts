@@ -12,6 +12,7 @@ import { UserService } from 'src/app/modules/user/service/user.service';
 import { AdsReportType } from 'src/app/shared/enum/AdsReportType';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AdminDashboardService } from 'src/app/modules/admin/service/admin-dashboard.service';
+import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 
 @Component({
   selector: 'app-post-details',
@@ -381,21 +382,9 @@ export class PostDetailsComponent {
         this.imagesList = this.postDetails.commercialServiceImagesList;
       });
   }
-  formatDate(date: any): any {
-    const inputDate: Date = new Date(date);
-    const daysAgo = moment(this.currentDate).diff(inputDate, 'days');
-
-    if (daysAgo >= 0 && daysAgo <= 7) {
-      if (daysAgo === 0) {
-        return 'Today';
-      } else if (daysAgo === 1) {
-        return 'Yesterday';
-      } else {
-        return daysAgo + ' days ago';
-      }
-    } else {
-      return moment(inputDate).format('MMM DD');
-    }
+  /** Posted time, e.g. "5 minutes ago" (server UTC timestamp, see date-time.util). */
+  formatDate(date: any): string {
+    return formatRelativeTime(date);
   }
   setActiveImage(index: number) {
     this.imageIndex = index;

@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { EventService } from '../../service/event.service';
 import { EventCategory, EventItem, EventSubCategory } from '../../model/Event';
+import { timestampMs } from 'src/app/shared/utils/date-time.util';
 
 const CATEGORY_ICONS: Record<string, string> = {
   technology: 'memory',
@@ -197,7 +198,7 @@ export class EventsByCategoryComponent implements OnInit {
   eventBadge(e: EventItem): string | null {
     if (e.isFeatured) return 'Featured';
     if (e.isTrending) return 'Trending';
-    const created = new Date(e.createdAt).getTime();
+    const created = timestampMs(e.createdAt);
     if (!isNaN(created) && Date.now() - created < 7 * 24 * 3600000) return 'New';
     return null;
   }

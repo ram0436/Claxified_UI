@@ -4,6 +4,7 @@ import { forkJoin } from 'rxjs';
 import { NewsService } from '../../service/news.service';
 import { NewsArticle, NewsCategory } from '../../model/News';
 import { UserService } from 'src/app/modules/user/service/user.service';
+import { formatRelativeTime, timestampMs } from '../../../../shared/utils/date-time.util';
 
 interface CategoryTileVm {
   category: NewsCategory;
@@ -244,8 +245,8 @@ export class NewsHomeComponent implements OnInit, OnDestroy {
       next: (data) => {
         this.articles = data.sort(
           (a, b) =>
-            new Date(b.publishedAt || b.createdAt).getTime() -
-            new Date(a.publishedAt || a.createdAt).getTime(),
+            timestampMs(b.publishedAt || b.createdAt) -
+            timestampMs(a.publishedAt || a.createdAt),
         );
         const featured = this.articles.filter((a) => a.isFeatured);
         const others = this.articles.filter((a) => !a.isFeatured);
@@ -348,13 +349,7 @@ export class NewsHomeComponent implements OnInit, OnDestroy {
   }
 
   timeAgo(dateStr?: string | null): string {
-    if (!dateStr) return '';
-    const diffMs = Date.now() - new Date(dateStr).getTime();
-    const hrs = Math.floor(diffMs / 3600000);
-    if (hrs < 1) return 'Just now';
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
+    return formatRelativeTime(dateStr);
   }
 
   reads(count: number): string {

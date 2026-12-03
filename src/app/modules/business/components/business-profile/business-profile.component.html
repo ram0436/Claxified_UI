@@ -1410,7 +1410,7 @@
                       star
                     </span>
                     <span class="review-date">{{
-                      review.createdDate | date: "dd MMM yyyy"
+                      review.createdDate | istDate
                     }}</span>
                   </div>
                 </div>
@@ -1428,7 +1428,7 @@
                   <span class="material-icons-outlined">reply</span>
                   <span class="reply-label">Business Reply</span>
                   <span class="reply-date">{{
-                    review.businessReplyDate | date: "dd MMM yyyy"
+                    review.businessReplyDate | istDate
                   }}</span>
                 </div>
                 <p class="reply-text">{{ review.businessReply }}</p>

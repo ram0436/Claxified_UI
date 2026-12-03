@@ -21,6 +21,7 @@ import { EventService } from '../event/service/event.service';
 import { EventCategory, EventItem } from '../event/model/Event';
 import { buildBusinessCommands } from '../business/utils/business-url.util';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
+import { formatRelativeTime, timestampMs } from '../../shared/utils/date-time.util';
 
 interface OfferViewModel extends BusinessOfferDto {
   businessName: string;
@@ -539,13 +540,7 @@ export class MarketplaceComponent implements OnInit {
   }
 
   private getPostedAgo(createdOn: string): string {
-    if (!createdOn) return '';
-    const diffMs = Date.now() - new Date(createdOn).getTime();
-    const diffMins = Math.max(Math.floor(diffMs / 60000), 0);
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${Math.floor(diffHours / 24)}d ago`;
+    return formatRelativeTime(createdOn);
   }
 
   toggleWishlist(ad: any, event: Event): void {
@@ -887,8 +882,8 @@ export class MarketplaceComponent implements OnInit {
           .sort((a, b) => {
             if (isBusiness(a) !== isBusiness(b)) return isBusiness(a) ? -1 : 1;
             return (
-              new Date(b.publishedAt || b.createdAt).getTime() -
-              new Date(a.publishedAt || a.createdAt).getTime()
+              timestampMs(b.publishedAt || b.createdAt) -
+              timestampMs(a.publishedAt || a.createdAt)
             );
           })
           .slice(0, 10)
@@ -990,7 +985,7 @@ export class MarketplaceComponent implements OnInit {
   eventBadge(e: EventItem): string | null {
     if (e.isFeatured) return 'Featured';
     if (e.isTrending) return 'Trending';
-    const created = new Date(e.createdAt).getTime();
+    const created = timestampMs(e.createdAt);
     if (!isNaN(created) && Date.now() - created < 7 * 24 * 3600000)
       return 'New';
     if (e.viewCount > 1000) return 'Popular';

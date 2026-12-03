@@ -4,6 +4,7 @@ import { forkJoin } from 'rxjs';
 import { EventService } from '../../service/event.service';
 import { EventCategory, EventItem } from '../../model/Event';
 import { EventType } from '../../enum/event.enum';
+import { timestampMs } from 'src/app/shared/utils/date-time.util';
 
 const PRICE_BUCKETS = [
   { key: 'free', label: 'Free', test: (p: number, free: boolean) => free },
@@ -234,7 +235,7 @@ export class AllEventsComponent implements OnInit {
   eventBadge(e: EventItem): string | null {
     if (e.isFeatured) return 'Featured';
     if (e.isTrending) return 'Trending';
-    const created = new Date(e.createdAt).getTime();
+    const created = timestampMs(e.createdAt);
     if (!isNaN(created) && Date.now() - created < 7 * 24 * 3600000)
       return 'New';
     if (e.viewCount > 1000) return 'Popular';
