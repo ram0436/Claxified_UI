@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
 import {
   BusinessServiceDto,
@@ -11,6 +12,7 @@ import {
   BusinessAnalyticsEventType,
   BusinessOfferingAnalyticsEventType,
 } from '../../model/business-analytics';
+import { OfferingPageService } from '../../service/offering-page.service';
 import {
   openPhoneCall,
   openWhatsAppChat,
@@ -22,13 +24,17 @@ import {
   templateUrl: './business-service-detail.component.html',
   styleUrls: ['./business-service-detail.component.css'],
 })
-export class BusinessServiceDetailComponent implements OnInit {
+export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
   loading = true;
   service: BusinessServiceDto | null = null;
   isOwner = false;
   contactMobile = '';
   contactWhatsApp = '';
   activeImageIndex = 0;
+
+  private params: ParamMap | null = null;
+  private subs = new Subscription();
+  private pageSub?: Subscription;
 
   private readonly pricingTypeDisplayMap: { [key: string]: string } = {
     FixedPrice: 'Fixed Price',
@@ -65,6 +71,7 @@ export class BusinessServiceDetailComponent implements OnInit {
     private businessService: BusinessService,
     public wishlist: OfferingWishlistService,
     private tracker: BusinessAnalyticsTracker,
+    private offeringPage: OfferingPageService,
   ) {}
 
   ngOnInit(): void {
@@ -75,11 +82,20 @@ export class BusinessServiceDetailComponent implements OnInit {
     this.contactMobile = navState?.contactMobile || '';
     this.contactWhatsApp = navState?.contactWhatsApp || '';
 
-    this.route.paramMap.subscribe((params) => {
-      const id = Number(params.get('serviceId'));
-      if (id) this.loadService(id);
-    });
+    this.subs.add(
+      this.route.paramMap.subscribe((params) => {
+        this.params = params;
+        const id = Number(params.get('serviceId'));
+        if (id) this.loadService(id);
+      }),
+    );
     this.wishlist.load();
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    this.pageSub?.unsubscribe();
+    this.offeringPage.reset();
   }
 
   toggleWishlist(): void {
@@ -92,6 +108,36 @@ export class BusinessServiceDetailComponent implements OnInit {
       next: (service) => {
         this.service = service;
         this.loading = false;
+        this.resolveBusiness(service);
+      },
+      error: () => (this.loading = false),
+    });
+  }
+
+  /** Owning business -> canonical SEO URL, metadata, contact + owner info
+   * (so a refreshed / directly opened page works without router state). */
+  private resolveBusiness(service: BusinessServiceDto): void {
+    this.pageSub?.unsubscribe();
+    this.pageSub = this.offeringPage
+      .resolveBusiness(this.params ?? this.route.snapshot.paramMap, service.businessId)
+      .subscribe((business) => {
+        if (business) {
+          this.isOwner = this.isOwner || this.offeringPage.isOwner(business);
+          this.contactMobile ||= business.businessContactDto?.mobile || '';
+          this.contactWhatsApp ||= business.businessContactDto?.whatsApp || '';
+        }
+        const image =
+          service.images?.find((i) => i.isPrimary) || service.images?.[0];
+        this.offeringPage.apply(
+          {
+            kind: 'service',
+            id: service.id,
+            name: service.serviceName,
+            description: service.shortDescription || service.about,
+            imageUrl: image?.imageUrl,
+          },
+          business,
+        );
         if (!this.isOwner && service.businessId) {
           this.tracker.trackOffering(
             service.businessId,
@@ -101,9 +147,7 @@ export class BusinessServiceDetailComponent implements OnInit {
             'service',
           );
         }
-      },
-      error: () => (this.loading = false),
-    });
+      });
   }
 
   get sortedImages() {

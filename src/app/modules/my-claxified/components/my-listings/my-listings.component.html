@@ -69,7 +69,16 @@
           <span class="col-actions">Actions</span>
         </div>
 
-        <div class="table-row" *ngFor="let ad of pagedAds">
+        <div
+          class="table-row clickable"
+          *ngFor="let ad of pagedAds"
+          role="link"
+          tabindex="0"
+          [attr.aria-label]="'Open listing: ' + ad.__title"
+          (click)="viewDetails(ad)"
+          (keydown.enter)="viewDetails(ad)"
+          (keydown.space)="$event.preventDefault(); viewDetails(ad)"
+        >
           <div class="col-details">
             <img
               [src]="ad.__image"
@@ -79,7 +88,7 @@
               alt=""
             />
             <div>
-              <div class="title" (click)="viewDetails(ad)">
+              <div class="title">
                 {{ ad.__title }}
               </div>
               <div class="location">
@@ -123,14 +132,31 @@
             </span>
           </div>
 
-          <div class="col-date">{{ ad.createdOn | date: "dd MMM yyyy" }}</div>
+          <div class="col-date">{{ ad.createdOn | istDate }}</div>
 
-          <div class="col-actions">
-            <button class="more-btn" (click)="toggleMenu(ad.id)">⋯</button>
-            <div class="dropdown" *ngIf="openMenuId === ad.id">
-              <a (click)="viewDetails(ad)">View</a>
-              <a (click)="editAd(ad)">Edit</a>
-              <a class="danger" (click)="confirmDelete(ad)">Delete</a>
+          <!-- Actions handle their own clicks/keys and never open the row link. -->
+          <div
+            class="col-actions"
+            (click)="$event.stopPropagation()"
+            (keydown.enter)="$event.stopPropagation()"
+            (keydown.space)="$event.stopPropagation()"
+          >
+            <button
+              type="button"
+              class="more-btn"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="openMenuId === ad.id"
+              [attr.aria-label]="'Actions for ' + ad.__title"
+              (click)="toggleMenu(ad.id)"
+            >
+              ⋯
+            </button>
+            <div class="dropdown" role="menu" *ngIf="openMenuId === ad.id">
+              <button type="button" role="menuitem" (click)="viewDetails(ad)">View</button>
+              <button type="button" role="menuitem" (click)="editAd(ad)">Edit</button>
+              <button type="button" role="menuitem" class="danger" (click)="confirmDelete(ad)">
+                Delete
+              </button>
             </div>
           </div>
         </div>

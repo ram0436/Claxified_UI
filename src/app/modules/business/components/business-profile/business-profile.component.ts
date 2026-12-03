@@ -29,6 +29,9 @@ import {
   buildBusinessCommands,
   buildBusinessPath,
   extractUniqueSlug,
+  OfferingKind,
+  buildOfferingCommands,
+  legacyOfferingCommands,
   rememberBusinessGuid,
 } from '../../utils/business-url.util';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -1565,25 +1568,36 @@ export class BusinessProfileComponent implements OnInit {
 
   viewFullProductDetails(): void {
     if (!this.quickViewProduct) return;
-    const id = this.quickViewProduct.id;
-    const isOwner = this.isOwner;
-    const contactMobile = this.business?.businessContactDto?.mobile || '';
-    const contactWhatsApp = this.business?.businessContactDto?.whatsApp || '';
+    const { id, name } = this.quickViewProduct;
     this.closeQuickView();
-    this.router.navigate(['/business/product', id], {
-      state: { isOwner, contactMobile, contactWhatsApp },
-    });
+    this.openOfferingPage('product', id, name);
   }
 
   viewFullServiceDetails(): void {
     if (!this.quickViewService) return;
-    const id = this.quickViewService.id;
-    const isOwner = this.isOwner;
-    const contactMobile = this.business?.businessContactDto?.mobile || '';
-    const contactWhatsApp = this.business?.businessContactDto?.whatsApp || '';
+    const { id, serviceName } = this.quickViewService;
     this.closeServiceQuickView();
-    this.router.navigate(['/business/service', id], {
-      state: { isOwner, contactMobile, contactWhatsApp },
+    this.openOfferingPage('service', id, serviceName);
+  }
+
+  /** Navigates to an offering's SEO URL (legacy URL only if the business
+   * GUID is somehow unknown), passing contact / owner info as router state. */
+  private openOfferingPage(
+    kind: OfferingKind,
+    id: number,
+    name: string,
+    extraState: Record<string, unknown> = {},
+  ): void {
+    const cmds =
+      buildOfferingCommands(this.business as any, kind, id, name) ??
+      legacyOfferingCommands(kind, id);
+    this.router.navigate(cmds, {
+      state: {
+        isOwner: this.isOwner,
+        contactMobile: this.business?.businessContactDto?.mobile || '',
+        contactWhatsApp: this.business?.businessContactDto?.whatsApp || '',
+        ...extraState,
+      },
     });
   }
 
@@ -1595,13 +1609,8 @@ export class BusinessProfileComponent implements OnInit {
   viewFullOfferingDetails(): void {
     if (!this.quickViewOffering) return;
     const offering = this.quickViewOffering;
-    const isOwner = this.isOwner;
-    const contactMobile = this.business?.businessContactDto?.mobile || '';
-    const contactWhatsApp = this.business?.businessContactDto?.whatsApp || '';
     this.closeOfferingQuickView();
-    this.router.navigate(['/business/offering', offering.id], {
-      state: { isOwner, offering, contactMobile, contactWhatsApp },
-    });
+    this.openOfferingPage('offering', offering.id, offering.name, { offering });
   }
 
   // ================== Offerings (generic types: Course, MedicalService, etc.) ==================

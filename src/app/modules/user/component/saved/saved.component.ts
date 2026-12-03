@@ -6,6 +6,7 @@ import { CommonService } from "src/app/shared/service/common.service";
 import * as moment from "moment";
 import { SalaryPeriod } from "../../../../shared/enum/SalaryPeriod";
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
+import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 
 @Component({
   selector: "app-saved",
@@ -167,21 +168,9 @@ export class SavedComponent {
     }
   }
 
-  formatDate(date: any): any {
-    const inputDate: Date = new Date(date);
-    const daysAgo = moment(this.currentDate).diff(inputDate, "days");
-
-    if (daysAgo >= 0 && daysAgo <= 7) {
-      if (daysAgo === 0) {
-        return "Today";
-      } else if (daysAgo === 1) {
-        return "Yesterday";
-      } else {
-        return daysAgo + " days ago";
-      }
-    } else {
-      return moment(inputDate).format("MMM DD");
-    }
+  /** Posted time, e.g. "5 minutes ago" (server UTC timestamp, see date-time.util). */
+  formatDate(date: any): string {
+    return formatRelativeTime(date);
   }
 
   getSalaryPeriod(id: number) {

@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { NewsService } from '../../service/news.service';
 import { NewsArticle, NewsCategory, NewsSubCategory } from '../../model/News';
+import { formatRelativeTime, timestampMs } from '../../../../shared/utils/date-time.util';
 
 const CATEGORY_HERO_IMAGES: Record<string, string> = {
   business: 'https://images.unsplash.com/photo-1449157291145-7efd050a4d0e?w=1400&q=80',
@@ -79,8 +80,8 @@ export class NewsCategoryDetailComponent implements OnInit {
           .filter((a) => a.newsCategoryId === this.currentCategory?.id)
           .sort(
             (a, b) =>
-              new Date(b.publishedAt || b.createdAt).getTime() -
-              new Date(a.publishedAt || a.createdAt).getTime()
+              timestampMs(b.publishedAt || b.createdAt) -
+              timestampMs(a.publishedAt || a.createdAt)
           );
 
         this.loading = false;
@@ -148,13 +149,7 @@ export class NewsCategoryDetailComponent implements OnInit {
   }
 
   timeAgo(dateStr?: string | null): string {
-    if (!dateStr) return '';
-    const diffMs = Date.now() - new Date(dateStr).getTime();
-    const hrs = Math.floor(diffMs / 3600000);
-    if (hrs < 1) return 'Just now';
-    if (hrs < 24) return `${hrs} hours ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days} day${days > 1 ? 's' : ''} ago`;
+    return formatRelativeTime(dateStr);
   }
 
   reads(count: number): string {

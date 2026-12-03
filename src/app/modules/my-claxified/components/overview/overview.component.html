@@ -60,7 +60,16 @@
     </div>
 
     <div class="recent-list" *ngIf="recentAds.length; else noAds">
-      <div class="recent-row" *ngFor="let ad of recentAds" (click)="viewDetails(ad)">
+      <div
+        class="recent-row"
+        *ngFor="let ad of recentAds"
+        role="link"
+        tabindex="0"
+        [attr.aria-label]="'Open listing: ' + ad.__title"
+        (click)="viewDetails(ad)"
+        (keydown.enter)="viewDetails(ad)"
+        (keydown.space)="$event.preventDefault(); viewDetails(ad)"
+      >
         <img [src]="ad.__image" (error)="ad.__image = '../../../../../assets/image_not_available.jpg'" alt="" />
         <div class="recent-info">
           <div class="recent-title">{{ ad.__title }}</div>

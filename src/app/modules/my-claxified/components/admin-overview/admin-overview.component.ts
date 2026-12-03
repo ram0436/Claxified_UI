@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import * as moment from 'moment';
+import { formatIstDate } from "src/app/shared/utils/date-time.util";
 import { CommonService } from 'src/app/shared/service/common.service';
 import { AdminDashboardService } from '../../../admin/service/admin-dashboard.service';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
@@ -94,7 +95,7 @@ export class AdminOverviewComponent implements OnInit {
   // ---------- Display helpers ----------
 
   formatDate(date: any): string {
-    return moment(new Date(date)).format('MMM DD, YYYY');
+    return formatIstDate(date);
   }
 
   getCardImageURL(card: any): string {

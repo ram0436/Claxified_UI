@@ -1,1 +1,6 @@
 /* Component-specific overrides — shared styles live in src/styles.css */
+
+.recent-row:focus-visible {
+  outline: 2px solid #7b2ff7;
+  outline-offset: -2px;
+}

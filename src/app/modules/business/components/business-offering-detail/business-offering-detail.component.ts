@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Observable, map, of } from 'rxjs';
+import { Observable, Subscription, map, of } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
 import {
   BusinessOfferingDto,
@@ -18,6 +18,7 @@ import {
 } from '../../utils/offering-detail-view.util';
 import { OfferingWishlistService } from '../../service/offering-wishlist.service';
 import { BusinessAnalyticsTracker } from '../../service/business-analytics-tracker.service';
+import { OfferingPageService } from '../../service/offering-page.service';
 import {
   openPhoneCall,
   openWhatsAppChat,
@@ -33,7 +34,7 @@ import {
   templateUrl: './business-offering-detail.component.html',
   styleUrls: ['./business-offering-detail.component.css'],
 })
-export class BusinessOfferingDetailComponent implements OnInit {
+export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
   loading = true;
   detailLoading = false;
   notFound = false;
@@ -46,6 +47,8 @@ export class BusinessOfferingDetailComponent implements OnInit {
   contactMobile = '';
   contactWhatsApp = '';
 
+  private subs = new Subscription();
+
   constructor(
     private route: ActivatedRoute,
     private location: Location,
@@ -53,6 +56,7 @@ export class BusinessOfferingDetailComponent implements OnInit {
     private snackBar: MatSnackBar,
     public wishlist: OfferingWishlistService,
     private tracker: BusinessAnalyticsTracker,
+    private offeringPage: OfferingPageService,
   ) {}
 
   ngOnInit(): void {
@@ -74,7 +78,7 @@ export class BusinessOfferingDetailComponent implements OnInit {
           .getBusinessOfferingById(id)
           .pipe(map((res: any) => (Array.isArray(res) ? res[0] : res) ?? null));
 
-    parent$.subscribe(
+    const sub = parent$.subscribe(
       (offering) => {
         if (!offering) {
           this.loading = false;
@@ -84,22 +88,55 @@ export class BusinessOfferingDetailComponent implements OnInit {
         this.offering = offering;
         this.loading = false;
         this.loadDetail(offering);
-
-        if (!this.isOwner) {
-          this.tracker.trackOffering(
-            offering.businessId,
-            offering.id,
-            BusinessOfferingAnalyticsEventType.View,
-            { once: true },
-          );
-        }
+        this.resolveBusiness(offering);
       },
       () => {
         this.loading = false;
         this.notFound = true;
       },
     );
+    this.subs.add(sub);
     this.wishlist.load();
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    this.offeringPage.reset();
+  }
+
+  /** Owning business -> canonical SEO URL, metadata, contact + owner info
+   * (so a refreshed / directly opened page works without router state). */
+  private resolveBusiness(offering: BusinessOfferingDto): void {
+    this.subs.add(
+      this.offeringPage
+        .resolveBusiness(this.route.snapshot.paramMap, offering.businessId)
+        .subscribe((business) => {
+          if (business) {
+            this.isOwner = this.isOwner || this.offeringPage.isOwner(business);
+            this.contactMobile ||= business.businessContactDto?.mobile || '';
+            this.contactWhatsApp ||=
+              business.businessContactDto?.whatsApp || '';
+          }
+          this.offeringPage.apply(
+            {
+              kind: 'offering',
+              id: offering.id,
+              name: offering.name,
+              description: offering.description,
+              imageUrl: offering.imageUrl,
+            },
+            business,
+          );
+          if (!this.isOwner) {
+            this.tracker.trackOffering(
+              offering.businessId,
+              offering.id,
+              BusinessOfferingAnalyticsEventType.View,
+              { once: true },
+            );
+          }
+        }),
+    );
   }
 
   toggleWishlist(): void {

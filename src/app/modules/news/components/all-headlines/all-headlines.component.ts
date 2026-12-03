@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { NewsService } from '../../service/news.service';
 import { NewsArticle, NewsCategory } from '../../model/News';
+import { formatRelativeTime, timestampMs } from '../../../../shared/utils/date-time.util';
 
 const PAGE_SIZE = 6;
 
@@ -167,8 +168,8 @@ export class AllHeadlinesComponent implements OnInit, OnDestroy {
 
         this.articles = articles.sort(
           (a, b) =>
-            new Date(b.publishedAt || b.createdAt).getTime() -
-            new Date(a.publishedAt || a.createdAt).getTime(),
+            timestampMs(b.publishedAt || b.createdAt) -
+            timestampMs(a.publishedAt || a.createdAt),
         );
 
         this.trendingIndex = 0;
@@ -256,13 +257,7 @@ export class AllHeadlinesComponent implements OnInit, OnDestroy {
   }
 
   timeAgo(dateStr?: string | null): string {
-    if (!dateStr) return '';
-    const diffMs = Date.now() - new Date(dateStr).getTime();
-    const hrs = Math.floor(diffMs / 3600000);
-    if (hrs < 1) return 'Just now';
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
+    return formatRelativeTime(dateStr);
   }
 
   reads(count: number): string {
