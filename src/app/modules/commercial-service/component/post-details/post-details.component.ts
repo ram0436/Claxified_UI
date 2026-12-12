@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { CommercialService } from '../../service/commercial.service';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { SeoEntityModule } from 'src/app/shared/enum/SeoEntity';
 import * as moment from 'moment';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LoginComponent } from '../../../user/component/login/login.component';
@@ -123,6 +125,7 @@ export class PostDetailsComponent {
   constructor(
     private commercialService: CommercialService,
     private route: ActivatedRoute,
+    private seo: SeoService,
     private router: Router,
     private dialog: MatDialog,
     private commonService: CommonService,
@@ -377,6 +380,7 @@ export class PostDetailsComponent {
       .getCommercialServicePostByGuid(guid)
       .subscribe((data: any) => {
         this.postDetails = data[0];
+        this.seo.applyClassifiedAdSeo(SeoEntityModule.CommercialServices, this.postDetails, this.route, guid);
         this.getSubCategory(this.postDetails.categoryId);
         this.isLoading = false;
         this.imagesList = this.postDetails.commercialServiceImagesList;

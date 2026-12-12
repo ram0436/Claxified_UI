@@ -137,6 +137,7 @@ export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
             imageUrl: image?.imageUrl,
           },
           business,
+          this.route,
         );
         if (!this.isOwner && service.businessId) {
           this.tracker.trackOffering(

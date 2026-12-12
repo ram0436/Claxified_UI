@@ -103,6 +103,9 @@ export class BusinessService {
 
   businessUpdated$ = this.businessUpdatedSource.asObservable();
 
+  /** Page size used when getBusinessList() reads the whole directory. */
+  private readonly ALL_PAGE_SIZE = 100;
+
   constructor(private http: HttpClient) {}
 
   saveSearchHistory(term: string): Observable<boolean> {
@@ -122,13 +125,24 @@ export class BusinessService {
     query?: BusinessListQuery,
   ): Observable<BusinessDirectoryItem[] | BusinessListResponse> {
     if (!query) {
-      return this.http
-        .get<BusinessDirectoryItem[]>(`${this.baseUrl}Business/List`)
-        .pipe(
-          tap((list) =>
-            rememberBusinessGuids((list || []).map((b) => b.tabRefGUID)),
-          ),
-        );
+      // Business/List is paginated now (without parameters it returns only the
+      // first page, as an envelope), so the "all businesses" contract of this
+      // overload is kept by reading every page and flattening them.
+      return this.getBusinessList({
+        pageIndex: 1,
+        pageSize: this.ALL_PAGE_SIZE,
+      }).pipe(
+        switchMap((first) => {
+          const pages = Math.ceil((first.totalCount || 0) / this.ALL_PAGE_SIZE);
+          if (pages <= 1) return of(first.items);
+          const rest = Array.from({ length: pages - 1 }, (_, i) =>
+            this.getBusinessList({ pageIndex: i + 2, pageSize: this.ALL_PAGE_SIZE }),
+          );
+          return forkJoin(rest).pipe(
+            map((more) => [...first.items, ...more.flatMap((p) => p.items)]),
+          );
+        }),
+      );
     }
 
     let params = new HttpParams()

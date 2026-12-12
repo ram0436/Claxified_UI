@@ -1,6 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { NewsService } from '../../service/news.service';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { newsSeoKey } from 'src/app/shared/enum/SeoEntity';
 import { NewsArticle, NewsArticleDetail } from '../../model/News';
 import { formatRelativeTime, formatIstDate, timestampMs } from '../../../../shared/utils/date-time.util';
 
@@ -9,7 +12,7 @@ import { formatRelativeTime, formatIstDate, timestampMs } from '../../../../shar
   templateUrl: './news-article-detail.component.html',
   styleUrls: ['./news-article-detail.component.css'],
 })
-export class NewsArticleDetailComponent implements OnInit {
+export class NewsArticleDetailComponent implements OnInit, OnDestroy {
   article?: NewsArticleDetail;
   articleId?: number;
   loading = true;
@@ -26,10 +29,14 @@ export class NewsArticleDetailComponent implements OnInit {
     { icon: 'work', link: 'https://linkedin.com/sharing', className: 'linkedin' },
   ];
 
+  /** In-flight loads of the current slug; replaced when the slug changes. */
+  private loadSub = new Subscription();
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private newsService: NewsService
+    private newsService: NewsService,
+    private seo: SeoService
   ) {}
 
   ngOnInit(): void {
@@ -39,13 +46,21 @@ export class NewsArticleDetailComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.loadSub.unsubscribe();
+  }
+
   loadArticle(slug: string): void {
+    // Opening a related article must not let the previous article's late
+    // responses overwrite this one.
+    this.loadSub.unsubscribe();
+    this.loadSub = new Subscription();
     this.loading = true;
     this.error = false;
 
     // The detail endpoint only accepts an id, so resolve the slug -> id
     // via the article list first, then fetch the flattened detail record.
-    this.newsService.getArticles().subscribe({
+    this.loadSub.add(this.newsService.getArticles().subscribe({
       next: (allArticles) => {
         const match = allArticles.find((a) => a.slug === slug);
         if (!match) {
@@ -55,9 +70,18 @@ export class NewsArticleDetailComponent implements OnInit {
         }
 
         this.articleId = match.id;
+        this.applySeo(match);
 
-        this.newsService.getArticleById(match.id).subscribe({
+        this.loadSub.add(this.newsService.getArticleById(match.id).subscribe({
           next: (detail) => {
+            // The API answers 204 No Content (null body) for articles it
+            // cannot return; show the "couldn't load" state, not a blank page.
+            if (!detail) {
+              this.article = undefined;
+              this.loading = false;
+              this.error = true;
+              return;
+            }
             this.article = detail;
             this.loading = false;
 
@@ -78,13 +102,29 @@ export class NewsArticleDetailComponent implements OnInit {
             this.loading = false;
             this.error = true;
           },
-        });
+        }));
       },
       error: () => {
         this.loading = false;
         this.error = true;
       },
-    });
+    }));
+  }
+
+  /** News SEO record (module is always null); legacy newsArticleSEO fields as fallback. */
+  private applySeo(article: NewsArticle): void {
+    const legacy = article.newsArticleSEO;
+    this.seo.applyEntitySeo(
+      newsSeoKey(article.id),
+      {
+        title: legacy?.metaTitle,
+        description: legacy?.metaDescription,
+        canonicalUrl:
+          legacy?.canonicalUrl ||
+          `/news/article/${encodeURIComponent(article.slug)}`,
+      },
+      this.route
+    );
   }
 
   get contentParagraphs(): string[] {

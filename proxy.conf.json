@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  }
+}

@@ -2,6 +2,8 @@ import { Component } from '@angular/core';
 import * as moment from 'moment';
 import { GadgetService } from '../../service/gadget.service';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { SeoEntityModule } from 'src/app/shared/enum/SeoEntity';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LoginComponent } from '../../../user/component/login/login.component';
 import { SignupComponent } from '../../../user/component/signup/signup.component';
@@ -122,6 +124,7 @@ export class PostDetailComponent {
   constructor(
     private gadgetService: GadgetService,
     private route: ActivatedRoute,
+    private seo: SeoService,
     private router: Router,
     private dialog: MatDialog,
     private commonService: CommonService,
@@ -374,6 +377,7 @@ export class PostDetailComponent {
   getGadgetPost(guid: any) {
     this.gadgetService.getGadgetPostByGuid(guid).subscribe((data: any) => {
       this.postDetails = data[0];
+      this.seo.applyClassifiedAdSeo(SeoEntityModule.Gadgets, this.postDetails, this.route, guid);
       this.getSubCategory(this.postDetails.categoryId);
       this.isLoading = false;
       this.imagesList = this.postDetails.gadgetImageList;

@@ -5,6 +5,8 @@ import { FuelType } from 'src/app/shared/enum/FuelType';
 import { AdsReportType } from 'src/app/shared/enum/AdsReportType';
 import { TransmissionType } from 'src/app/shared/enum/TransmissionType';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { SeoEntityModule } from 'src/app/shared/enum/SeoEntity';
 import { Location } from '@angular/common';
 import { CategoryNavigationService } from 'src/app/shared/service/category-navigation.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -118,6 +120,7 @@ export class PostDetailComponent {
   constructor(
     private vehicleService: VehicleService,
     private route: ActivatedRoute,
+    private seo: SeoService,
     private location: Location,
     private categoryNav: CategoryNavigationService,
     private router: Router,
@@ -371,6 +374,7 @@ export class PostDetailComponent {
   getVehiclePost(guid: any) {
     this.vehicleService.getVehiclePostById(guid).subscribe((data: any) => {
       this.postDetails = data[0];
+      this.seo.applyClassifiedAdSeo(SeoEntityModule.Vehicles, this.postDetails, this.route, guid);
       this.getSubCategory(this.postDetails.categoryId);
       this.imagesList = this.postDetails.vehicleImageList;
       this.fuelType = this.fuelTypes.filter(

@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { PropertyService } from '../../service/property.service';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { SeoEntityModule } from 'src/app/shared/enum/SeoEntity';
 import * as moment from 'moment';
 import { ConstructionStatus } from 'src/app/shared/enum/ConstructionStatus';
 import { FacingType } from 'src/app/shared/enum/FacingType';
@@ -269,6 +271,7 @@ export class PostDetailsComponent {
   constructor(
     private propertyService: PropertyService,
     private route: ActivatedRoute,
+    private seo: SeoService,
     private router: Router,
     private dialog: MatDialog,
     private AdminDashboardService: AdminDashboardService,
@@ -522,6 +525,7 @@ export class PostDetailsComponent {
   getPropertyPost(guid: any) {
     this.propertyService.getPropertyPostById(guid).subscribe((data: any) => {
       this.postDetails = data[0];
+      this.seo.applyClassifiedAdSeo(SeoEntityModule.Properties, this.postDetails, this.route, guid);
       this.getSubCategory(this.postDetails.categoryId);
       this.isLoading = false;
       this.imagesList = this.postDetails.propertyImageList;

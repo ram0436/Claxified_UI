@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { JobService } from '../../service/job.service';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { SeoEntityModule } from 'src/app/shared/enum/SeoEntity';
 import * as moment from 'moment';
 import { SalaryPeriod } from 'src/app/shared/enum/SalaryPeriod';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -129,6 +131,7 @@ export class PostDetailsComponent {
   constructor(
     private jobService: JobService,
     private route: ActivatedRoute,
+    private seo: SeoService,
     private router: Router,
     private dialog: MatDialog,
     private commonService: CommonService,
@@ -381,6 +384,7 @@ export class PostDetailsComponent {
   getSportPost(guid: any) {
     this.jobService.getJobPostByGuid(guid).subscribe((data: any) => {
       this.postDetails = data[0];
+      this.seo.applyClassifiedAdSeo(SeoEntityModule.Jobs, this.postDetails, this.route, guid);
       this.getSubCategory(this.postDetails.categoryId);
       this.isLoading = false;
       this.imagesList = this.postDetails.jobImageList;
