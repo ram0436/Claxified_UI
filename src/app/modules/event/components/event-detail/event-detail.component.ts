@@ -1,8 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { EventService } from '../../service/event.service';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { eventSeoKey } from 'src/app/shared/enum/SeoEntity';
 import {
   EventCategory,
   EventItem,
@@ -16,7 +18,7 @@ import {
   templateUrl: './event-detail.component.html',
   styleUrls: ['./event-detail.component.css'],
 })
-export class EventDetailComponent implements OnInit {
+export class EventDetailComponent implements OnInit, OnDestroy {
   event?: EventItem;
   category?: EventCategory;
   subCategory?: EventSubCategory;
@@ -56,10 +58,14 @@ export class EventDetailComponent implements OnInit {
     },
   ];
 
+  /** In-flight loads of the current slug; replaced when the slug changes. */
+  private loadSub = new Subscription();
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private eventService: EventService,
+    private seo: SeoService,
   ) {}
 
   ngOnInit(): void {
@@ -69,60 +75,90 @@ export class EventDetailComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.loadSub.unsubscribe();
+  }
+
   loadEvent(slug: string): void {
+    // Moving to another event (similar events) must not let the previous
+    // event's late responses overwrite this one.
+    this.loadSub.unsubscribe();
+    this.loadSub = new Subscription();
     this.loading = true;
     this.error = false;
 
     // No single-event-by-slug endpoint exists yet, so resolve from the full list.
-    this.eventService.getEvents().subscribe({
-      next: (allEvents) => {
-        const match = allEvents.find((e) => e.slug === slug);
-        if (!match) {
-          this.loading = false;
-          this.error = true;
-          return;
-        }
-        this.event = match;
-
-        this.similarEvents = allEvents
-          .filter(
-            (e) =>
-              e.eventCategoryId === match.eventCategoryId && e.id !== match.id,
-          )
-          .slice(0, 4);
-
-        forkJoin({
-          categories: this.eventService.getCategories(),
-          subCategories: this.eventService.getSubCategories(),
-          venue: this.eventService
-            .getVenueById(match.eventVenueId)
-            .pipe(catchError(() => of(undefined))),
-          organizer: this.eventService
-            .getOrganizerById(match.eventOrganizerId)
-            .pipe(catchError(() => of(undefined))),
-        }).subscribe({
-          next: ({ categories, subCategories, venue, organizer }) => {
-            this.category = categories.find(
-              (c) => c.id === match.eventCategoryId,
-            );
-            this.subCategory = subCategories.find(
-              (sc) => sc.id === match.eventSubCategoryId,
-            );
-            this.venue = venue;
-            this.organizer = organizer;
-            this.loading = false;
-          },
-          error: () => {
+    this.loadSub.add(
+      this.eventService.getEvents().subscribe({
+        next: (allEvents) => {
+          const match = allEvents.find((e) => e.slug === slug);
+          if (!match) {
             this.loading = false;
             this.error = true;
-          },
-        });
+            return;
+          }
+          this.event = match;
+          this.applySeo(match);
+
+          this.similarEvents = allEvents
+            .filter(
+              (e) =>
+                e.eventCategoryId === match.eventCategoryId &&
+                e.id !== match.id,
+            )
+            .slice(0, 4);
+
+          this.loadSub.add(
+            forkJoin({
+              categories: this.eventService.getCategories(),
+              subCategories: this.eventService.getSubCategories(),
+              venue: this.eventService
+                .getVenueById(match.eventVenueId)
+                .pipe(catchError(() => of(undefined))),
+              organizer: this.eventService
+                .getOrganizerById(match.eventOrganizerId)
+                .pipe(catchError(() => of(undefined))),
+            }).subscribe({
+              next: ({ categories, subCategories, venue, organizer }) => {
+                this.category = categories.find(
+                  (c) => c.id === match.eventCategoryId,
+                );
+                this.subCategory = subCategories.find(
+                  (sc) => sc.id === match.eventSubCategoryId,
+                );
+                this.venue = venue;
+                this.organizer = organizer;
+                this.loading = false;
+              },
+              error: () => {
+                this.loading = false;
+                this.error = true;
+              },
+            }),
+          );
+        },
+        error: () => {
+          this.loading = false;
+          this.error = true;
+        },
+      }),
+    );
+  }
+
+  /** Event SEO record (module is always null); legacy eventSEO fields as fallback. */
+  private applySeo(event: EventItem): void {
+    const legacy = event.eventSEO;
+    this.seo.applyEntitySeo(
+      eventSeoKey(event.id),
+      {
+        title: legacy?.metaTitle,
+        description: legacy?.metaDescription,
+        canonicalUrl:
+          legacy?.canonicalUrl ||
+          `/events/event/${encodeURIComponent(event.slug)}`,
       },
-      error: () => {
-        this.loading = false;
-        this.error = true;
-      },
-    });
+      this.route,
+    );
   }
 
   setTab(tab: typeof this.activeTab): void {

@@ -8,6 +8,7 @@ import {
 } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AnalyticsService } from './services/analytics.service';
+import { SeoService } from './shared/service/seo.service';
 
 declare global {
   interface Window {
@@ -31,6 +32,8 @@ export class AppComponent {
   constructor(
     private router: Router,
     private analytics: AnalyticsService,
+    // Created eagerly: resets page SEO tags on every route change.
+    private seo: SeoService,
   ) {
     this.analytics.init();
     this.router.events.subscribe((e) => {

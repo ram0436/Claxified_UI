@@ -60,15 +60,6 @@
             <span class="nav-text">Events</span>
           </a>
         </li>
-        <li>
-          <a
-            routerLink="/news"
-            class="nav-link"
-            [class.active]="isActiveRoute('/news')"
-          >
-            <span class="nav-text">News</span>
-          </a>
-        </li>
       </ul>
 
       <!-- Right Section: My Claxified unified dropdown -->
@@ -190,16 +181,6 @@
       >
         <span class="material-icons-outlined">storefront</span>
         For Business
-      </a>
-
-      <a
-        (click)="toggleSlideVisibility()"
-        routerLink="/news"
-        class="side-nav-link"
-        [class.active]="isActiveRoute('/news')"
-      >
-        <span class="material-icons-outlined">article</span>
-        News
       </a>
 
       <a

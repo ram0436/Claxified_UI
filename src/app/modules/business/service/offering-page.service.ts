@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@angular/core';
 import { DOCUMENT, Location } from '@angular/common';
-import { Meta, Title } from '@angular/platform-browser';
-import { ParamMap } from '@angular/router';
+import { Meta } from '@angular/platform-browser';
+import { ActivatedRoute, ParamMap } from '@angular/router';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { BusinessService } from './business.service';
 import { BusinessViewDto } from '../model/Business';
@@ -10,13 +10,23 @@ import {
   buildOfferingPath,
   extractUniqueSlug,
 } from '../utils/business-url.util';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import {
+  SeoEntityKey,
+  SeoEntityModule,
+  businessOfferingSeoKey,
+  businessOfferingSeoModule,
+} from 'src/app/shared/enum/SeoEntity';
 
 export interface OfferingSeoInfo {
   kind: OfferingKind;
+  /** The offering's own primary key (never the parent business id). */
   id: number;
   name: string;
   description?: string | null;
   imageUrl?: string | null;
+  /** OfferingType of a generic offering (kind 'offering'); selects its SEO module. */
+  offeringType?: number | null;
 }
 
 const SITE_NAME = 'Claxified';
@@ -32,17 +42,14 @@ const KIND_LABEL: Record<OfferingKind, string> = {
  *   numeric businessId on legacy /business/{kind}/{id} URLs),
  * - rewrites the address bar to the canonical SEO URL (legacy URLs and stale
  *   name slugs collapse onto one URL, so there are no duplicate pages),
- * - sets the page title, description, canonical link and Open Graph tags, and
- *   restores the site defaults when the page is left.
+ * - hands the offering's SEO entity key to SeoService (title, description,
+ *   robots, canonical come from the SEO API; the values built here are the
+ *   fallback when no SEO record exists),
+ * - sets the Open Graph tags and restores their defaults when the page is left.
  */
 @Injectable({ providedIn: 'root' })
 export class OfferingPageService {
-  private defaults: {
-    title: string;
-    description: string | null;
-    canonical: string | null;
-    og: Record<string, string | null>;
-  } | null = null;
+  private ogDefaults: Record<string, string | null> | null = null;
 
   private readonly ogProps = [
     'og:type',
@@ -55,8 +62,8 @@ export class OfferingPageService {
   constructor(
     private businessService: BusinessService,
     private location: Location,
-    private title: Title,
     private meta: Meta,
+    private seo: SeoService,
     @Inject(DOCUMENT) private document: Document,
   ) {}
 
@@ -109,8 +116,15 @@ export class OfferingPageService {
   /**
    * Canonicalises the URL and applies SEO metadata. Returns the canonical
    * path ('' when the business is unknown).
+   *
+   * @param route the detail page's route, so a late callback after the user
+   *              has navigated away cannot touch the next page's metadata.
    */
-  apply(info: OfferingSeoInfo, business: BusinessViewDto | null): string {
+  apply(
+    info: OfferingSeoInfo,
+    business: BusinessViewDto | null,
+    route?: ActivatedRoute,
+  ): string {
     const path = business
       ? buildOfferingPath(business as any, info.kind, info.id, info.name)
       : '';
@@ -124,16 +138,41 @@ export class OfferingPageService {
       }
     }
 
-    this.setMetadata(info, business, path);
+    this.setMetadata(info, business, path, route);
     return path;
+  }
+
+  /**
+   * SEO key of the individual product / service / offering, or null when it
+   * cannot be determined safely.
+   *
+   * Products and services have their own tables (and ids); a generic
+   * BusinessOffering row typed Product/Service would carry an id from the
+   * offering table, so it must not be looked up under those modules.
+   */
+  seoKey(info: OfferingSeoInfo): SeoEntityKey | null {
+    let module: SeoEntityModule | null;
+    if (info.kind === 'product') module = SeoEntityModule.BusinessProduct;
+    else if (info.kind === 'service') module = SeoEntityModule.BusinessService;
+    else {
+      module = businessOfferingSeoModule(info.offeringType);
+      if (
+        module === SeoEntityModule.BusinessProduct ||
+        module === SeoEntityModule.BusinessService
+      ) {
+        module = null;
+      }
+    }
+    return module === null ? null : businessOfferingSeoKey(module, Number(info.id));
   }
 
   private setMetadata(
     info: OfferingSeoInfo,
     business: BusinessViewDto | null,
     path: string,
+    route?: ActivatedRoute,
   ): void {
-    this.captureDefaults();
+    this.captureOgDefaults();
 
     const name = (info.name || KIND_LABEL[info.kind]).trim();
     const city = business?.businessAddressDto?.city?.trim() || '';
@@ -151,66 +190,48 @@ export class OfferingPageService {
     ].join(' ');
     const description = this.truncate(summary || fallback, 160);
 
-    const origin = this.document.location.origin;
-    const url = path ? `${origin}${path}` : '';
+    const url = this.seo.siteUrl(path);
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
+    // Title, description, robots, canonical: SEO API first, these as fallback.
+    this.seo.applyEntitySeo(
+      this.seoKey(info),
+      { title: pageTitle, description, canonicalUrl: url },
+      route,
+    );
+
     this.meta.updateTag({ property: 'og:type', content: info.kind === 'product' ? 'product' : 'website' });
     this.meta.updateTag({ property: 'og:title', content: pageTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
     if (url) {
       this.meta.updateTag({ property: 'og:url', content: url });
-      this.setCanonical(url);
     }
     if (info.imageUrl) {
       this.meta.updateTag({ property: 'og:image', content: info.imageUrl });
     }
   }
 
-  /** Restores the site-wide title / meta / canonical from index.html. */
+  /**
+   * Restores the Open Graph tags from index.html. (Title, description,
+   * robots and canonical are reset by SeoService on navigation.)
+   */
   reset(): void {
-    if (!this.defaults) return;
-    const d = this.defaults;
-    this.title.setTitle(d.title);
-    if (d.description === null) this.meta.removeTag("name='description'");
-    else this.meta.updateTag({ name: 'description', content: d.description });
+    if (!this.ogDefaults) return;
+    const og = this.ogDefaults;
     this.ogProps.forEach((p) => {
-      const v = d.og[p];
+      const v = og[p];
       if (v === null) this.meta.removeTag(`property='${p}'`);
       else this.meta.updateTag({ property: p, content: v });
     });
-    if (d.canonical) this.setCanonical(d.canonical);
-    this.defaults = null;
+    this.ogDefaults = null;
   }
 
-  private captureDefaults(): void {
-    if (this.defaults) return;
+  private captureOgDefaults(): void {
+    if (this.ogDefaults) return;
     const og: Record<string, string | null> = {};
     this.ogProps.forEach(
       (p) => (og[p] = this.meta.getTag(`property='${p}'`)?.content ?? null),
     );
-    this.defaults = {
-      title: this.title.getTitle(),
-      description: this.meta.getTag("name='description'")?.content ?? null,
-      canonical:
-        this.document.head
-          .querySelector<HTMLLinkElement>('link[rel="canonical"]')
-          ?.getAttribute('href') ?? null,
-      og,
-    };
-  }
-
-  private setCanonical(href: string): void {
-    let link = this.document.head.querySelector<HTMLLinkElement>(
-      'link[rel="canonical"]',
-    );
-    if (!link) {
-      link = this.document.createElement('link');
-      link.setAttribute('rel', 'canonical');
-      this.document.head.appendChild(link);
-    }
-    link.setAttribute('href', href);
+    this.ogDefaults = og;
   }
 
   private plainText(html: string | null | undefined): string {

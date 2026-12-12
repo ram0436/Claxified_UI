@@ -42,6 +42,8 @@ import {
   BusinessOfferingAnalyticsEventType,
   AnalyticsOfferingItem,
 } from '../../model/business-analytics';
+import { SeoService } from 'src/app/shared/service/seo.service';
+import { businessSeoKey } from 'src/app/shared/enum/SeoEntity';
 
 interface CatalogItem {
   id: number;
@@ -410,6 +412,7 @@ export class BusinessProfileComponent implements OnInit {
     private location: Location,
     private wishlist: OfferingWishlistService,
     private tracker: BusinessAnalyticsTracker,
+    private seo: SeoService,
     @Inject(DOCUMENT) private document: Document,
   ) {}
 
@@ -574,7 +577,14 @@ export class BusinessProfileComponent implements OnInit {
     if (canonical && this.router.url.split('?')[0] !== canonical) {
       this.location.replaceState(canonical);
     }
-    this.setCanonicalLink(canonical);
+    // SEO record of the business profile; its city URL is the canonical fallback.
+    if (data?.id) {
+      this.seo.applyEntitySeo(
+        businessSeoKey(Number(data.id)),
+        { canonicalUrl: this.seo.siteUrl(canonical) },
+        this.route,
+      );
+    }
 
     const ids = (data?.businessSubCategoryIds || []).map((x) => Number(x));
     const stillValid =
@@ -590,22 +600,6 @@ export class BusinessProfileComponent implements OnInit {
     this.loadReviews();
     this.loadUserFlags();
     this.trackBusiness(BusinessAnalyticsEventType.ProfileView, true);
-  }
-
-  /** Keeps <link rel="canonical"> in sync so Google indexes the real city URL
-   * (e.g. /business/bangalore/...) and not a placeholder city. */
-  private setCanonicalLink(path: string): void {
-    if (!path) return;
-    const href = `${this.document.location.origin}${path}`;
-    let link = this.document.head.querySelector<HTMLLinkElement>(
-      'link[rel="canonical"]',
-    );
-    if (!link) {
-      link = this.document.createElement('link');
-      link.setAttribute('rel', 'canonical');
-      this.document.head.appendChild(link);
-    }
-    link.setAttribute('href', href);
   }
 
   loadAllowedOfferingTypes(businessCategoryId: number): void {

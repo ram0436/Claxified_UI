@@ -166,8 +166,10 @@ export class FooterComponent implements OnDestroy {
     },
   ];
 
+  // The bottom bar is shown in every footer mode, so News stays reachable site-wide.
   bottomLinks: FooterLink[] = [
     { label: 'About Us', route: '/about' },
+    { label: 'News', route: '/news' },
     { label: 'Careers', route: '/careers' },
     { label: 'Blog', route: '/blog' },
     { label: 'Press', route: '/press' },

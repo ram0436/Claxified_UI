@@ -70,7 +70,8 @@
               "browserTarget": "Claxified:build:production"
             },
             "development": {
-              "browserTarget": "Claxified:build:development"
+              "browserTarget": "Claxified:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

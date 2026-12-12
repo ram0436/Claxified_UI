@@ -124,8 +124,10 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
               name: offering.name,
               description: offering.description,
               imageUrl: offering.imageUrl,
+              offeringType: offering.offeringType,
             },
             business,
+            this.route,
           );
           if (!this.isOwner) {
             this.tracker.trackOffering(

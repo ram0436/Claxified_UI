@@ -4,8 +4,10 @@
 
 export const environment = {
   production: false,
-  baseUrl:
-    'https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net/api/',
+  // Development: same-origin path; `ng serve` forwards /api/* to the Azure API
+  // (proxy.conf.json), because the API's CORS policy only allows claxified.com.
+  // Production builds replace this file with environment.prod.ts (Azure URL).
+  baseUrl: '/api/',
   posthogKey: 'phc_uUyjE8QdZDBnhMuarN4t3FWshkPahiGzKZwXJM7aTFKu',
   posthogHost: 'https://us.i.posthog.com',
 };

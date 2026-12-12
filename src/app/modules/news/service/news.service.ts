@@ -23,26 +23,26 @@ export class NewsService {
   // Sources
   // ---------------------------------------------------------
   getSources(): Observable<NewsSource[]> {
-    return this.http.get<NewsSource[]>(`${this.baseUrl}/News/sources`);
+    return this.http.get<NewsSource[]>(`${this.baseUrl}News/sources`);
   }
 
   // ---------------------------------------------------------
   // Authors
   // ---------------------------------------------------------
   getAuthors(): Observable<NewsAuthor[]> {
-    return this.http.get<NewsAuthor[]>(`${this.baseUrl}/News/authors`);
+    return this.http.get<NewsAuthor[]>(`${this.baseUrl}News/authors`);
   }
 
   // ---------------------------------------------------------
   // Categories
   // ---------------------------------------------------------
   getCategories(): Observable<NewsCategory[]> {
-    return this.http.get<NewsCategory[]>(`${this.baseUrl}/News/categories`);
+    return this.http.get<NewsCategory[]>(`${this.baseUrl}News/categories`);
   }
 
   getCategoryById(id: number): Observable<NewsCategory> {
     const params = new HttpParams().set('id', id);
-    return this.http.get<NewsCategory>(`${this.baseUrl}/News/category`, {
+    return this.http.get<NewsCategory>(`${this.baseUrl}News/category`, {
       params,
     });
   }
@@ -52,14 +52,14 @@ export class NewsService {
   // ---------------------------------------------------------
   getSubCategories(): Observable<NewsSubCategory[]> {
     return this.http.get<NewsSubCategory[]>(
-      `${this.baseUrl}/News/sub-categories`,
+      `${this.baseUrl}News/sub-categories`,
     );
   }
 
   getSubCategoryById(subCategoryId: number): Observable<NewsSubCategory> {
     const params = new HttpParams().set('subCategoryId', subCategoryId);
     return this.http.get<NewsSubCategory>(
-      `${this.baseUrl}/News/sub-category/subCategoryId`,
+      `${this.baseUrl}News/sub-category/subCategoryId`,
       { params },
     );
   }
@@ -69,7 +69,7 @@ export class NewsService {
   ): Observable<NewsSubCategory> {
     const params = new HttpParams().set('CategoryId', categoryId);
     return this.http.get<NewsSubCategory>(
-      `${this.baseUrl}/News/sub-category/categoryId`,
+      `${this.baseUrl}News/sub-category/categoryId`,
       { params },
     );
   }
@@ -78,27 +78,27 @@ export class NewsService {
   // News articles
   // ---------------------------------------------------------
   getArticles(): Observable<NewsArticle[]> {
-    return this.http.get<NewsArticle[]>(`${this.baseUrl}/News/news-article`);
+    return this.http.get<NewsArticle[]>(`${this.baseUrl}News/news-article`);
   }
 
   getArticleById(articleId: number): Observable<NewsArticleDetail> {
     const params = new HttpParams().set('articleId', articleId);
     return this.http.get<NewsArticleDetail>(
-      `${this.baseUrl}/News/news-article/articleId`,
+      `${this.baseUrl}News/news-article/articleId`,
       { params },
     );
   }
 
   createArticle(article: Partial<NewsArticle>): Observable<NewsArticle> {
     return this.http.post<NewsArticle>(
-      `${this.baseUrl}/News/news-article`,
+      `${this.baseUrl}News/news-article`,
       article,
     );
   }
 
   deleteArticle(articleId: number): Observable<any> {
     const params = new HttpParams().set('articleId', articleId);
-    return this.http.delete(`${this.baseUrl}/News/news-article/articleId`, {
+    return this.http.delete(`${this.baseUrl}News/news-article/articleId`, {
       params,
     });
   }
