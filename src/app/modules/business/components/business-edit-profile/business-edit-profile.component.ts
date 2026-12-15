@@ -21,6 +21,12 @@ import {
   BusinessViewDto,
 } from '../../model/Business';
 import { CommonService } from 'src/app/shared/service/common.service';
+import {
+  LocationSelection,
+  emptyLocationSelection,
+  locationFromBusinessAddress,
+  toApiLocationId,
+} from 'src/app/shared/location/location.model';
 import { MatSelect } from '@angular/material/select';
 import { buildBusinessCommands } from '../../../business/utils/business-url.util';
 
@@ -128,6 +134,8 @@ export class BusinessEditProfileComponent implements OnInit, OnChanges {
   ];
 
   postOffices: any[] = [];
+  // State -> City -> Near By selection (with cityId / nearById).
+  locationSelection: LocationSelection = emptyLocationSelection();
 
   constructor(
     private businessService: BusinessService,
@@ -330,6 +338,22 @@ export class BusinessEditProfileComponent implements OnInit, OnChanges {
     return Number(a) === Number(b);
   }
 
+  /** Receives every change from <app-location-selector>. */
+  onLocationSelected(selection: LocationSelection): void {
+    this.locationSelection = selection;
+    const address = this.business.businessAddress;
+    address.state = selection.state;
+    address.city = selection.city;
+    address.area = selection.area;
+    address.cityId = toApiLocationId(selection.cityId);
+    address.nearById = toApiLocationId(selection.nearById);
+    if (!address.country && selection.country) {
+      address.country = selection.country;
+    }
+  }
+
+  // PIN code lookup. No longer wired in the template (location comes from the
+  // State -> City -> Near By selector); kept for possible future use.
   getAddress(event: any) {
     const pincode = (event.target.value || '').trim();
     if (pincode.length !== 6) {
@@ -463,34 +487,49 @@ export class BusinessEditProfileComponent implements OnInit, OnChanges {
           this.business.businessAddress.googleMapURL =
             dto.businessAddressDto.googleMapURL || '';
 
-          const savedPincode = this.business.businessAddress.pincode;
-          if (savedPincode && savedPincode.length === 6) {
-            this.commonService.getAddress(savedPincode).subscribe(
-              (data: any) => {
-                if (data?.[0]?.PostOffice) {
-                  this.postOffices = data[0].PostOffice;
+          // GET Business/{tabRefGUID} returns no cityId / nearById yet
+          // (BusinessAddressDto), so they are read when present and otherwise
+          // resolved from the saved state / city / area names by the selector.
+          this.business.businessAddress.cityId = toApiLocationId(
+            dto.businessAddressDto.cityId,
+          );
+          this.business.businessAddress.nearById = toApiLocationId(
+            dto.businessAddressDto.nearById,
+          );
+          this.locationSelection = locationFromBusinessAddress(
+            dto.businessAddressDto,
+          );
 
-                  const savedArea = this.business.businessAddress.area;
-                  const exists = this.postOffices.some(
-                    (po: any) => po.Name === savedArea,
-                  );
-                  if (savedArea && !exists) {
-                    this.postOffices = [
-                      { Name: savedArea },
-                      ...this.postOffices,
-                    ];
-                  }
-                }
-              },
-              () => {
-                this.postOffices = this.business.businessAddress.area
-                  ? [{ Name: this.business.businessAddress.area }]
-                  : [];
-              },
-            );
-          } else if (this.business.businessAddress.area) {
-            this.postOffices = [{ Name: this.business.businessAddress.area }];
-          }
+          // Former PIN code lookup used to fill the Near By dropdown; the
+          // location selector replaces it. Kept for possible future use:
+          // const savedPincode = this.business.businessAddress.pincode;
+          // if (savedPincode && savedPincode.length === 6) {
+          //   this.commonService.getAddress(savedPincode).subscribe(
+          //     (data: any) => {
+          //       if (data?.[0]?.PostOffice) {
+          //         this.postOffices = data[0].PostOffice;
+
+          //         const savedArea = this.business.businessAddress.area;
+          //         const exists = this.postOffices.some(
+          //           (po: any) => po.Name === savedArea,
+          //         );
+          //         if (savedArea && !exists) {
+          //           this.postOffices = [
+          //             { Name: savedArea },
+          //             ...this.postOffices,
+          //           ];
+          //         }
+          //       }
+          //     },
+          //     () => {
+          //       this.postOffices = this.business.businessAddress.area
+          //         ? [{ Name: this.business.businessAddress.area }]
+          //         : [];
+          //     },
+          //   );
+          // } else if (this.business.businessAddress.area) {
+          //   this.postOffices = [{ Name: this.business.businessAddress.area }];
+          // }
         }
         // ---------- Social Media ----------
         if (dto.businessSocialMediaDto) {
@@ -741,8 +780,8 @@ export class BusinessEditProfileComponent implements OnInit, OnChanges {
         );
 
       case 'address':
-        // Only Pincode is required
-        return !!this.business.businessAddress.pincode?.trim();
+        // City is required (selected via State -> City); near by is optional.
+        return !!this.business.businessAddress.city?.trim();
 
       case 'social':
         // Fully optional — always treated as complete
@@ -892,6 +931,10 @@ export class BusinessEditProfileComponent implements OnInit, OnChanges {
         pincode: this.business.businessAddress.pincode || '',
         isPrimary: this.business.businessAddress.isPrimary ?? true,
         googleMapURL: this.business.businessAddress.googleMapURL || '',
+        // cityId / nearById are NOT sent: PUT Business/Edit takes BusinessDto,
+        // whose BusinessAddressDto has no such fields (verified in Swagger).
+        // They stay in this.business.businessAddress / locationSelection and
+        // can be added here once the backend accepts them.
       },
 
       businessSocialMediaDto: {

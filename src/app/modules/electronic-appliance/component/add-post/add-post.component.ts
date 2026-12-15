@@ -11,6 +11,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { GadgetService } from 'src/app/modules/gadget/service/gadget.service';
 import { UserService } from 'src/app/modules/user/service/user.service';
 import { Common } from 'src/app/shared/model/CommonPayload';
+import {
+  LocationSelection,
+  applyLocationToClassifiedPayload,
+  emptyLocationSelection,
+  locationFromClassified,
+  toApiLocationId,
+} from 'src/app/shared/location/location.model';
 import { CommonService } from 'src/app/shared/service/common.service';
 import { ApplianceService } from '../../service/appliance.service';
 import { AdminDashboardService } from './../../../admin/service/admin-dashboard.service';
@@ -55,27 +62,11 @@ export class AddPostComponent implements AfterViewInit {
 
   isPriceValid: boolean = true;
 
-  locationConfirmationType: 'pincode' | 'manual' = 'pincode';
+  // PIN code confirmation is hidden in the template; 'manual' is the
+  // State -> City -> Near By selector.
+  locationConfirmationType: 'pincode' | 'manual' = 'manual';
+  locationSelection: LocationSelection = emptyLocationSelection();
 
-  stateControl = new FormControl('');
-  cityControl = new FormControl('');
-  nearByControl = new FormControl('');
-  filteredStates!: Observable<{ id: number; name: string }[]>;
-  filteredCities!: Observable<{ id: number; name: string }[]>;
-  filteredNearBy!: Observable<{ id: number; name: string }[]>;
-
-  country: any;
-  districts: any = [];
-  cities: any = [];
-  nearByPlaces: any = [];
-  filtersSelected: boolean = false;
-  appliedFilters: any = [];
-
-  filterObj = new Filter();
-
-  @ViewChild('stateMatAutocomplete') stateAutocomplete!: MatAutocomplete;
-  @ViewChild('cityMatAutocomplete') cityAutocomplete!: MatAutocomplete;
-  @ViewChild('nearByMatAutocomplete') nearByAutocomplete!: MatAutocomplete;
   @ViewChild(MatSelectionList)
   matSelectionList!: MatSelectionList;
 
@@ -93,14 +84,7 @@ export class AddPostComponent implements AfterViewInit {
     isBlockedUser: false,
   };
 
-  selectedState: any;
-  selectedCity: any;
-  selectedNearBy: any;
   isAppSupport: boolean = false;
-
-  isInputDisabledState: boolean = false;
-  isInputDisabledCity: boolean = false;
-  isInputDisabledNearBy: boolean = false;
 
   loadingAIDetails: boolean = false;
   canUseAIDetails: boolean = false;
@@ -121,10 +105,6 @@ export class AddPostComponent implements AfterViewInit {
     if (role != null && role == 'AppSupport') this.isAppSupport = true;
     else this.isAppSupport = false;
     this.canUseAIDetails = role === 'Admin' || role === 'AppSupport';
-    this.commonService.getCountry().subscribe((data: any) => {
-      this.country = data[0];
-      this.getAllStates();
-    });
     this.route.queryParams.subscribe((params) => {
       this.isFromAdmin = params['fromAdmin'] === 'true';
     });
@@ -143,6 +123,7 @@ export class AddPostComponent implements AfterViewInit {
           .getElectronicAppliancePostByGuid(guid)
           .subscribe((res: any) => {
             this.commonPayload = res[0];
+            this.locationSelection = locationFromClassified(res[0]);
             res[0].electronicApplianceImageList.forEach(
               (image: any, index: any) => {
                 this.cardsCount[index] = image.imageURL;
@@ -193,15 +174,9 @@ export class AddPostComponent implements AfterViewInit {
   }
 
   getAIDetails() {
-    const city =
-      this.locationConfirmationType === 'manual'
-        ? this.selectedCity?.name || this.commonPayload.city
-        : this.commonPayload.city;
+    const city = this.commonPayload.city;
 
-    const nearBy =
-      this.locationConfirmationType === 'manual'
-        ? this.selectedNearBy?.name || this.commonPayload.nearBy
-        : this.commonPayload.nearBy;
+    const nearBy = this.commonPayload.nearBy;
 
     if (!this.commonPayload.price || !city || !nearBy) {
       this.showNotification(
@@ -236,140 +211,6 @@ export class AddPostComponent implements AfterViewInit {
     });
   }
 
-  clearSearchText(formControl: FormControl, fieldName: string): void {
-    formControl.setValue('');
-
-    if (fieldName === 'state') {
-      this.isInputDisabledState = false;
-    } else if (fieldName === 'city') {
-      this.isInputDisabledCity = false;
-    } else if (fieldName === 'nearBy') {
-      this.isInputDisabledNearBy = false;
-    }
-  }
-
-  getAllStates() {
-    this.commonService.getStatesByCountry(this.country.id).subscribe((data) => {
-      this.districts = data;
-      this.getFilteredStates();
-    });
-  }
-
-  getFilteredStates() {
-    this.filteredStates = this.stateControl.valueChanges.pipe(
-      startWith(''),
-      map((value) => this.filterLocations(value || '', this.districts)),
-    );
-  }
-  filterLocations(
-    value: any,
-    dataArray: any[],
-  ): { id: number; name: string }[] {
-    var filterValue = '';
-    if (typeof value == 'object') filterValue = value.name.toLowerCase();
-    else filterValue = value.toLowerCase();
-    return dataArray.filter(
-      (data: any) => data.name.toLowerCase().indexOf(filterValue) === 0,
-    );
-  }
-
-  onDistrictChange(event: any) {
-    this.selectedState = event.option.value;
-    this.filterObj.state =
-      event.option.value == null ? null : event.option.value.name;
-    this.isInputDisabledState = true;
-    this.cityControl.setValue('');
-    this.isInputDisabledCity = false;
-    this.commonService.setData(this.filterObj);
-    this.updateAppliedFilters('state', this.filterObj.state);
-    if (this.filterObj.state == null)
-      this.appliedFilters = this.appliedFilters.filter(
-        (item: any) => item.name != 'city' && item.name != 'nearBy',
-      );
-    else this.getCities(event.option.value.id);
-
-    this.filtersSelected = true; //Changes made by Hamza
-    this.filterObj.state = event.option.value ? event.option.value.name : null;
-    this.filterObj.city = null; // Reset city when state changes
-    this.filterObj.nearBy = null; // Reset nearby when state changes
-  }
-
-  onCityChange(event: any) {
-    this.selectedCity = event.option.value;
-    this.filterObj.city =
-      event.option.value == null ? null : event.option.value.name;
-    this.isInputDisabledCity = true;
-    this.commonService.setData(this.filterObj);
-    this.updateAppliedFilters('city', this.filterObj.city);
-    if (this.filterObj.city == null)
-      this.appliedFilters = this.appliedFilters.filter(
-        (item: any) => item.name != 'nearBy',
-      );
-    else this.getNearByPlaces(event.option.value.id);
-    this.filtersSelected = true; //Changes made by Hamza
-  }
-  onNearByChange(event: any) {
-    this.selectedNearBy = event.option.value;
-    this.filterObj.nearBy =
-      event.option.value == null ? null : event.option.value.name;
-    this.isInputDisabledNearBy = true;
-    this.updateAppliedFilters('nearBy', this.filterObj.nearBy);
-    this.commonService.setData(this.filterObj);
-    this.filtersSelected = true; //Changes made by Hamza
-  }
-
-  updateAppliedFilters(filterName: string, value: any) {
-    let matchFound = false;
-    for (let i = 0; i < this.appliedFilters.length; i++) {
-      if (
-        this.appliedFilters[i].name == filterName &&
-        (filterName == 'state' ||
-          filterName == 'city' ||
-          filterName == 'nearBy' ||
-          filterName == 'price' ||
-          filterName == 'kms')
-      ) {
-        matchFound = true;
-        value == null
-          ? this.appliedFilters.splice(i, 1)
-          : (this.appliedFilters[i].value = value);
-        break;
-      }
-    }
-    if (!matchFound)
-      this.appliedFilters.push({ name: filterName, value: value });
-  }
-
-  displayLocation(brand: any): string {
-    return brand?.name || '';
-  }
-
-  getCities(stateId: Number) {
-    this.commonService.getCitiesByState(stateId).subscribe((data) => {
-      this.cities = data;
-      this.getFilteredCities();
-    });
-  }
-
-  getFilteredCities() {
-    this.filteredCities = this.cityControl.valueChanges.pipe(
-      startWith(''),
-      map((value) => this.filterLocations(value || '', this.cities)),
-    );
-  }
-  getFilteredNearBy() {
-    this.filteredNearBy = this.nearByControl.valueChanges.pipe(
-      startWith(''),
-      map((value) => this.filterLocations(value || '', this.nearByPlaces)),
-    );
-  }
-  getNearByPlaces(cityId: Number) {
-    this.commonService.getNearPlacesByCity(cityId).subscribe((data) => {
-      this.nearByPlaces = data;
-      this.getFilteredNearBy();
-    });
-  }
-
   updateLocationFromAddress(data: any) {
     if (data[0].PostOffice != null) {
       var address = data[0].PostOffice[0];
@@ -385,13 +226,14 @@ export class AddPostComponent implements AfterViewInit {
     }
   }
 
+  /** Receives every change from <app-location-selector>. */
+  onLocationSelected(selection: LocationSelection): void {
+    this.locationSelection = selection;
+    applyLocationToClassifiedPayload(this.commonPayload, selection);
+  }
+
   resetManualLocationInputs() {
-    this.stateControl.setValue('');
-    this.cityControl.setValue('');
-    this.nearByControl.setValue('');
-    this.selectedState = null;
-    this.selectedCity = null;
-    this.selectedNearBy = null;
+    this.onLocationSelected(emptyLocationSelection());
   }
 
   onLocationConfirmationTypeChange() {
@@ -574,9 +416,10 @@ export class AddPostComponent implements AfterViewInit {
   saveElectronicAppliancePost(payload: any) {
     if (this.validatePostForm(payload)) {
       if (this.locationConfirmationType === 'manual') {
-        payload.state = this.selectedState ? this.selectedState.name : null;
-        payload.city = this.selectedCity ? this.selectedCity.name : null;
-        payload.nearBy = this.selectedNearBy ? this.selectedNearBy.name : null;
+        applyLocationToClassifiedPayload(payload, this.locationSelection);
+      } else {
+        payload.cityId = toApiLocationId(payload.cityId);
+        payload.nearById = toApiLocationId(payload.nearById);
       }
       this.electronicApplianceService
         .saveElectronicAppliancePost(payload)
@@ -663,10 +506,10 @@ export class AddPostComponent implements AfterViewInit {
       this.showNotification('Pincode should be 6 digits');
     else if (
       this.locationConfirmationType === 'manual' &&
-      (!payload.state || !payload.city || !payload.nearBy)
+      (!payload.state || !payload.city)
     ) {
       this.showNotification(
-        'State, City, and Near By are required for manual location entry',
+        'Please select your State and City',
       );
     } else flag = true;
     return flag;
@@ -682,9 +525,10 @@ export class AddPostComponent implements AfterViewInit {
   updateElectronicAppliancePost(payload: any) {
     if (this.validatePostForm(payload)) {
       if (this.locationConfirmationType === 'manual') {
-        payload.state = this.selectedState ? this.selectedState.name : null;
-        payload.city = this.selectedCity ? this.selectedCity.name : null;
-        payload.nearBy = this.selectedNearBy ? this.selectedNearBy.name : null;
+        applyLocationToClassifiedPayload(payload, this.locationSelection);
+      } else {
+        payload.cityId = toApiLocationId(payload.cityId);
+        payload.nearById = toApiLocationId(payload.nearById);
       }
       this.electronicApplianceService
         .updateElectronicAppliancePost(payload)

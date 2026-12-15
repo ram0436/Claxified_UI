@@ -244,18 +244,16 @@
 
           <div class="field-row">
             <div class="field-half">
-              <label class="field-label"
-                >Pincode<span class="req">*</span></label
-              >
+              <label class="field-label">Pincode</label>
               <mat-form-field appearance="outline">
                 <input
                   matInput
-                  placeholder="Enter 6-digit pincode"
+                  placeholder="6-digit pincode (optional)"
                   name="pincode"
                   [(ngModel)]="pincode"
                   maxlength="6"
                   inputmode="numeric"
-                  (input)="allowOnlyNumbersPincode($event); getAddress($event)"
+                  (input)="allowOnlyNumbersPincode($event)"
                 />
                 <mat-icon matSuffix>pin_drop</mat-icon>
               </mat-form-field>
@@ -273,48 +271,100 @@
             Please enter a valid 6-digit pincode*
           </p>
 
-          <div class="field-row" *ngIf="state">
-            <div class="field-half">
-              <label class="field-label">State</label>
-              <mat-form-field appearance="outline">
-                <input matInput name="state" [(ngModel)]="state" readonly />
-                <mat-icon matSuffix>map</mat-icon>
-              </mat-form-field>
-            </div>
-            <div class="field-half">
-              <label class="field-label">City</label>
-              <mat-form-field appearance="outline">
-                <input matInput name="city" [(ngModel)]="city" readonly />
-                <mat-icon matSuffix>location_city</mat-icon>
-              </mat-form-field>
-            </div>
-          </div>
+          <label class="field-label"
+            >Business Location<span class="req">*</span></label
+          >
+          <app-location-selector
+            appearance="outline"
+            [value]="locationSelection"
+            (selectionChange)="onLocationSelected($event)"
+          ></app-location-selector>
           <p
             class="otp-failure-message"
             *ngIf="stateErrorMessage || cityErrorMessage"
           >
             <span class="material-icons-outlined">report</span>
-            Please enter a valid pincode so we can look up your state and city*
+            Please select your state and city*
           </p>
 
-          <ng-container *ngIf="state">
-            <label class="field-label">Near By<span class="req">*</span></label>
-            <mat-form-field appearance="outline">
-              <mat-select name="nearBy" [(ngModel)]="nearBy">
-                <mat-option
-                  *ngFor="let postOffice of postOffices"
-                  [value]="postOffice.Name"
+          <!--
+            PIN code based location lookup (state/city/near by filled from the
+            pincode) is disabled for now and kept for possible future use.
+            <div class="field-row">
+              <div class="field-half">
+                <label class="field-label"
+                  >Pincode<span class="req">*</span></label
                 >
-                  {{ postOffice.Name }}
-                </mat-option>
-              </mat-select>
-              <mat-icon matSuffix>near_me</mat-icon>
-            </mat-form-field>
-            <p class="otp-failure-message" *ngIf="nearByErrorMessage">
+                <mat-form-field appearance="outline">
+                  <input
+                    matInput
+                    placeholder="Enter 6-digit pincode"
+                    name="pincode"
+                    [(ngModel)]="pincode"
+                    maxlength="6"
+                    inputmode="numeric"
+                    (input)="allowOnlyNumbersPincode($event); getAddress($event)"
+                  />
+                  <mat-icon matSuffix>pin_drop</mat-icon>
+                </mat-form-field>
+              </div>
+              <div class="field-half">
+                <label class="field-label">Country</label>
+                <mat-form-field appearance="outline">
+                  <input matInput name="country" [(ngModel)]="country" />
+                  <mat-icon matSuffix>public</mat-icon>
+                </mat-form-field>
+              </div>
+            </div>
+            <p class="otp-failure-message" *ngIf="pincodeErrorMessage">
               <span class="material-icons-outlined">report</span>
-              Please select the nearest area*
+              Please enter a valid 6-digit pincode*
             </p>
-          </ng-container>
+
+            <div class="field-row" *ngIf="state">
+              <div class="field-half">
+                <label class="field-label">State</label>
+                <mat-form-field appearance="outline">
+                  <input matInput name="state" [(ngModel)]="state" readonly />
+                  <mat-icon matSuffix>map</mat-icon>
+                </mat-form-field>
+              </div>
+              <div class="field-half">
+                <label class="field-label">City</label>
+                <mat-form-field appearance="outline">
+                  <input matInput name="city" [(ngModel)]="city" readonly />
+                  <mat-icon matSuffix>location_city</mat-icon>
+                </mat-form-field>
+              </div>
+            </div>
+            <p
+              class="otp-failure-message"
+              *ngIf="stateErrorMessage || cityErrorMessage"
+            >
+              <span class="material-icons-outlined">report</span>
+              Please enter a valid pincode so we can look up your state and city*
+            </p>
+
+            <ng-container *ngIf="state">
+              <label class="field-label">Near By<span class="req">*</span></label>
+              <mat-form-field appearance="outline">
+                <mat-select name="nearBy" [(ngModel)]="nearBy">
+                  <mat-option
+                    *ngFor="let postOffice of postOffices"
+                    [value]="postOffice.Name"
+                  >
+                    {{ postOffice.Name }}
+                  </mat-option>
+                </mat-select>
+                <mat-icon matSuffix>near_me</mat-icon>
+              </mat-form-field>
+              <p class="otp-failure-message" *ngIf="nearByErrorMessage">
+                <span class="material-icons-outlined">report</span>
+                Please select the nearest area*
+              </p>
+            </ng-container>
+
+          -->
 
           <button
             mat-raised-button

@@ -16,6 +16,7 @@ import { MatMenuModule } from "@angular/material/menu";
 import { DashboardComponent } from "./components/dashboard/dashboard.component";
 import { ClassifiedAdsRoutingModule } from "./classified-ads-routing.module";
 import { ClassifiedAdsHomeComponent } from './components/classified-ads-home/classified-ads-home.component';
+import { LocationModule } from "src/app/shared/location/location.module";
 
 @NgModule({
   declarations: [DashboardComponent, ClassifiedAdsHomeComponent],
@@ -36,6 +37,7 @@ import { ClassifiedAdsHomeComponent } from './components/classified-ads-home/cla
     MatSnackBarModule,
     MatMenuModule,
     ReactiveFormsModule,
+    LocationModule,
   ],
 })
 export class ClassifiedAdsModule {}

@@ -220,6 +220,9 @@ export class PropertyFilterComponent {
   onDistrictChange(event: any) {
     this.filterObj.state =
       event.option.value == null ? null : event.option.value.name;
+    // State changed: IDs of the previous city / near by no longer apply.
+    this.filterObj.cityId = null;
+    this.filterObj.nearById = null;
     this.commonService.setData(this.filterObj);
     this.updateAppliedFilters("state", this.filterObj.state);
     if (this.filterObj.state == null)
@@ -230,8 +233,10 @@ export class PropertyFilterComponent {
 
     this.filtersSelected = true; //Changes made by Hamza
     this.filterObj.state = event.option.value ? event.option.value.name : null;
-    this.filterObj.city = null; // Reset city when state changes
-    this.filterObj.nearBy = null; // Reset nearby when state changes
+    this.filterObj.city = null;
+    this.filterObj.cityId = null; // Reset city when state changes
+    this.filterObj.nearBy = null;
+    this.filterObj.nearById = null; // Reset nearby when state changes
   }
   getCities(stateId: Number) {
     this.commonService.getCitiesByState(stateId).subscribe((data) => {
@@ -242,6 +247,9 @@ export class PropertyFilterComponent {
   onCityChange(event: any) {
     this.filterObj.city =
       event.option.value == null ? null : event.option.value.name;
+    this.filterObj.cityId =
+      event.option.value == null ? null : Number(event.option.value.id);
+    this.filterObj.nearById = null;
     this.commonService.setData(this.filterObj);
     this.updateAppliedFilters("city", this.filterObj.city);
     if (this.filterObj.city == null)
@@ -255,6 +263,8 @@ export class PropertyFilterComponent {
   onNearByChange(event: any) {
     this.filterObj.nearBy =
       event.option.value == null ? null : event.option.value.name;
+    this.filterObj.nearById =
+      event.option.value == null ? null : Number(event.option.value.id);
     this.updateAppliedFilters("nearBy", this.filterObj.nearBy);
     this.commonService.setData(this.filterObj);
     this.filtersSelected = true; //Changes made by Hamza
@@ -483,7 +493,9 @@ export class PropertyFilterComponent {
     this.stateAutocomplete.options.forEach((option) => option.deselect());
     this.filterObj.state = null;
     this.filterObj.city = null;
+    this.filterObj.cityId = null;
     this.filterObj.nearBy = null;
+    this.filterObj.nearById = null;
   }
 
   resetCityAndNearby() {
@@ -491,12 +503,15 @@ export class PropertyFilterComponent {
     this.nearByControl.patchValue("");
     this.cityAutocomplete.options.forEach((option) => option.deselect());
     this.filterObj.city = null;
+    this.filterObj.cityId = null;
     this.filterObj.nearBy = null;
+    this.filterObj.nearById = null;
   }
 
   resetNearBy() {
     this.nearByControl.patchValue("");
     this.filterObj.nearBy = null;
+    this.filterObj.nearById = null;
     this.nearByAutocomplete.options.forEach((option) => option.deselect());
   }
 

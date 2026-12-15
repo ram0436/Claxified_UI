@@ -3,6 +3,10 @@ export class Filter {
   state: string | null = null;
   city: string | null = null;
   nearBy: string | null = null;
+  // Prepared for ID-based search. Listing filters still match on the
+  // strings above; no list/search endpoint accepts these IDs yet.
+  cityId: number | null = null;
+  nearById: number | null = null;
   subCategoryId: number | null = null;
 
   mobileBrandId: number[] | null = null;

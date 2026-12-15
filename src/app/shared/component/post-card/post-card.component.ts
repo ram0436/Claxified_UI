@@ -20,6 +20,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { UserService } from 'src/app/modules/user/service/user.service';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime } from '../../utils/date-time.util';
+import { formatLocation } from '../../location/location-format.util';
 
 @Component({
   selector: 'app-post-card',
@@ -319,6 +320,14 @@ export class PostCardComponent implements OnInit, OnChanges {
     } else {
       return content.substring(0, maxLength) + '...';
     }
+  }
+
+  /** "Whitefield, Bangalore (KA)" without stray commas when parts are missing. */
+  cardLocation(card: any): string {
+    const place = formatLocation(card?.nearBy, card?.city);
+    const state = card?.state ? this.stateAbbreviation(card.state) : '';
+    if (!state) return place;
+    return place ? `${place} (${state})` : state;
   }
 
   truncateCity(city: string, maxLength: number = 28): string {

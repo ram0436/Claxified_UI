@@ -1,8 +1,30 @@
 /* ===== GRID CONTAINER ===== */
 #unique-component.mat-app-background {
+  /*
+   * Columns follow the width of the container (not the viewport): as many
+   * cards as fit at --card-min wide, capped at the `columns` input
+   * (--grid-cols), and never wider than the container on small phones.
+   */
+  --card-min: 230px;
+  --card-gap: 18px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(
+        100%,
+        max(
+          var(--card-min),
+          calc(
+            (100% - (var(--grid-cols, 4) - 1) * var(--card-gap)) /
+              var(--grid-cols, 4)
+          )
+        )
+      ),
+      1fr
+    )
+  );
+  gap: var(--card-gap);
   width: 100%;
   max-width: 1600px;
   margin: 0 auto;
@@ -18,7 +40,7 @@
 
 @media (max-width: 860px) {
   #unique-component.mat-app-background {
-    gap: 14px;
+    --card-gap: 14px;
     padding: 24px 16px;
   }
 }

@@ -7,6 +7,7 @@ import * as moment from "moment";
 import { SalaryPeriod } from "../../../../shared/enum/SalaryPeriod";
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
+import { formatLocation } from 'src/app/shared/location/location-format.util';
 
 @Component({
   selector: "app-saved",
@@ -158,6 +159,14 @@ export class SavedComponent {
     } else {
       return content.substring(0, maxLength) + "...";
     }
+  }
+
+  /** "Whitefield, Bangalore (KA)" without stray commas when parts are missing. */
+  cardLocation(card: any): string {
+    const place = formatLocation(card?.nearBy, card?.city);
+    const state = card?.state ? this.stateAbbreviation(card.state) : '';
+    if (!state) return place;
+    return place ? `${place} (${state})` : state;
   }
 
   truncateCity(city: string, maxLength: number = 27): string {

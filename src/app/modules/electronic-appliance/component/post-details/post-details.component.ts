@@ -15,6 +15,7 @@ import { AdsReportType } from 'src/app/shared/enum/AdsReportType';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AdminDashboardService } from 'src/app/modules/admin/service/admin-dashboard.service';
 import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
+import { formatLocation } from 'src/app/shared/location/location-format.util';
 
 @Component({
   selector: 'app-post-details',
@@ -508,12 +509,10 @@ export class PostDetailsComponent {
 
   get formattedLocation(): string {
     if (!this.postDetails) return '';
-    return [
+    return formatLocation(
       this.postDetails.nearBy,
       this.postDetails.city,
       this.postDetails.state,
-    ]
-      .filter((part) => part && String(part).trim() !== '') // Remove empty/null values
-      .join(', '); // Join with a comma
+    );
   }
 }

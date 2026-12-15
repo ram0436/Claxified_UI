@@ -157,7 +157,7 @@
             <p style="margin: 0" class="pd-listing-title">
               {{ postDetails?.title }}
             </p>
-            <div class="loc-date">
+            <div class="loc-date" *ngIf="formattedLocation">
               <span class="material-icons-outlined pd-loc-icon"
                 >location_on</span
               >
@@ -402,7 +402,7 @@
             <p style="margin: 0" class="pd-listing-title">
               {{ postDetails?.title }}
             </p>
-            <div class="loc-date">
+            <div class="loc-date" *ngIf="formattedLocation">
               <span class="material-icons-outlined pd-loc-icon"
                 >location_on</span
               >
