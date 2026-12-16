@@ -122,3 +122,85 @@ export function sameLocationSelection(
     normalizeLocationId(a.nearById) === normalizeLocationId(b.nearById)
   );
 }
+
+// ---------------------------------------------------------------------------
+// Nearby location autocomplete (GET Common/nearby?search=&cityId=)
+// ---------------------------------------------------------------------------
+
+/** One row of GET Common/nearby. */
+export interface NearbyLocation {
+  /** The nearby location id (`nearbyId` in Business/search). */
+  id: number;
+  /** The nearby area name, e.g. "Whitefield". */
+  name: string;
+  cityId: number;
+  /** e.g. "Bangalore". */
+  cityName: string;
+}
+
+/**
+ * The location picked in the autocomplete. IDs are only ever set from an API
+ * result the user selected, never from free text.
+ */
+export interface SelectedLocation {
+  cityId: number | null;
+  nearbyId: number | null;
+  cityName: string;
+  nearbyName: string;
+  /** What the input shows: "Whitefield, Bangalore". */
+  displayName: string;
+}
+
+/** "Whitefield, Bangalore" (or just the part that is present). */
+export function nearbyDisplayName(name: string, cityName: string): string {
+  return [text(name), text(cityName)].filter(Boolean).join(', ');
+}
+
+/**
+ * Cleans a Common/nearby response: keeps rows with a valid id, cityId and
+ * name, trims names (the API returns e.g. "Bangalore ") and drops rows whose
+ * visible label repeats an earlier one, so the dropdown never shows
+ * duplicates.
+ */
+export function normalizeNearbyResults(data: unknown): NearbyLocation[] {
+  const rows = Array.isArray(data) ? data : [];
+  const seenIds = new Set<number>();
+  const seenLabels = new Set<string>();
+  const out: NearbyLocation[] = [];
+  for (const row of rows as any[]) {
+    const id = normalizeLocationId(row?.id);
+    const cityId = normalizeLocationId(row?.cityId);
+    const name = text(row?.name);
+    const cityName = text(row?.cityName);
+    if (id === null || cityId === null || !name) continue;
+    const label = nearbyDisplayName(name, cityName).toLowerCase();
+    if (seenIds.has(id) || seenLabels.has(label)) continue;
+    seenIds.add(id);
+    seenLabels.add(label);
+    out.push({ id, name, cityId, cityName });
+  }
+  return out;
+}
+
+export function selectedLocationFromNearby(
+  nearby: NearbyLocation,
+): SelectedLocation {
+  return {
+    cityId: nearby.cityId,
+    nearbyId: nearby.id,
+    cityName: nearby.cityName,
+    nearbyName: nearby.name,
+    displayName: nearbyDisplayName(nearby.name, nearby.cityName),
+  };
+}
+
+export function sameSelectedLocation(
+  a: SelectedLocation | null | undefined,
+  b: SelectedLocation | null | undefined,
+): boolean {
+  if (!a || !b) return !a && !b;
+  return (
+    normalizeLocationId(a.cityId) === normalizeLocationId(b.cityId) &&
+    normalizeLocationId(a.nearbyId) === normalizeLocationId(b.nearbyId)
+  );
+}

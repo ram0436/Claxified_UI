@@ -1113,15 +1113,15 @@ export class WishlistBusinessOffering extends AuditFields {
 // ---------- Business search (GET Business/search) ----------
 
 /** Query parameters accepted by Business/search. */
+/**
+ * GET Business/search. `searchText` is required by the API. `cityId` and
+ * `nearbyId` (note the lowercase "b") come from the location autocomplete;
+ * `nearbyId` is only sent together with a valid `cityId`.
+ */
 export interface BusinessSearchQuery {
-  searchText?: string | null;
-  city?: string | null;
-  area?: string | null;
-  pincode?: string | null;
-  // Prepared for ID-based search. Business/search does not accept these yet;
-  // BusinessService only sends them when LOCATION_ID_SEARCH_SUPPORTED is true.
+  searchText: string;
   cityId?: number | null;
-  nearById?: number | null;
+  nearbyId?: number | null;
   businessCategoryId?: number | null;
   businessTypeId?: number | null;
   sellerTypeId?: number | null;
@@ -1142,9 +1142,13 @@ export interface BusinessSearchResult {
   businessName: string;
   description: string;
   logoUrl: string;
-  city: string;
-  area: string;
-  pincode: string;
+  /** 0 for businesses saved before location IDs existed. */
+  cityId?: number;
+  nearbyId?: number;
+  // Returned by older API versions only.
+  city?: string;
+  area?: string;
+  pincode?: string;
   relevanceScore: number;
   matchingOfferings: BusinessSearchOffering[];
 }

@@ -8,6 +8,10 @@ import { SalaryPeriod } from "../../../../shared/enum/SalaryPeriod";
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 import { formatLocation } from 'src/app/shared/location/location-format.util';
+import {
+  hasJobSalary,
+  JOB_NEGOTIABLE_LABEL,
+} from 'src/app/shared/utils/job-salary.util';
 
 @Component({
   selector: "app-saved",
@@ -181,6 +185,10 @@ export class SavedComponent {
   formatDate(date: any): string {
     return formatRelativeTime(date);
   }
+
+  /** Jobs without a salary show "Negotiable" instead of ₹0-0. */
+  readonly hasJobSalary = hasJobSalary;
+  readonly jobNegotiableLabel = JOB_NEGOTIABLE_LABEL;
 
   getSalaryPeriod(id: number) {
     let selectedSalaryPeriod = this.salaryPeriods.filter(

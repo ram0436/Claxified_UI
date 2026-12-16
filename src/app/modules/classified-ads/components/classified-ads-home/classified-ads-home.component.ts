@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { CommonService } from 'src/app/shared/service/common.service';
@@ -12,15 +12,18 @@ import {
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 import {
-  LocationSelection,
-  emptyLocationSelection,
+  formatJobSalaryLabel,
+  isJobCategory,
+} from 'src/app/shared/utils/job-salary.util';
+import {
+  SelectedLocation,
   normalizeLocationId,
 } from 'src/app/shared/location/location.model';
 import {
   LocationSearchState,
   emptyLocationSearch,
   hasLocationSearch,
-  locationSearchFromSelection,
+  locationSearchFromSelected,
   locationSearchLabel,
   matchesLocationSearch,
 } from 'src/app/shared/location/location-search';
@@ -81,11 +84,11 @@ interface TrustItem {
 export class ClassifiedAdsHomeComponent implements OnInit {
   searchQuery: string = '';
 
-  // Structured location (State -> City -> Near By). Keeps cityId / nearById
-  // for the upcoming ID-based search; until then ads are matched by name
-  // (IDs are compared when both the ad and the search have them).
-  locationPickerOpen: boolean = false;
-  locationPickerValue: LocationSelection = emptyLocationSelection();
+  // Location from the autocomplete. Ads are filtered in the browser: by
+  // cityId / nearById when both the ad and the selection have them, by name
+  // for older ads. Dashboard/GlobalSearch takes no location IDs, so none are
+  // sent to the API.
+  selectedLocation: SelectedLocation | null = null;
   locationSearch: LocationSearchState = emptyLocationSearch();
 
   adsLoading: boolean = true;
@@ -278,41 +281,10 @@ export class ClassifiedAdsHomeComponent implements OnInit {
     return this.searchQuery.trim().length > 0 || this.hasLocationFilter;
   }
 
-  toggleLocationPicker(event?: Event): void {
-    event?.stopPropagation();
-    this.locationPickerOpen = !this.locationPickerOpen;
-  }
-
-  /** Closes the floating location popup on a click outside it. */
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.locationPickerOpen) return;
-    const target = event.target as HTMLElement | null;
-    // Autocomplete options render in the CDK overlay, outside the popup.
-    if (target?.closest('.ads-search, .cdk-overlay-container')) return;
-    this.locationPickerOpen = false;
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.locationPickerOpen = false;
-  }
-
-  /** Receives every change from the search <app-location-selector>. */
-  onSearchLocationSelected(selection: LocationSelection): void {
-    this.locationPickerValue = selection;
-    this.locationSearch = locationSearchFromSelection(selection);
-    this.visibleAdsCount = this.ADS_PER_LOAD;
-  }
-
-  applySearchLocation(): void {
-    this.locationPickerOpen = false;
-    this.performSearch();
-  }
-
-  clearSearchLocation(): void {
-    this.locationPickerValue = emptyLocationSelection();
-    this.locationSearch = emptyLocationSearch();
+  /** Receives every change from the location autocomplete. */
+  onSearchLocationChange(location: SelectedLocation | null): void {
+    this.selectedLocation = location;
+    this.locationSearch = locationSearchFromSelected(location);
     this.visibleAdsCount = this.ADS_PER_LOAD;
   }
 
@@ -506,6 +478,8 @@ export class ClassifiedAdsHomeComponent implements OnInit {
   }
 
   private formatPrice(item: any): string {
+    // Jobs have a salary, not a price: "₹15,000/month" or "Negotiable".
+    if (isJobCategory(item.categoryId)) return formatJobSalaryLabel(item);
     if (item.price) {
       return `₹${Number(item.price).toLocaleString('en-IN')}`;
     }

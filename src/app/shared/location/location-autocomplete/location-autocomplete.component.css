@@ -1,0 +1,259 @@
+/*
+ * Location autocomplete. Colours follow the Claxified search bars; a parent
+ * can adjust them with the custom properties below.
+ */
+:host {
+  --loc-ac-accent: #e75462;
+  --loc-ac-text: #2a2438;
+  --loc-ac-muted: #9a90b3;
+  --loc-ac-border: #ece4fb;
+  --loc-ac-hover: #f8f5ff;
+  --loc-ac-field-bg: #f8f5ff;
+  --loc-ac-field-height: 40px;
+  --loc-ac-field-radius: 50px;
+  --loc-ac-panel-max-height: 320px;
+
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+
+.loc-ac {
+  position: relative;
+}
+
+/* ---------- Field ---------- */
+
+.loc-ac-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--loc-ac-field-height);
+  padding: 0 8px 0 10px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--loc-ac-field-radius);
+  background: var(--loc-ac-field-bg);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.loc-ac-field:hover {
+  border-color: #dcd0f7;
+}
+
+.loc-ac-field:focus-within {
+  background: #fff;
+  border-color: var(--loc-ac-accent);
+}
+
+.loc-ac-pin {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--loc-ac-accent);
+}
+
+.loc-ac-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--loc-ac-text);
+  text-overflow: ellipsis;
+}
+
+.loc-ac-input::placeholder {
+  color: #a79fbb;
+  font-weight: 500;
+}
+
+.loc-ac-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ece4fb;
+  color: #8b8299;
+  cursor: pointer;
+}
+
+.loc-ac-clear .material-icons-outlined {
+  font-size: 14px;
+}
+
+.loc-ac-clear:hover {
+  color: var(--loc-ac-accent);
+}
+
+.loc-ac-clear:focus-visible {
+  outline: 2px solid #6c4ce0;
+  outline-offset: 1px;
+}
+
+/* ---------- Spinner ---------- */
+
+.loc-ac-spinner {
+  flex-shrink: 0;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #e6def8;
+  border-top-color: var(--loc-ac-accent);
+  border-radius: 50%;
+  animation: locAcSpin 0.7s linear infinite;
+}
+
+@keyframes locAcSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Dropdown ---------- */
+
+/* Absolutely positioned: showing results never shifts the page. */
+.loc-ac-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #eee9f8;
+  border-radius: 14px;
+  box-shadow:
+    0 2px 6px rgba(20, 12, 40, 0.06),
+    0 18px 40px rgba(20, 12, 40, 0.18);
+  text-align: left;
+  animation: locAcIn 0.14s ease-out;
+}
+
+@keyframes locAcIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.loc-ac-list {
+  max-height: min(var(--loc-ac-panel-max-height), 50vh);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  transition: opacity 0.15s ease;
+}
+
+.loc-ac-list.is-stale {
+  opacity: 0.6;
+}
+
+.loc-ac-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--loc-ac-text);
+}
+
+.loc-ac-option.is-active {
+  background: var(--loc-ac-hover);
+}
+
+.loc-ac-option-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 17px;
+  color: var(--loc-ac-muted);
+}
+
+.loc-ac-option.is-active .loc-ac-option-icon {
+  color: var(--loc-ac-accent);
+}
+
+.loc-ac-option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.loc-ac-area {
+  font-weight: 600;
+}
+
+.loc-ac-city {
+  color: #6f6684;
+}
+
+.loc-ac-message {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 14px;
+  font-size: 13px;
+  color: #6f6684;
+}
+
+.loc-ac-message .material-icons-outlined {
+  font-size: 18px;
+  color: var(--loc-ac-muted);
+}
+
+.loc-ac-message.is-error .material-icons-outlined {
+  color: var(--loc-ac-accent);
+}
+
+.loc-ac-retry {
+  padding: 4px 10px;
+  border: 1px solid #f3c6cb;
+  border-radius: 50px;
+  background: #fff;
+  color: var(--loc-ac-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loc-ac-retry:hover {
+  background: #fff3f4;
+}
+
+.loc-ac-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (hover: none) {
+  /* Larger touch targets on phones and tablets. */
+  .loc-ac-option {
+    padding: 12px 10px;
+  }
+}

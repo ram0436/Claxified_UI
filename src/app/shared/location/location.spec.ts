@@ -4,12 +4,17 @@ import {
   emptyLocationSelection,
   locationFromBusinessAddress,
   locationFromClassified,
+  nearbyDisplayName,
   normalizeLocationId,
+  normalizeNearbyResults,
   sameLocationSelection,
+  sameSelectedLocation,
+  selectedLocationFromNearby,
   toApiLocationId,
 } from './location.model';
+import { rankNearbyResults } from './location.service';
 import {
-  buildLocationSearchParams,
+  locationSearchFromSelected,
   locationSearchFromSelection,
   locationSearchLabel,
   matchesLocationSearch,
@@ -134,18 +139,18 @@ describe('location search', () => {
     expect(locationSearchLabel(search)).toBe('Whitefield, Bangalore');
   });
 
-  it('sends names, not ids, while the endpoints do not support ids', () => {
-    expect(buildLocationSearchParams(search)).toEqual({
-      city: 'Bangalore',
-      area: 'Whitefield',
+  it('builds the client-side filter from an autocomplete selection', () => {
+    const fromAc = locationSearchFromSelected({
+      cityId: 13,
+      nearbyId: 169642,
+      cityName: 'Bangalore',
+      nearbyName: 'Whitefield',
+      displayName: 'Whitefield, Bangalore',
     });
-  });
-
-  it('sends ids once the endpoints support them', () => {
-    expect(buildLocationSearchParams(search, true)).toEqual({
-      cityId: 123,
-      nearById: 456,
-    });
+    expect(fromAc.cityId).toBe(13);
+    expect(fromAc.nearById).toBe(169642);
+    expect(locationSearchLabel(fromAc)).toBe('Whitefield, Bangalore');
+    expect(locationSearchFromSelected(null).cityId).toBeNull();
   });
 
   it('matches by id when both sides have ids, else by name', () => {
@@ -168,5 +173,72 @@ describe('location search', () => {
     expect(
       matchesLocationSearch({ city: 'Bangalore', nearBy: 'Koramangala' }, cityOnly),
     ).toBeTrue();
+  });
+});
+
+describe('nearby autocomplete helpers', () => {
+  it('maps a Common/nearby row to the selected location', () => {
+    const selected = selectedLocationFromNearby({
+      id: 169642,
+      name: 'Whitefield',
+      cityId: 13,
+      cityName: 'Bangalore',
+    });
+    expect(selected).toEqual({
+      cityId: 13,
+      nearbyId: 169642,
+      cityName: 'Bangalore',
+      nearbyName: 'Whitefield',
+      displayName: 'Whitefield, Bangalore',
+    });
+  });
+
+  it('cleans the response: trims, drops invalid rows and duplicates', () => {
+    const rows = normalizeNearbyResults([
+      { id: 1, name: 'Bangalore ', cityId: 13, cityName: 'Bangalore' },
+      { id: 2, name: 'Hullegowdanahalli', cityId: 13, cityName: 'Bangalore' },
+      { id: 3, name: 'Hullegowdanahalli', cityId: 13, cityName: 'Bangalore' },
+      { id: 2, name: 'Repeat id', cityId: 13, cityName: 'Bangalore' },
+      { id: 0, name: 'No id', cityId: 13, cityName: 'Bangalore' },
+      { id: 4, name: 'No city', cityId: 0, cityName: '' },
+      { id: 5, name: '', cityId: 13, cityName: 'Bangalore' },
+    ]);
+    expect(rows.map((r) => r.id)).toEqual([1, 2]);
+    expect(rows[0].name).toBe('Bangalore');
+    expect(normalizeNearbyResults('not an array')).toEqual([]);
+  });
+
+  it('formats "Area, City"', () => {
+    expect(nearbyDisplayName('Whitefield', 'Bangalore')).toBe(
+      'Whitefield, Bangalore',
+    );
+    expect(nearbyDisplayName('Whitefield', '')).toBe('Whitefield');
+  });
+
+  it('compares selections by ids', () => {
+    const a = selectedLocationFromNearby({
+      id: 1,
+      name: 'A',
+      cityId: 2,
+      cityName: 'B',
+    });
+    expect(sameSelectedLocation(a, { ...a })).toBeTrue();
+    expect(sameSelectedLocation(a, { ...a, nearbyId: 9 })).toBeFalse();
+    expect(sameSelectedLocation(null, null)).toBeTrue();
+    expect(sameSelectedLocation(a, null)).toBeFalse();
+  });
+
+  it('ranks names starting with the text first', () => {
+    const r = (id: number, name: string) => ({
+      id,
+      name,
+      cityId: 1,
+      cityName: 'X',
+    });
+    const ranked = rankNearbyResults(
+      [r(1, 'Awha Yunuspur'), r(2, 'Old White Town'), r(3, 'Whitefield')],
+      'wh',
+    );
+    expect(ranked.map((x) => x.id)).toEqual([3, 2, 1]);
   });
 });

@@ -22,6 +22,10 @@ import { EventCategory, EventItem } from '../event/model/Event';
 import { buildBusinessCommands } from '../business/utils/business-url.util';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime, timestampMs } from '../../shared/utils/date-time.util';
+import {
+  formatJobSalaryLabel,
+  isJobCategory,
+} from 'src/app/shared/utils/job-salary.util';
 
 interface OfferViewModel extends BusinessOfferDto {
   businessName: string;
@@ -522,6 +526,8 @@ export class MarketplaceComponent implements OnInit {
   }
 
   private formatAdPrice(ad: any): string {
+    // Jobs have a salary, not a price: "₹15,000/month" or "Negotiable".
+    if (isJobCategory(ad.categoryId)) return formatJobSalaryLabel(ad);
     if (ad.price) {
       return `₹${Number(ad.price).toLocaleString('en-IN')}`;
     }

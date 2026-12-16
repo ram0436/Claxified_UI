@@ -1,4 +1,4 @@
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpParams } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { BehaviorSubject, Subject } from "rxjs";
 import { environment } from "src/environments/environment";
@@ -45,6 +45,19 @@ export class CommonService {
     return this.httpClient.get(
       `${this.BaseURL}Common/GetAllNearBy?cityId=` + cityId
     );
+  }
+  /**
+   * GET Common/nearby: nearby locations whose name contains `search`.
+   * `cityId` is optional in the API contract: omitted, the API matches across
+   * all cities; `cityId=0` is rejected (400), so only a real id is sent.
+   */
+  searchNearbyLocations(search: string, cityId?: number | null) {
+    let params = new HttpParams().set("search", search);
+    const id = Number(cityId);
+    if (Number.isFinite(id) && id > 0) {
+      params = params.set("cityId", String(id));
+    }
+    return this.httpClient.get(`${this.BaseURL}Common/nearby`, { params });
   }
   getAllCategory() {
     return this.httpClient.get(`${this.BaseURL}Common/GetAllCategory`);

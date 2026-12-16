@@ -207,8 +207,7 @@
   box-shadow: 0 2px 8px rgba(231, 84, 98, 0.3);
 }
 
-.ads-search .search-btn:focus-visible,
-.ads-search .location-pick-btn:focus-visible {
+.ads-search .search-btn:focus-visible {
   outline: 2px solid #6c4ce0;
   outline-offset: 2px;
 }
@@ -1072,181 +1071,33 @@ a.ad-card {
 }
 
 /* =========================================================
-   STRUCTURED LOCATION PICKER (State -> City -> Near By)
+   LOCATION AUTOCOMPLETE (inside the search bar)
    ========================================================= */
 
-.ads-search .location-pick-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 220px;
-  height: 40px;
-  padding: 0 10px 0 12px;
-  border: 1px solid transparent;
-  border-radius: 50px;
-  background: #f8f5ff;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease;
-  font-size: 13px;
-  font-weight: 600;
-  color: #4a4358;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 1;
-  min-width: 0;
-}
-
-.ads-search .location-pick-btn .material-icons-outlined {
-  font-size: 17px;
-  color: #9a90b3;
-  flex-shrink: 0;
-}
-
-.ads-search .location-pick-btn .material-icons-outlined:first-child {
-  color: #e75462;
-}
-
-.ads-search .location-pick-btn .location-pick-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ads-search .location-pick-btn:hover,
-.ads-search .location-pick-btn.active {
-  background: #f1ebff;
-  border-color: #dcd0f7;
-}
-
-.ads-search .location-pick-btn.active .material-icons-outlined:last-child {
-  transform: rotate(180deg);
-}
-
-.ads-search .location-pick-btn .material-icons-outlined:last-child {
-  transition: transform 0.2s ease;
-}
-
-/* State -> City -> Near By: floating popup below the bar */
-.ads-search .location-picker-panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  box-sizing: border-box;
-  padding: 16px 18px 14px;
-  background: #fff;
-  border: 1px solid #eee9f8;
-  border-radius: 16px;
-  box-shadow:
-    0 2px 6px rgba(28, 21, 51, 0.06),
-    0 18px 40px rgba(28, 21, 51, 0.16);
-  text-align: left;
-  transform-origin: top center;
-  animation: locationPopupIn 0.16s ease-out;
-}
-
-@keyframes locationPopupIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.ads-search .location-picker-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.ads-search .location-picker-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #2a2438;
-}
-
-.ads-search .location-picker-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: #9a90b3;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
-}
-
-.ads-search .location-picker-close .material-icons-outlined {
-  font-size: 18px;
-}
-
-.ads-search .location-picker-close:hover {
-  background: #f4f1fb;
-  color: #2a2438;
-}
-
-/* Three compact fields side by side inside the popup */
-.ads-search .location-picker-panel ::ng-deep .location-selector.layout-row {
-  gap: 14px 12px;
-}
-
-.ads-search
-  .location-picker-panel
-  ::ng-deep
-  .location-selector.layout-row
-  .location-field {
-  flex: 1 1 160px;
-}
-
-.ads-search .location-picker-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.ads-search .location-picker-actions .search-btn {
-  margin-left: 0;
-  height: 38px;
-  padding: 0 22px;
-  font-size: 13px;
-  box-shadow: none;
-}
-
-.ads-search .location-picker-clear {
-  background: none;
-  border: none;
-  padding: 8px 12px;
-  border-radius: 50px;
-  color: #635b76;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
-}
-
-.ads-search .location-picker-clear:hover {
-  background: #f8f5ff;
-  color: #e75462;
+.ads-search .search-location {
+  flex: 0 1 220px;
+  min-width: 140px;
 }
 
 @media (max-width: 600px) {
-  .ads-search .location-pick-btn .location-pick-label,
-  .ads-search .location-pick-btn .material-icons-outlined:last-child {
+  /* Two rows: what on top, where + Search below. */
+  .ads-search .search-input-wrapper {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    border-radius: 22px;
+  }
+
+  .ads-search .search-input {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .ads-search .search-divider {
     display: none;
+  }
+
+  .ads-search .search-location {
+    /* A real basis pushes it onto the second row, next to Search. */
+    flex: 1 1 160px;
+    min-width: 0;
   }
 }
