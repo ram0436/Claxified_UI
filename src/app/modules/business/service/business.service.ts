@@ -58,6 +58,7 @@ import {
   BusinessAnalyticsEventType,
   BusinessOfferingAnalyticsEventType,
 } from '../model/business-analytics';
+import { LOCATION_ID_SEARCH_SUPPORTED } from 'src/app/shared/location/location-search';
 
 const OFFERING_DETAIL_ENDPOINT: Partial<Record<number, string>> = {
   [OfferingType.Course]: 'offering-course',
@@ -211,6 +212,14 @@ export class BusinessService {
     if (query.city) params = params.set('city', query.city);
     if (query.area) params = params.set('area', query.area);
     if (query.pincode) params = params.set('pincode', query.pincode);
+    // Not part of the current Business/search contract: only sent once the
+    // backend supports ID-based location search.
+    if (LOCATION_ID_SEARCH_SUPPORTED && query.cityId) {
+      params = params.set('cityId', String(query.cityId));
+      if (query.nearById) {
+        params = params.set('nearById', String(query.nearById));
+      }
+    }
     if (query.businessCategoryId != null) {
       params = params.set('businessCategoryId', String(query.businessCategoryId));
     }

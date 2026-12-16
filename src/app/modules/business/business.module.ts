@@ -42,6 +42,7 @@ import { BusinessHomeComponent } from './components/business-home/business-home.
 import { HeaderComponent } from 'src/app/shared/component/header/header.component';
 import { AddBusinessOfferingComponent } from './components/add-business-offering/add-business-offering.component';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { LocationModule } from 'src/app/shared/location/location.module';
 import { MatNativeDateModule, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { BusinessOfferingQuickviewComponent } from './components/business-offering-quickview/business-offering-quickview.component';
@@ -99,6 +100,7 @@ import { BusinessAnalyticsModule } from './business-analytics.module';
     MatDatepickerModule,
     MatNativeDateModule,
     BusinessAnalyticsModule,
+    LocationModule,
   ],
   providers: [{ provide: MAT_DATE_LOCALE, useValue: 'en-IN' }],
 })

@@ -383,6 +383,51 @@
                 matInput
                 placeholder="Enter your pincode"
                 [(ngModel)]="business.businessAddress.pincode"
+                (input)="allowOnlyNumbersPincode($event)"
+                maxlength="6"
+              />
+            </mat-form-field>
+          </div>
+          <div class="field-half">
+            <label class="field-label">Google Map URL</label>
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                [(ngModel)]="business.businessAddress.googleMapURL"
+              />
+            </mat-form-field>
+          </div>
+        </div>
+
+        <label class="field-label">Location</label>
+        <app-location-selector
+          appearance="outline"
+          layout="row"
+          [value]="locationSelection"
+          (selectionChange)="onLocationSelected($event)"
+        ></app-location-selector>
+
+        <div class="field-row">
+          <div class="field-half">
+            <!-- Country stays editable, defaults to India but can be changed if ever needed -->
+            <label class="field-label">Country</label>
+            <mat-form-field appearance="outline">
+              <input matInput [(ngModel)]="business.businessAddress.country" />
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!--
+          PIN code based location lookup (state / city / near by filled from the
+          pincode) is disabled for now and kept for possible future use.
+        <div class="field-row">
+          <div class="field-half">
+            <label class="field-label">Pincode</label>
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                placeholder="Enter your pincode"
+                [(ngModel)]="business.businessAddress.pincode"
                 (input)="getAddress($event); allowOnlyNumbersPincode($event)"
                 maxlength="6"
               />
@@ -440,13 +485,14 @@
             </mat-form-field>
           </div>
           <div class="field-half">
-            <!-- Country stays editable, defaults to India but can be changed if ever needed -->
+            [ Country stays editable, defaults to India but can be changed if ever needed ]
             <label class="field-label">Country</label>
             <mat-form-field appearance="outline">
               <input matInput [(ngModel)]="business.businessAddress.country" />
             </mat-form-field>
           </div>
         </div>
+        -->
 
         <label class="field-label">Full Address</label>
         <mat-form-field appearance="outline">

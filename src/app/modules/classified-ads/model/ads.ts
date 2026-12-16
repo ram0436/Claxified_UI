@@ -8,6 +8,8 @@ export class Common {
   state: String = "";
   city: String = "";
   nearBy: String = "";
+  cityId: number | null = null;
+  nearById: number | null = null;
   name: String = "";
   mobile: String = "";
   isPremium: Boolean = false;

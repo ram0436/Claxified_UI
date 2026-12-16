@@ -8,6 +8,10 @@ export class Common {
   state: String = "";
   city: String = "";
   nearBy: String = "";
+  // ID-based location (Common/GetAllCity, Common/GetAllNearBy). null = not
+  // selected; sent to the API as 0 (non-nullable int32 in the contract).
+  cityId: number | null = null;
+  nearById: number | null = null;
   name: String = "";
   mobile: String = "";
   isPremium: Boolean = false;

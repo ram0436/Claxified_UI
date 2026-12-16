@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -25,6 +26,18 @@ import { CommonService } from 'src/app/shared/service/common.service';
 import { buildBusinessCommands } from '../../../business/utils/business-url.util';
 import { BusinessAnalyticsTracker } from '../../service/business-analytics-tracker.service';
 import { BusinessAnalyticsEventType } from '../../model/business-analytics';
+import {
+  LocationSelection,
+  emptyLocationSelection,
+} from 'src/app/shared/location/location.model';
+import {
+  LocationSearchState,
+  buildLocationSearchParams,
+  emptyLocationSearch,
+  hasLocationSearch,
+  locationSearchFromSelection,
+  locationSearchLabel,
+} from 'src/app/shared/location/location-search';
 
 interface OfferViewModel extends BusinessOfferDto {
   businessName: string;
@@ -71,7 +84,14 @@ interface SearchResultVM {
   offerings: SearchOfferingVM[];
 }
 
-type LocationParams = { city?: string; area?: string; pincode?: string };
+type LocationParams = {
+  city?: string;
+  area?: string;
+  pincode?: string;
+  // Only populated once LOCATION_ID_SEARCH_SUPPORTED is enabled.
+  cityId?: number;
+  nearById?: number;
+};
 
 /** Major Indian cities offered as suggestions (any place can still be typed). */
 const INDIAN_CITIES: string[] = [
@@ -208,6 +228,14 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   appliedLocation: string = '';
   locationSuggestions: string[] = [...new Set(INDIAN_CITIES)].sort();
   private activeLocation: LocationParams = {};
+
+  // ---------- Structured location (State -> City -> Near By) ----------
+  // Keeps cityId / nearById for the upcoming ID-based search. The current
+  // Business/search endpoint only takes names, so requests use city / area.
+  locationPickerOpen: boolean = false;
+  locationPickerValue: LocationSelection = emptyLocationSelection();
+  locationSearch: LocationSearchState = emptyLocationSearch();
+  appliedLocationSearch: LocationSearchState = emptyLocationSearch();
 
   // ---------- Search results (GET Business/search, accumulated) ----------
   searchResults: SearchResultVM[] = [];
@@ -555,7 +583,69 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onLocationInput(event: Event): void {
     this.searchLocation = (event.target as HTMLInputElement)?.value ?? '';
+    // Free text that no longer matches the picked location drops its IDs.
+    if (
+      hasLocationSearch(this.locationSearch) &&
+      this.searchLocation.trim() !== locationSearchLabel(this.locationSearch)
+    ) {
+      this.locationSearch = emptyLocationSearch();
+      this.locationPickerValue = emptyLocationSelection();
+    }
     this.clearIfSearchBoxesEmptied();
+  }
+
+  /** Closes the floating location popup on a click outside it. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.locationPickerOpen) return;
+    const target = event.target as HTMLElement | null;
+    // Autocomplete options render in the CDK overlay, outside the popup.
+    if (target?.closest('.business-search, .cdk-overlay-container')) return;
+    this.locationPickerOpen = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.locationPickerOpen = false;
+  }
+
+  toggleLocationPicker(event?: Event): void {
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.locationPickerOpen = !this.locationPickerOpen;
+  }
+
+  /** Receives every change from the search <app-location-selector>. */
+  onSearchLocationSelected(selection: LocationSelection): void {
+    this.locationPickerValue = selection;
+    this.locationSearch = locationSearchFromSelection(selection);
+    this.searchLocation = locationSearchLabel(this.locationSearch);
+  }
+
+  applySearchLocation(): void {
+    this.locationPickerOpen = false;
+    this.performSearch();
+  }
+
+  /** The x in the search box: clears only the text query. */
+  clearSearchQuery(): void {
+    this.searchQuery = '';
+    this.clearIfSearchBoxesEmptied();
+  }
+
+  clearSearchLocation(): void {
+    this.locationPickerValue = emptyLocationSelection();
+    this.locationSearch = emptyLocationSearch();
+    this.searchLocation = '';
+    this.clearIfSearchBoxesEmptied();
+  }
+
+  /** The picked location, if the location box still shows it. */
+  private currentLocationSearch(): LocationSearchState {
+    return hasLocationSearch(this.locationSearch) &&
+      this.searchLocation.trim() === locationSearchLabel(this.locationSearch)
+      ? { ...this.locationSearch }
+      : emptyLocationSearch();
   }
 
   /** Emptying both boxes while a search is showing returns to the directory. */
@@ -576,6 +666,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   performSearch(): void {
     this.appliedQuery = this.searchQuery.trim();
     this.appliedLocation = this.searchLocation.trim();
+    this.appliedLocationSearch = this.currentLocationSearch();
 
     if (this.appliedQuery) {
       this.businessService
@@ -608,6 +699,9 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.searchLocation = '';
     this.appliedQuery = '';
     this.appliedLocation = '';
+    this.locationSearch = emptyLocationSearch();
+    this.appliedLocationSearch = emptyLocationSearch();
+    this.locationPickerValue = emptyLocationSelection();
     this.searchSub?.unsubscribe();
     this.resetSearchState();
     this.resetFilters();
@@ -736,9 +830,32 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       : [...asCity, ...asArea];
   }
 
+  /**
+   * Location params to try for a new search. A location picked with the
+   * State -> City -> Near By selector goes first (as IDs once the endpoint
+   * supports them, as exact names until then); the free-text fallbacks follow.
+   */
+  private searchLocationCandidates(): LocationParams[] {
+    const textCandidates = this.locationCandidates(this.appliedLocation);
+    if (!hasLocationSearch(this.appliedLocationSearch)) return textCandidates;
+    const structured: LocationParams = buildLocationSearchParams(
+      this.appliedLocationSearch,
+    );
+    const seen = new Set<string>();
+    return [structured, ...textCandidates].filter((c) => {
+      const key = JSON.stringify(c);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
   /** Tries each location candidate until one returns results. */
   private searchWithFallback(
-    base: Omit<BusinessSearchQuery, 'city' | 'area' | 'pincode'>,
+    base: Omit<
+      BusinessSearchQuery,
+      'city' | 'area' | 'pincode' | 'cityId' | 'nearById'
+    >,
     candidates: LocationParams[],
   ): Observable<BusinessSearchResult[]> {
     const [first, ...rest] = candidates;
@@ -788,7 +905,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     // First page tries every candidate; later pages reuse the one that worked.
     const candidates = reset
-      ? this.locationCandidates(this.appliedLocation)
+      ? this.searchLocationCandidates()
       : [this.activeLocation];
 
     this.searchSub = this.searchWithFallback(base, candidates)

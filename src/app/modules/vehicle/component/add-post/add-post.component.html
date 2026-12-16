@@ -315,6 +315,10 @@
     <div class="include-details">
       <h4 class="loc">CONFIRM YOUR LOCATION</h4>
 
+      <!--
+        PIN code based location confirmation is disabled for now and kept
+        for possible future use. Location is captured only through the
+        State -> City -> Near By selector below (with cityId / nearById).
       <mat-radio-group
         [(ngModel)]="locationConfirmationType"
         class="location-radios"
@@ -365,7 +369,7 @@
         </mat-form-field>
         <mat-form-field *ngIf="commonPayload.state != ''">
           <mat-label>Near By</mat-label>
-          <!-- Add a dropdown for post office names -->
+          [ Add a dropdown for post office names ]
           <mat-select [(ngModel)]="commonPayload.nearBy">
             <mat-option
               *ngFor="let postOffice of postOffices"
@@ -376,126 +380,12 @@
           </mat-select>
         </mat-form-field>
       </div>
-      <div
+      -->
+      <app-location-selector
         class="confirm-location-input"
-        *ngIf="locationConfirmationType === 'manual'"
-      >
-        <!-- State -->
-        <mat-form-field appearance="fill" class="form-field-w-100">
-          <mat-label>State</mat-label>
-          <div class="input-with-icon">
-            <input
-              type="text"
-              placeholder="Pick one"
-              aria-label="Number"
-              matInput
-              [formControl]="stateControl"
-              [(ngModel)]="commonPayload.state"
-              [matAutocomplete]="state"
-              [readOnly]="isInputDisabledState"
-            />
-            <mat-autocomplete
-              #stateMatAutocomplete
-              autoActiveFirstOption
-              #state="matAutocomplete"
-              (optionSelected)="onDistrictChange($event)"
-              [displayWith]="displayLocation"
-            >
-              <mat-option
-                *ngFor="let district of filteredStates | async"
-                [value]="district"
-              >
-                {{ district.name }}
-              </mat-option>
-            </mat-autocomplete>
-            <span
-              class="material-icons cross-icon"
-              (click)="clearSearchText(stateControl, 'state')"
-              >clear</span
-            >
-          </div>
-        </mat-form-field>
-
-        <!-- City -->
-        <mat-form-field
-          appearance="fill"
-          *ngIf="filterObj?.state"
-          class="form-field-w-100"
-        >
-          <mat-label>City</mat-label>
-          <div class="input-with-icon">
-            <input
-              type="text"
-              placeholder="Pick one"
-              aria-label="Number"
-              matInput
-              [formControl]="cityControl"
-              [matAutocomplete]="city"
-              [(ngModel)]="commonPayload.city"
-              [readOnly]="isInputDisabledCity"
-            />
-            <mat-autocomplete
-              #cityMatAutocomplete
-              autoActiveFirstOption
-              #city="matAutocomplete"
-              (optionSelected)="onCityChange($event)"
-              [displayWith]="displayLocation"
-            >
-              <mat-option
-                *ngFor="let city of filteredCities | async"
-                [value]="city"
-              >
-                {{ city.name }}
-              </mat-option>
-            </mat-autocomplete>
-            <span
-              class="material-icons cross-icon"
-              (click)="clearSearchText(cityControl, 'city')"
-              >clear</span
-            >
-          </div>
-        </mat-form-field>
-
-        <!-- Near By -->
-        <mat-form-field
-          appearance="fill"
-          *ngIf="filterObj?.city"
-          class="form-field-w-100"
-        >
-          <mat-label>Near By</mat-label>
-          <div class="input-with-icon">
-            <input
-              type="text"
-              placeholder="Pick one"
-              aria-label="Number"
-              matInput
-              [formControl]="nearByControl"
-              [matAutocomplete]="nearBy"
-              [(ngModel)]="commonPayload.nearBy"
-              [readOnly]="isInputDisabledNearBy"
-            />
-            <mat-autocomplete
-              #nearByMatAutocomplete
-              autoActiveFirstOption
-              #nearBy="matAutocomplete"
-              (optionSelected)="onNearByChange($event)"
-              [displayWith]="displayLocation"
-            >
-              <mat-option
-                *ngFor="let nearBy of filteredNearBy | async"
-                [value]="nearBy"
-              >
-                {{ nearBy.name }}
-              </mat-option>
-            </mat-autocomplete>
-            <span
-              class="material-icons cross-icon"
-              (click)="clearSearchText(nearByControl, 'nearBy')"
-              >clear</span
-            >
-          </div>
-        </mat-form-field>
-      </div>
+        [value]="locationSelection"
+        (selectionChange)="onLocationSelected($event)"
+      ></app-location-selector>
     </div>
     <div class="details">
       <h4>REVIEW YOUR DETAILS</h4>

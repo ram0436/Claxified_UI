@@ -197,6 +197,9 @@ export class VehiclePostsComponent {
   private applyFilter(data: any) {
     const filterObj: { [key: string]: { operator: string; value: any } } = {};
     Object.keys(data).forEach((key) => {
+      // cityId / nearById are kept for the upcoming ID-based search; the
+      // listing still filters on the state / city / nearBy names.
+      if (key === 'cityId' || key === 'nearById') return;
       if (data[key] != null && data[key] != '') {
         if (key == 'kmDriven')
           filterObj[key] = { operator: '<=', value: data[key] };

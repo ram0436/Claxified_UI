@@ -17,6 +17,12 @@ import {
 } from '../../model/Business';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommonService } from 'src/app/shared/service/common.service';
+import {
+  LocationSelection,
+  emptyLocationSelection,
+  normalizeLocationId,
+  toApiLocationId,
+} from 'src/app/shared/location/location.model';
 import { Overlay } from '@angular/cdk/overlay';
 import {
   MAT_SELECT_SCROLL_STRATEGY,
@@ -110,6 +116,10 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
   city: string = '';
   nearBy: string = '';
   country: string = 'India';
+  // ID-based location captured by <app-location-selector>.
+  cityId: number | null = null;
+  nearById: number | null = null;
+  locationSelection: LocationSelection = emptyLocationSelection();
 
   // ===================== BUSINESS VALIDATION =====================
 
@@ -207,7 +217,25 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
     return regex.test(this.otp);
   }
 
+  // ===================== LOCATION =====================
+
+  /** Receives every change from <app-location-selector>. */
+  onLocationSelected(selection: LocationSelection): void {
+    this.locationSelection = selection;
+    this.state = selection.state;
+    this.city = selection.city;
+    this.nearBy = selection.area;
+    this.cityId = normalizeLocationId(selection.cityId);
+    this.nearById = normalizeLocationId(selection.nearById);
+    if (selection.country) this.country = selection.country;
+    if (this.state) this.stateErrorMessage = false;
+    if (this.city) this.cityErrorMessage = false;
+  }
+
   // ===================== PINCODE =====================
+  // PIN code lookup (getAddress) is no longer wired in the template: the
+  // location now comes from the State -> City -> Near By selector. Kept for
+  // possible future use. Pincode itself is still an optional plain field.
 
   allowOnlyNumbersPincode(event: any) {
     event.target.value = event.target.value.replace(/[^0-9]/g, '');
@@ -407,9 +435,10 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Pincode is optional now; validate it only when entered.
     const pincodeRegex = /^[0-9]{6}$/;
 
-    if (!pincodeRegex.test(this.pincode)) {
+    if (this.pincode && !pincodeRegex.test(this.pincode)) {
       this.pincodeErrorMessage = true;
       return;
     }
@@ -424,10 +453,7 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.nearBy) {
-      this.nearByErrorMessage = true;
-      return;
-    }
+    // Near by is optional: a city alone is a valid location.
 
     const createdOn = new Date().toISOString();
 
@@ -560,6 +586,8 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
     payload.business.businessAddress.city = this.city;
     payload.business.businessAddress.country = this.country;
     payload.business.businessAddress.area = this.nearBy;
+    payload.business.businessAddress.cityId = toApiLocationId(this.cityId);
+    payload.business.businessAddress.nearById = toApiLocationId(this.nearById);
 
     // ----- WORKING HOURS -----
     const days = [1, 2, 3, 4, 5, 6, 7];

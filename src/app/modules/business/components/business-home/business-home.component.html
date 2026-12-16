@@ -25,29 +25,73 @@
               (input)="onSearchInput($event)"
               (keyup.enter)="performSearch()"
             />
+            <button
+              class="search-clear-btn"
+              *ngIf="searchQuery.trim().length > 0"
+              (click)="clearSearchQuery()"
+              aria-label="Clear search"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
             <span class="search-divider"></span>
-            <label class="location-inline">
+            <button
+              type="button"
+              class="location-pick-btn"
+              [class.active]="locationPickerOpen || !!searchLocation"
+              [attr.aria-expanded]="locationPickerOpen"
+              aria-label="Choose state, city and nearby location"
+              (click)="toggleLocationPicker($event)"
+            >
               <span class="material-icons-outlined">location_on</span>
-              <input
-                type="text"
-                class="location-input"
-                placeholder="City, area or pincode"
-                list="business-location-options"
-                autocomplete="off"
-                aria-label="Location"
-                [value]="searchLocation"
-                (input)="onLocationInput($event)"
-                (focus)="ensureLocationSuggestions()"
-                (keyup.enter)="performSearch()"
-              />
-              <datalist id="business-location-options">
-                <option
-                  *ngFor="let loc of locationSuggestions"
-                  [value]="loc"
-                ></option>
-              </datalist>
-            </label>
+              <span class="location-pick-label">{{
+                searchLocation || "All locations"
+              }}</span>
+              <span class="material-icons-outlined">expand_more</span>
+            </button>
             <button class="search-btn" (click)="performSearch()">Search</button>
+          </div>
+
+          <!-- Structured location (keeps cityId / nearById for search) -->
+          <div
+            class="location-picker-panel"
+            *ngIf="locationPickerOpen"
+            role="dialog"
+            aria-label="Choose location"
+          >
+            <div class="location-picker-head">
+              <span class="location-picker-title">Choose location</span>
+              <button
+                type="button"
+                class="location-picker-close"
+                aria-label="Close location picker"
+                (click)="locationPickerOpen = false"
+              >
+                <span class="material-icons-outlined">close</span>
+              </button>
+            </div>
+            <app-location-selector
+              appearance="outline"
+              layout="row"
+              [value]="locationPickerValue"
+              (selectionChange)="onSearchLocationSelected($event)"
+            ></app-location-selector>
+            <div class="location-picker-actions">
+              <button
+                type="button"
+                class="location-picker-clear"
+                *ngIf="searchLocation"
+                (click)="clearSearchLocation()"
+              >
+                Clear location
+              </button>
+              <button
+                type="button"
+                class="search-btn"
+                (click)="applySearchLocation()"
+              >
+                Search
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -174,6 +218,9 @@
           isSearchMode ? !searchError : !businessesLoading && !businessesError
         "
       >
+        <!--
+          Filter UI hidden for now (users search instead of filtering); kept for
+          possible future use.
         <button
           type="button"
           class="mobile-filter-btn"
@@ -183,6 +230,7 @@
           Filters
           <span class="mobile-filter-dot" *ngIf="hasActiveFilters()"></span>
         </button>
+        -->
 
         <div class="sort-control">
           <label for="sortBySelect">Sort by</label>
@@ -249,15 +297,20 @@
       class="businesses-layout"
       *ngIf="isSearchMode || (!businessesLoading && !businessesError)"
     >
-      <!-- Filters sidebar -->
-      <!-- Mobile backdrop -->
+      <!--
+        Filters sidebar (category / business type / seller type) and its mobile
+        drawer are hidden for now: users rarely used them, so the search box is
+        the primary way to find businesses. Implementation kept for possible
+        future use; the component logic (filter state, reload, reset) is intact.
+      [ Filters sidebar ]
+      [ Mobile backdrop ]
       <div
         class="filters-backdrop"
         [class.show]="mobileFiltersOpen"
         (click)="closeMobileFilters()"
       ></div>
 
-      <!-- Filters sidebar -->
+      [ Filters sidebar ]
       <aside class="filters-sidebar" [class.mobile-open]="mobileFiltersOpen">
         <div class="filters-head">
           <span class="filter-heading">Filters</span>
@@ -277,7 +330,7 @@
           </button>
         </div>
 
-        <!-- Category (single-select) -->
+        [ Category (single-select) ]
         <div class="filter-group">
           <h4 class="filter-group-title">Category</h4>
           <label
@@ -292,7 +345,7 @@
               />
               {{ category.name }}
             </span>
-            <!-- <span class="filter-checkbox-count">{{ category.count || 0 }}</span> -->
+            [ <span class="filter-checkbox-count">{{ category.count || 0 }}</span> ]
           </label>
           <button
             class="show-more-btn"
@@ -305,7 +358,7 @@
 
         <hr class="filter-separator" />
 
-        <!-- Business Type (single-select) -->
+        [ Business Type (single-select) ]
         <div class="filter-group" *ngIf="businessTypeOptions.length">
           <h4 class="filter-group-title">Business Type</h4>
           <label
@@ -320,13 +373,13 @@
               />
               {{ opt.value }}
             </span>
-            <!-- <span class="filter-checkbox-count">{{ opt.count }}</span> -->
+            [ <span class="filter-checkbox-count">{{ opt.count }}</span> ]
           </label>
         </div>
 
         <hr class="filter-separator" />
 
-        <!-- Seller Type (single-select) -->
+        [ Seller Type (single-select) ]
         <div class="filter-group" *ngIf="sellerTypeOptions.length">
           <h4 class="filter-group-title">Seller Type</h4>
           <label
@@ -341,7 +394,7 @@
               />
               {{ opt.value }}
             </span>
-            <!-- <span class="filter-checkbox-count">{{ opt.count }}</span> -->
+            [ <span class="filter-checkbox-count">{{ opt.count }}</span> ]
           </label>
         </div>
         <button
@@ -356,6 +409,7 @@
           }}
         </button>
       </aside>
+      -->
 
       <!-- Results -->
       <div class="businesses-content">

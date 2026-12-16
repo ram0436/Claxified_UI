@@ -1,0 +1,135 @@
+<div class="location-selector" [class.layout-row]="layout === 'row'">
+  <!-- State -->
+  <mat-form-field [appearance]="appearance" class="location-field">
+    <mat-label>{{ stateLabel }}</mat-label>
+    <input
+      type="text"
+      matInput
+      placeholder="Select state"
+      autocomplete="off"
+      [formControl]="stateCtrl"
+      [matAutocomplete]="stateAuto"
+      [readonly]="isSet('state')"
+      (blur)="onBlur('state')"
+    />
+    <button
+      *ngIf="isSet('state')"
+      type="button"
+      mat-icon-button
+      matSuffix
+      class="location-clear"
+      aria-label="Clear state"
+      (click)="clear('state')"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+    <mat-autocomplete
+      #stateAuto="matAutocomplete"
+      autoActiveFirstOption
+      [displayWith]="displayOption"
+      (optionSelected)="onStateSelected($event)"
+      (closed)="commitTyped('state')"
+    >
+      <mat-option
+        *ngFor="let option of states | locationFilter: stateCtrl.value"
+        [value]="option"
+      >
+        {{ option.name }}
+      </mat-option>
+    </mat-autocomplete>
+    <mat-hint *ngIf="loadingStates">Loading states…</mat-hint>
+  </mat-form-field>
+
+  <!-- City -->
+  <mat-form-field
+    *ngIf="showCity"
+    [appearance]="appearance"
+    class="location-field"
+  >
+    <mat-label>{{ cityLabel }}</mat-label>
+    <input
+      type="text"
+      matInput
+      placeholder="Select city"
+      autocomplete="off"
+      [formControl]="cityCtrl"
+      [matAutocomplete]="cityAuto"
+      [readonly]="isSet('city') || !current.state"
+      (blur)="onBlur('city')"
+    />
+    <button
+      *ngIf="isSet('city')"
+      type="button"
+      mat-icon-button
+      matSuffix
+      class="location-clear"
+      aria-label="Clear city"
+      (click)="clear('city')"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+    <mat-autocomplete
+      #cityAuto="matAutocomplete"
+      autoActiveFirstOption
+      [displayWith]="displayOption"
+      (optionSelected)="onCitySelected($event)"
+      (closed)="commitTyped('city')"
+    >
+      <mat-option
+        *ngFor="let option of cities | locationFilter: cityCtrl.value"
+        [value]="option"
+      >
+        {{ option.name }}
+      </mat-option>
+    </mat-autocomplete>
+    <mat-hint *ngIf="loadingCities">Loading cities…</mat-hint>
+  </mat-form-field>
+
+  <!-- Near By (optional) -->
+  <mat-form-field
+    *ngIf="showNearBy"
+    [appearance]="appearance"
+    class="location-field"
+  >
+    <mat-label>{{ nearByLabel }} (optional)</mat-label>
+    <input
+      type="text"
+      matInput
+      placeholder="Select nearby location"
+      autocomplete="off"
+      [formControl]="nearByCtrl"
+      [matAutocomplete]="nearByAuto"
+      [readonly]="isSet('nearBy') || !current.city"
+      (blur)="onBlur('nearBy')"
+    />
+    <button
+      *ngIf="isSet('nearBy')"
+      type="button"
+      mat-icon-button
+      matSuffix
+      class="location-clear"
+      aria-label="Clear nearby location"
+      (click)="clear('nearBy')"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+    <mat-autocomplete
+      #nearByAuto="matAutocomplete"
+      autoActiveFirstOption
+      [displayWith]="displayOption"
+      (optionSelected)="onNearBySelected($event)"
+      (closed)="commitTyped('nearBy')"
+    >
+      <mat-option
+        *ngFor="let option of nearByPlaces | locationFilter: nearByCtrl.value"
+        [value]="option"
+      >
+        {{ option.name }}
+      </mat-option>
+    </mat-autocomplete>
+    <mat-hint *ngIf="loadingNearBy">Loading nearby locations…</mat-hint>
+    <mat-hint *ngIf="noNearByOptions"
+      >No nearby locations listed for this city</mat-hint
+    >
+  </mat-form-field>
+</div>

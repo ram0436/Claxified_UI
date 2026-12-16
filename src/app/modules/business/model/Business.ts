@@ -51,6 +51,10 @@ export class BusinessAddress extends AuditFields {
   address: string = '';
   isPrimary: boolean = true;
   googleMapURL: string = '';
+  // ID-based location (Common/GetAllCity, Common/GetAllNearBy). 0 = not
+  // selected; the Register contract declares both as non-nullable int32.
+  cityId: number = 0;
+  nearById: number = 0;
 }
 
 export class BusinessGallery extends AuditFields {
@@ -161,6 +165,10 @@ export interface BusinessAddressDto {
   pincode: string;
   isPrimary: boolean;
   googleMapURL: string;
+  // Not in the BusinessAddressDto contract yet (GET Business/{tabRefGUID},
+  // PUT Business/Edit). Optional so the UI picks them up once the API adds them.
+  cityId?: number | null;
+  nearById?: number | null;
 }
 
 export interface BusinessSocialMediaDto {
@@ -249,6 +257,9 @@ export interface BusinessDirectoryAddress {
   pincode: string;
   isPrimary: boolean;
   googleMapURL: string;
+  // Not returned by the directory API yet; optional for older/newer records.
+  cityId?: number | null;
+  nearById?: number | null;
 }
 
 export interface BusinessDirectorySocialMedia {
@@ -1107,6 +1118,10 @@ export interface BusinessSearchQuery {
   city?: string | null;
   area?: string | null;
   pincode?: string | null;
+  // Prepared for ID-based search. Business/search does not accept these yet;
+  // BusinessService only sends them when LOCATION_ID_SEARCH_SUPPORTED is true.
+  cityId?: number | null;
+  nearById?: number | null;
   businessCategoryId?: number | null;
   businessTypeId?: number | null;
   sellerTypeId?: number | null;

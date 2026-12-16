@@ -18,19 +18,20 @@
   border-radius: 24px;
   margin: 24px 0 0;
   position: relative;
-  overflow: hidden;
+  /* Not clipped, so the location popup can float over the page below. */
+  overflow: visible;
+  z-index: 10;
   min-height: var(--hero-height);
 }
 
+/* Soft glow, drawn inside the hero's own box so nothing spills outside */
 .ads-hero::before {
   content: "";
   position: absolute;
-  top: -120px;
-  left: 30%;
-  width: 380px;
-  height: 380px;
+  inset: 0;
+  border-radius: inherit;
   background: radial-gradient(
-    circle,
+    circle 266px at calc(30% + 190px) 70px,
     rgba(108, 76, 224, 0.1) 0%,
     transparent 70%
   );
@@ -78,33 +79,51 @@
 
 /* Search */
 .ads-search {
+  position: relative;
+  max-width: 600px;
   margin-bottom: 22px;
 }
 
 .ads-search .search-input-wrapper {
   display: flex;
   align-items: center;
+  gap: 2px;
   background: #ffffff;
   border-radius: 50px;
-  border: 1px solid #ece4fb;
-  padding: 6px 6px 6px 18px;
+  border: 1.5px solid #ece4fb;
+  padding: 6px 6px 6px 20px;
+  min-height: 58px;
+  box-sizing: border-box;
   transition:
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
-  box-shadow: 0 4px 18px rgba(108, 76, 224, 0.08);
-  max-width: 540px;
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+  box-shadow:
+    0 1px 2px rgba(28, 21, 51, 0.04),
+    0 8px 24px rgba(108, 76, 224, 0.1);
+  max-width: 600px;
+}
+
+.ads-search .search-input-wrapper:hover {
+  border-color: #dcd0f7;
 }
 
 .ads-search .search-input-wrapper:focus-within {
   border-color: #e75462;
-  box-shadow: 0 4px 20px rgba(108, 76, 224, 0.18);
+  box-shadow:
+    0 0 0 4px rgba(231, 84, 98, 0.1),
+    0 8px 28px rgba(108, 76, 224, 0.16);
 }
 
 .ads-search .search-icon {
   color: #9a90b3;
-  font-size: 20px;
+  font-size: 22px;
   margin-right: 8px;
   flex-shrink: 0;
+  transition: color 0.2s ease;
+}
+
+.ads-search .search-input-wrapper:focus-within .search-icon {
+  color: #e75462;
 }
 
 .ads-search .search-input {
@@ -112,14 +131,16 @@
   min-width: 0;
   border: none;
   outline: none;
-  padding: 11px 0;
-  font-size: 14px;
+  padding: 12px 0;
+  font-size: 15px;
+  font-weight: 500;
   background: transparent;
-  color: #333;
+  color: #2a2438;
 }
 
 .ads-search .search-input::placeholder {
   color: #a79fbb;
+  font-weight: 400;
 }
 
 .ads-search .search-clear-btn {
@@ -148,28 +169,48 @@
 
 .ads-search .search-divider {
   width: 1px;
-  height: 22px;
+  height: 26px;
   background: #ece4fb;
-  margin: 0 10px;
+  margin: 0 8px;
   flex-shrink: 0;
 }
 
 .ads-search .search-btn {
-  background: #e75462;
+  background: linear-gradient(135deg, #ef6371 0%, #e04454 100%);
   color: #fff;
   border: none;
-  padding: 10px 24px;
+  padding: 0 28px;
+  height: 44px;
+  margin-left: 6px;
   border-radius: 50px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 14px;
+  letter-spacing: 0.2px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  box-shadow: 0 4px 12px rgba(231, 84, 98, 0.3);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .ads-search .search-btn:hover {
-  background: #5a3bd0;
+  filter: brightness(0.95);
+  box-shadow: 0 6px 16px rgba(231, 84, 98, 0.38);
+  transform: translateY(-1px);
+}
+
+.ads-search .search-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(231, 84, 98, 0.3);
+}
+
+.ads-search .search-btn:focus-visible,
+.ads-search .location-pick-btn:focus-visible {
+  outline: 2px solid #6c4ce0;
+  outline-offset: 2px;
 }
 
 /* Trust / stats strip (replaces the quick-category chips) */
@@ -965,7 +1006,12 @@
   .ads-search .search-input-wrapper {
     flex-wrap: wrap;
     border-radius: 20px;
-    padding: 5px 10px;
+    padding: 8px 8px 8px 14px;
+    row-gap: 8px;
+  }
+
+  .ads-search .search-input {
+    font-size: 14px;
   }
 
   .ads-search .search-divider {
@@ -974,7 +1020,8 @@
 
   .ads-search .search-btn {
     margin-left: auto;
-    /* margin-top: 6px; */
+    height: 40px;
+    padding: 0 22px;
   }
 
   .trust-stats-row {
@@ -1022,4 +1069,184 @@ a.ad-card {
   display: block;
   color: inherit;
   text-decoration: none;
+}
+
+/* =========================================================
+   STRUCTURED LOCATION PICKER (State -> City -> Near By)
+   ========================================================= */
+
+.ads-search .location-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  height: 40px;
+  padding: 0 10px 0 12px;
+  border: 1px solid transparent;
+  border-radius: 50px;
+  background: #f8f5ff;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a4358;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.ads-search .location-pick-btn .material-icons-outlined {
+  font-size: 17px;
+  color: #9a90b3;
+  flex-shrink: 0;
+}
+
+.ads-search .location-pick-btn .material-icons-outlined:first-child {
+  color: #e75462;
+}
+
+.ads-search .location-pick-btn .location-pick-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ads-search .location-pick-btn:hover,
+.ads-search .location-pick-btn.active {
+  background: #f1ebff;
+  border-color: #dcd0f7;
+}
+
+.ads-search .location-pick-btn.active .material-icons-outlined:last-child {
+  transform: rotate(180deg);
+}
+
+.ads-search .location-pick-btn .material-icons-outlined:last-child {
+  transition: transform 0.2s ease;
+}
+
+/* State -> City -> Near By: floating popup below the bar */
+.ads-search .location-picker-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  background: #fff;
+  border: 1px solid #eee9f8;
+  border-radius: 16px;
+  box-shadow:
+    0 2px 6px rgba(28, 21, 51, 0.06),
+    0 18px 40px rgba(28, 21, 51, 0.16);
+  text-align: left;
+  transform-origin: top center;
+  animation: locationPopupIn 0.16s ease-out;
+}
+
+@keyframes locationPopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ads-search .location-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.ads-search .location-picker-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2a2438;
+}
+
+.ads-search .location-picker-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #9a90b3;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.ads-search .location-picker-close .material-icons-outlined {
+  font-size: 18px;
+}
+
+.ads-search .location-picker-close:hover {
+  background: #f4f1fb;
+  color: #2a2438;
+}
+
+/* Three compact fields side by side inside the popup */
+.ads-search .location-picker-panel ::ng-deep .location-selector.layout-row {
+  gap: 14px 12px;
+}
+
+.ads-search
+  .location-picker-panel
+  ::ng-deep
+  .location-selector.layout-row
+  .location-field {
+  flex: 1 1 160px;
+}
+
+.ads-search .location-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ads-search .location-picker-actions .search-btn {
+  margin-left: 0;
+  height: 38px;
+  padding: 0 22px;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.ads-search .location-picker-clear {
+  background: none;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 50px;
+  color: #635b76;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.ads-search .location-picker-clear:hover {
+  background: #f8f5ff;
+  color: #e75462;
+}
+
+@media (max-width: 600px) {
+  .ads-search .location-pick-btn .location-pick-label,
+  .ads-search .location-pick-btn .material-icons-outlined:last-child {
+    display: none;
+  }
 }

@@ -72,19 +72,15 @@
 
 .directory-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* Columns follow the container width: ~3 on desktop, 2 on tablet, 1 on
+     phones, more on very wide screens; never overflows the container. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 26px;
-}
-
-@media (max-width: 980px) {
-  .directory-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 620px) {
   .directory-grid {
-    grid-template-columns: 1fr;
+    gap: 18px;
   }
 }
 

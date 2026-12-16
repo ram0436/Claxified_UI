@@ -22,6 +22,7 @@ import { LocationsComponent } from "./component/locations/locations.component";
 import { VacancyOpeningComponent } from "./component/vacancy-opening/vacancy-opening.component";
 import { GetHelpComponent } from "./component/get-help/get-help.component";
 import { ScrollSentinelDirective } from "./directive/scroll-sentinel.directive";
+import { LocationModule } from "./location/location.module";
 
 @NgModule({
   declarations: [
@@ -50,6 +51,7 @@ import { ScrollSentinelDirective } from "./directive/scroll-sentinel.directive";
     MatProgressBarModule,
     MatOptionModule,
     MatSelectModule,
+    LocationModule,
   ],
   exports: [
     PostCardComponent,
@@ -57,6 +59,7 @@ import { ScrollSentinelDirective } from "./directive/scroll-sentinel.directive";
     FooterComponent,
     LocationsComponent,
     ScrollSentinelDirective,
+    LocationModule,
   ],
 })
 export class SharedModule {}

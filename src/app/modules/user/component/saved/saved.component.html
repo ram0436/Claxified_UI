@@ -104,19 +104,12 @@
               }}
             </p>
             <div class="loc-date">
-              <p class="map">
+              <p class="map" *ngIf="cardLocation(card)">
                 <img src="../../../../../assets/map.png" alt="Loc" />
               </p>
-              <p class="loc">
+              <p class="loc" *ngIf="cardLocation(card)">
                 {{
-                  truncateCity(
-                    (card?.nearBy || "") +
-                      ", " +
-                      (card?.city || "") +
-                      " (" +
-                      stateAbbreviation(card?.state || "") +
-                      ")"
-                  )
+                  truncateCity(cardLocation(card))
                 }}
               </p>
               <!-- + "," + (card?.stateAbr || "") -->

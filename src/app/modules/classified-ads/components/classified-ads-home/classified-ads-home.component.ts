@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { CommonService } from 'src/app/shared/service/common.service';
@@ -11,6 +11,19 @@ import {
 } from '../../model/ads';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
+import {
+  LocationSelection,
+  emptyLocationSelection,
+  normalizeLocationId,
+} from 'src/app/shared/location/location.model';
+import {
+  LocationSearchState,
+  emptyLocationSearch,
+  hasLocationSearch,
+  locationSearchFromSelection,
+  locationSearchLabel,
+  matchesLocationSearch,
+} from 'src/app/shared/location/location-search';
 
 interface AdCategory {
   id: number;
@@ -30,6 +43,10 @@ interface ClassifiedAd {
   categoryIcon: string;
   location: string;
   city?: string;
+  nearBy?: string;
+  // Not returned by Dashboard/GetAll yet; picked up once the API adds them.
+  cityId?: number | null;
+  nearById?: number | null;
   postedAgo: string;
   imageUrl?: string;
   colorClass: string;
@@ -63,6 +80,13 @@ interface TrustItem {
 })
 export class ClassifiedAdsHomeComponent implements OnInit {
   searchQuery: string = '';
+
+  // Structured location (State -> City -> Near By). Keeps cityId / nearById
+  // for the upcoming ID-based search; until then ads are matched by name
+  // (IDs are compared when both the ad and the search have them).
+  locationPickerOpen: boolean = false;
+  locationPickerValue: LocationSelection = emptyLocationSelection();
+  locationSearch: LocationSearchState = emptyLocationSearch();
 
   adsLoading: boolean = true;
   adsError: boolean = false;
@@ -242,10 +266,65 @@ export class ClassifiedAdsHomeComponent implements OnInit {
     this.visibleAdsCount = this.ADS_PER_LOAD;
   }
 
+  get hasLocationFilter(): boolean {
+    return hasLocationSearch(this.locationSearch);
+  }
+
+  get locationFilterLabel(): string {
+    return locationSearchLabel(this.locationSearch);
+  }
+
+  get isSearching(): boolean {
+    return this.searchQuery.trim().length > 0 || this.hasLocationFilter;
+  }
+
+  toggleLocationPicker(event?: Event): void {
+    event?.stopPropagation();
+    this.locationPickerOpen = !this.locationPickerOpen;
+  }
+
+  /** Closes the floating location popup on a click outside it. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.locationPickerOpen) return;
+    const target = event.target as HTMLElement | null;
+    // Autocomplete options render in the CDK overlay, outside the popup.
+    if (target?.closest('.ads-search, .cdk-overlay-container')) return;
+    this.locationPickerOpen = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.locationPickerOpen = false;
+  }
+
+  /** Receives every change from the search <app-location-selector>. */
+  onSearchLocationSelected(selection: LocationSelection): void {
+    this.locationPickerValue = selection;
+    this.locationSearch = locationSearchFromSelection(selection);
+    this.visibleAdsCount = this.ADS_PER_LOAD;
+  }
+
+  applySearchLocation(): void {
+    this.locationPickerOpen = false;
+    this.performSearch();
+  }
+
+  clearSearchLocation(): void {
+    this.locationPickerValue = emptyLocationSelection();
+    this.locationSearch = emptyLocationSearch();
+    this.visibleAdsCount = this.ADS_PER_LOAD;
+  }
+
   get filteredAds(): ClassifiedAd[] {
     const q = this.searchQuery.trim().toLowerCase();
-    if (!q) return this.mappedAds;
-    return this.mappedAds.filter(
+    const byLocation = this.hasLocationFilter
+      ? this.mappedAds.filter((ad) =>
+          matchesLocationSearch(ad, this.locationSearch),
+        )
+      : this.mappedAds;
+    if (!q) return byLocation;
+    return byLocation.filter(
       (ad) =>
         ad.title.toLowerCase().includes(q) ||
         ad.category.toLowerCase().includes(q) ||
@@ -399,6 +478,9 @@ export class ClassifiedAdsHomeComponent implements OnInit {
       category: category?.name || 'General',
       categoryIcon: category?.icon || 'category',
       city: item.city,
+      nearBy: item.nearBy,
+      cityId: normalizeLocationId(item.cityId),
+      nearById: normalizeLocationId(item.nearById),
       location:
         [item.city, item.state].filter(Boolean).join(', ') ||
         item.pincode ||
