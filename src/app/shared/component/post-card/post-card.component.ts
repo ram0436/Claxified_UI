@@ -21,6 +21,7 @@ import { UserService } from 'src/app/modules/user/service/user.service';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime } from '../../utils/date-time.util';
 import { formatLocation } from '../../location/location-format.util';
+import { hasJobSalary, JOB_NEGOTIABLE_LABEL } from '../../utils/job-salary.util';
 
 @Component({
   selector: 'app-post-card',
@@ -413,6 +414,10 @@ export class PostCardComponent implements OnInit, OnChanges {
     }
     return [];
   }
+
+  /** Jobs without a salary show "Negotiable" instead of ₹0-0. */
+  readonly hasJobSalary = hasJobSalary;
+  readonly jobNegotiableLabel = JOB_NEGOTIABLE_LABEL;
 
   getSalaryPeriod(id: number) {
     let selectedSalaryPeriod = this.salaryPeriods.filter(

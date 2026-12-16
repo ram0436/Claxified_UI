@@ -1,0 +1,100 @@
+<div class="loc-ac" [class.is-open]="open">
+  <div class="loc-ac-field">
+    <span class="material-icons-outlined loc-ac-pin" aria-hidden="true"
+      >location_on</span
+    >
+    <input
+      #input
+      type="text"
+      class="loc-ac-input"
+      role="combobox"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="search"
+      aria-autocomplete="list"
+      [attr.aria-label]="ariaLabel"
+      [attr.aria-expanded]="open"
+      [attr.aria-controls]="listboxId"
+      [attr.aria-activedescendant]="activeDescendant"
+      [placeholder]="placeholder"
+      [value]="text"
+      (input)="onInput($event)"
+      (focus)="onFocus()"
+      (keydown)="onKeydown($event)"
+    />
+    <span
+      class="loc-ac-spinner"
+      *ngIf="open && state === 'loading'"
+      aria-hidden="true"
+    ></span>
+    <button
+      type="button"
+      class="loc-ac-clear"
+      *ngIf="text"
+      aria-label="Clear location"
+      (click)="clear()"
+    >
+      <span class="material-icons-outlined">close</span>
+    </button>
+  </div>
+
+  <div class="loc-ac-panel" *ngIf="open">
+    <ul
+      class="loc-ac-list"
+      role="listbox"
+      [id]="listboxId"
+      [attr.aria-label]="ariaLabel + ' suggestions'"
+      *ngIf="results.length"
+      [class.is-stale]="state === 'loading'"
+    >
+      <li
+        *ngFor="let option of results; let i = index; trackBy: trackById"
+        role="option"
+        class="loc-ac-option"
+        [id]="optionId(i)"
+        [class.is-active]="i === activeIndex"
+        [attr.aria-selected]="i === activeIndex"
+        [attr.aria-label]="label(option)"
+        (mousedown)="onOptionMousedown($event)"
+        (mouseenter)="activeIndex = i"
+        (click)="select(option)"
+      >
+        <span class="material-icons-outlined loc-ac-option-icon" aria-hidden="true"
+          >place</span
+        >
+        <span class="loc-ac-option-text"
+          ><span class="loc-ac-area">{{ option.name }}</span
+          ><span class="loc-ac-city" *ngIf="option.cityName"
+            >, {{ option.cityName }}</span
+          ></span
+        >
+      </li>
+    </ul>
+
+    <div
+      class="loc-ac-message"
+      *ngIf="state === 'loading' && !results.length"
+    >
+      <span class="loc-ac-spinner"></span> Searching locations…
+    </div>
+    <div class="loc-ac-message" *ngIf="state === 'empty'">
+      <span class="material-icons-outlined" aria-hidden="true">search_off</span>
+      No matching locations for “{{ text.trim() }}”
+    </div>
+    <div class="loc-ac-message is-error" *ngIf="state === 'error'">
+      <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+      Couldn't load locations.
+      <button
+        type="button"
+        class="loc-ac-retry"
+        (mousedown)="onOptionMousedown($event)"
+        (click)="retry()"
+      >
+        Try again
+      </button>
+    </div>
+  </div>
+
+  <span class="loc-ac-sr" aria-live="polite">{{ statusMessage }}</span>
+</div>

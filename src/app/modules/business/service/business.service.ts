@@ -58,7 +58,7 @@ import {
   BusinessAnalyticsEventType,
   BusinessOfferingAnalyticsEventType,
 } from '../model/business-analytics';
-import { LOCATION_ID_SEARCH_SUPPORTED } from 'src/app/shared/location/location-search';
+import { normalizeLocationId } from 'src/app/shared/location/location.model';
 
 const OFFERING_DETAIL_ENDPOINT: Partial<Record<number, string>> = {
   [OfferingType.Course]: 'offering-course',
@@ -199,26 +199,21 @@ export class BusinessService {
   // ---------- Search ----------
 
   /**
-   * GET Business/search. Only non-empty params are sent. The endpoint returns a
-   * plain array (no total), so callers treat a full page as "maybe more".
+   * GET Business/search?searchText=&cityId=&nearbyId=&pageIndex=&pageSize=
+   * Only meaningful params are sent: no empty / 0 / stale IDs, and never a
+   * `nearbyId` without its `cityId`. The endpoint returns a plain array (no
+   * total), so callers treat a full page as "maybe more".
    */
   searchBusinesses(query: BusinessSearchQuery): Observable<BusinessSearchResult[]> {
-    let params = new HttpParams()
-      .set('pageIndex', String(query.pageIndex))
-      .set('pageSize', String(query.pageSize));
+    let params = new HttpParams();
 
     const text = (query.searchText || '').trim();
     if (text) params = params.set('searchText', text);
-    if (query.city) params = params.set('city', query.city);
-    if (query.area) params = params.set('area', query.area);
-    if (query.pincode) params = params.set('pincode', query.pincode);
-    // Not part of the current Business/search contract: only sent once the
-    // backend supports ID-based location search.
-    if (LOCATION_ID_SEARCH_SUPPORTED && query.cityId) {
-      params = params.set('cityId', String(query.cityId));
-      if (query.nearById) {
-        params = params.set('nearById', String(query.nearById));
-      }
+    const cityId = normalizeLocationId(query.cityId);
+    if (cityId) {
+      params = params.set('cityId', String(cityId));
+      const nearbyId = normalizeLocationId(query.nearbyId);
+      if (nearbyId) params = params.set('nearbyId', String(nearbyId));
     }
     if (query.businessCategoryId != null) {
       params = params.set('businessCategoryId', String(query.businessCategoryId));
@@ -229,6 +224,9 @@ export class BusinessService {
     if (query.sellerTypeId != null) {
       params = params.set('sellerTypeId', String(query.sellerTypeId));
     }
+    params = params
+      .set('pageIndex', String(query.pageIndex))
+      .set('pageSize', String(query.pageSize));
 
     return this.http
       .get<BusinessSearchResult[] | { items?: BusinessSearchResult[] }>(

@@ -18,9 +18,11 @@
           <div class="search-input-wrapper">
             <span class="material-icons-outlined search-icon">search</span>
             <input
+              #searchInput
               type="text"
               placeholder="Search businesses, products, services..."
               class="search-input"
+              aria-label="Search businesses, products, services"
               [value]="searchQuery"
               (input)="onSearchInput($event)"
               (keyup.enter)="performSearch()"
@@ -34,65 +36,20 @@
               <span class="material-icons-outlined">close</span>
             </button>
             <span class="search-divider"></span>
-            <button
-              type="button"
-              class="location-pick-btn"
-              [class.active]="locationPickerOpen || !!searchLocation"
-              [attr.aria-expanded]="locationPickerOpen"
-              aria-label="Choose state, city and nearby location"
-              (click)="toggleLocationPicker($event)"
-            >
-              <span class="material-icons-outlined">location_on</span>
-              <span class="location-pick-label">{{
-                searchLocation || "All locations"
-              }}</span>
-              <span class="material-icons-outlined">expand_more</span>
-            </button>
+            <app-location-autocomplete
+              class="search-location"
+              ariaLabel="Location"
+              [value]="searchLocation"
+              (locationChange)="onSearchLocationChange($event)"
+              (cleared)="onSearchLocationCleared()"
+              (enterPressed)="performSearch()"
+            ></app-location-autocomplete>
             <button class="search-btn" (click)="performSearch()">Search</button>
           </div>
-
-          <!-- Structured location (keeps cityId / nearById for search) -->
-          <div
-            class="location-picker-panel"
-            *ngIf="locationPickerOpen"
-            role="dialog"
-            aria-label="Choose location"
-          >
-            <div class="location-picker-head">
-              <span class="location-picker-title">Choose location</span>
-              <button
-                type="button"
-                class="location-picker-close"
-                aria-label="Close location picker"
-                (click)="locationPickerOpen = false"
-              >
-                <span class="material-icons-outlined">close</span>
-              </button>
-            </div>
-            <app-location-selector
-              appearance="outline"
-              layout="row"
-              [value]="locationPickerValue"
-              (selectionChange)="onSearchLocationSelected($event)"
-            ></app-location-selector>
-            <div class="location-picker-actions">
-              <button
-                type="button"
-                class="location-picker-clear"
-                *ngIf="searchLocation"
-                (click)="clearSearchLocation()"
-              >
-                Clear location
-              </button>
-              <button
-                type="button"
-                class="search-btn"
-                (click)="applySearchLocation()"
-              >
-                Search
-              </button>
-            </div>
-          </div>
+          <p class="search-hint" *ngIf="searchHint" role="status">
+            <span class="material-icons-outlined" aria-hidden="true">info</span>
+            {{ searchHint }}
+          </p>
         </div>
       </div>
     </div>

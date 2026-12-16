@@ -1,11 +1,14 @@
 import { formatLocation } from './location-format.util';
-import { LocationSelection, normalizeLocationId } from './location.model';
+import {
+  LocationSelection,
+  SelectedLocation,
+  normalizeLocationId,
+} from './location.model';
 
 /**
- * Location part of a search (business search, classified ads search).
- *
- * The IDs are kept alongside the names so the ID-based search endpoints can
- * be adopted without touching the UI. Until then requests use the names.
+ * Location part of a client-side search (classified ads home filters the ads
+ * it has loaded). Business search sends the autocomplete's IDs straight to
+ * GET Business/search instead.
  */
 export interface LocationSearchState {
   state: string;
@@ -15,17 +18,6 @@ export interface LocationSearchState {
   cityId: number | null;
   nearById: number | null;
 }
-
-/**
- * Whether the search endpoints accept `cityId` / `nearById`.
- *
- * Verified against Swagger: `GET Business/search` takes searchText, city,
- * area, pincode, businessCategoryId, businessTypeId, sellerTypeId, pageIndex,
- * pageSize; `GET Dashboard/GlobalSearch` takes searchItem and city. Neither
- * accepts location IDs yet, so this stays false and only names are sent.
- * Flip it (and nothing else) once the backend ships ID-based search.
- */
-export const LOCATION_ID_SEARCH_SUPPORTED = false;
 
 export function emptyLocationSearch(): LocationSearchState {
   return { state: '', city: '', area: '', cityId: null, nearById: null };
@@ -43,6 +35,20 @@ export function locationSearchFromSelection(
   };
 }
 
+/** From the location autocomplete's selection (null: no location). */
+export function locationSearchFromSelected(
+  selected: SelectedLocation | null | undefined,
+): LocationSearchState {
+  if (!selected) return emptyLocationSearch();
+  return {
+    state: '',
+    city: selected.cityName || '',
+    area: selected.nearbyName || '',
+    cityId: normalizeLocationId(selected.cityId),
+    nearById: normalizeLocationId(selected.nearbyId),
+  };
+}
+
 export function hasLocationSearch(
   search: LocationSearchState | null | undefined,
 ): boolean {
@@ -54,35 +60,6 @@ export function locationSearchLabel(
   search: LocationSearchState | null | undefined,
 ): string {
   return search ? formatLocation(search.area, search.city) : '';
-}
-
-/** Query parameters for the location part of a search request. */
-export interface LocationSearchParams {
-  city?: string;
-  area?: string;
-  cityId?: number;
-  nearById?: number;
-}
-
-/**
- * Builds the location query parameters for a search request.
- * Sends IDs only when the endpoint supports them; otherwise the names the
- * existing endpoints already understand.
- */
-export function buildLocationSearchParams(
-  search: LocationSearchState | null | undefined,
-  idsSupported: boolean = LOCATION_ID_SEARCH_SUPPORTED,
-): LocationSearchParams {
-  if (!search) return {};
-  if (idsSupported && search.cityId) {
-    const params: LocationSearchParams = { cityId: search.cityId };
-    if (search.nearById) params.nearById = search.nearById;
-    return params;
-  }
-  const params: LocationSearchParams = {};
-  if (search.city) params.city = search.city;
-  if (search.area) params.area = search.area;
-  return params;
 }
 
 function sameName(a: unknown, b: unknown): boolean {

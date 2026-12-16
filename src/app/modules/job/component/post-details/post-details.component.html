@@ -141,14 +141,19 @@
         <!-- Salary card — mobile only -->
         <mat-card class="border-1 mb-2 pd-price-card md-display-block">
           <mat-card-title class="pd-price-title">
-            ₹<span class="text-blue"
-              >{{ formatPrice(postDetails?.salaryFrom) }}-{{
-                formatPrice(postDetails?.salaryTo)
-              }}</span
+            <ng-container *ngIf="hasJobSalary(postDetails); else jobNegotiableMobile">
+              ₹<span class="text-blue"
+                >{{ formatPrice(postDetails?.salaryFrom) }}-{{
+                  formatPrice(postDetails?.salaryTo)
+                }}</span
+              >
+              <span class="pd-salary-period">{{
+                getSalaryPeriod(postDetails?.salaryPeriodType)
+              }}</span>
+            </ng-container>
+            <ng-template #jobNegotiableMobile
+              ><span class="text-blue">{{ jobNegotiableLabel }}</span></ng-template
             >
-            <span class="pd-salary-period">{{
-              getSalaryPeriod(postDetails?.salaryPeriodType)
-            }}</span>
             <span class="date-added-pill">{{
               formatDate(postDetails?.createdOn)
             }}</span>
@@ -386,14 +391,19 @@
       <aside class="pd-sidebar md-display-none">
         <mat-card class="border-1 mb-2 pd-price-card">
           <mat-card-title class="pd-price-title">
-            ₹<span class="text-blue"
-              >{{ formatPrice(postDetails?.salaryFrom) }}-{{
-                formatPrice(postDetails?.salaryTo)
-              }}</span
+            <ng-container *ngIf="hasJobSalary(postDetails); else jobNegotiableDesktop">
+              ₹<span class="text-blue"
+                >{{ formatPrice(postDetails?.salaryFrom) }}-{{
+                  formatPrice(postDetails?.salaryTo)
+                }}</span
+              >
+              <span class="pd-salary-period">{{
+                getSalaryPeriod(postDetails?.salaryPeriodType)
+              }}</span>
+            </ng-container>
+            <ng-template #jobNegotiableDesktop
+              ><span class="text-blue">{{ jobNegotiableLabel }}</span></ng-template
             >
-            <span class="pd-salary-period">{{
-              getSalaryPeriod(postDetails?.salaryPeriodType)
-            }}</span>
             <span class="date-added-pill">{{
               formatDate(postDetails?.createdOn)
             }}</span>

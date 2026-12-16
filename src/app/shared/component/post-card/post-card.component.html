@@ -71,14 +71,19 @@
         <span class="date-added">{{ formatDate(card?.createdOn) }}</span>
       </mat-card-title>
       <mat-card-title class="title title-sm" *ngIf="card?.salaryPeriodType">
-        ₹<span class="text-blue">
-          {{
-            (card?.minSalary ?? card?.salaryFrom ?? 0) +
-              "-" +
-              (card?.maxSalary ?? card?.salaryTo ?? 0)
-          }}</span
+        <ng-container *ngIf="hasJobSalary(card); else jobNegotiable">
+          ₹<span class="text-blue">
+            {{
+              (card?.minSalary ?? card?.salaryFrom ?? 0) +
+                "-" +
+                (card?.maxSalary ?? card?.salaryTo ?? 0)
+            }}</span
+          >
+          | {{ getSalaryPeriod(card?.salaryPeriodType) }} |
+        </ng-container>
+        <ng-template #jobNegotiable
+          ><span class="text-blue">{{ jobNegotiableLabel }}</span> |</ng-template
         >
-        | {{ getSalaryPeriod(card?.salaryPeriodType) }} |
         <span class="date-added date-added-sm">
           {{ formatDate(card?.createdOn) }}</span
         >

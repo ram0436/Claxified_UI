@@ -5,17 +5,24 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { LocationAutocompleteComponent } from './location-autocomplete/location-autocomplete.component';
 import { LocationFilterPipe } from './location-filter.pipe';
 import { LocationLabelPipe } from './location-label.pipe';
 import { LocationSelectorComponent } from './location-selector/location-selector.component';
 
 /**
- * Reusable location building blocks: the cascading selector and the
- * `locationLabel` formatting pipe. Imported by SharedModule and by feature
+ * Reusable location building blocks: the cascading selector (forms), the
+ * nearby-location autocomplete (search bars) and the `locationLabel`
+ * formatting pipe. Imported by SharedModule and by feature
  * modules that do not import SharedModule (business, classified-ads).
  */
 @NgModule({
-  declarations: [LocationSelectorComponent, LocationLabelPipe, LocationFilterPipe],
+  declarations: [
+    LocationSelectorComponent,
+    LocationAutocompleteComponent,
+    LocationLabelPipe,
+    LocationFilterPipe,
+  ],
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -24,6 +31,10 @@ import { LocationSelectorComponent } from './location-selector/location-selector
     MatIconModule,
     MatInputModule,
   ],
-  exports: [LocationSelectorComponent, LocationLabelPipe],
+  exports: [
+    LocationSelectorComponent,
+    LocationAutocompleteComponent,
+    LocationLabelPipe,
+  ],
 })
 export class LocationModule {}

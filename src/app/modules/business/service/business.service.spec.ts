@@ -60,3 +60,95 @@ describe('BusinessService.getBusinessList() (all businesses)', () => {
     expect(total).toBe(84);
   });
 });
+
+describe('BusinessService.searchBusinesses() (GET Business/search)', () => {
+  const SEARCH = `${environment.baseUrl}Business/search`;
+  let service: BusinessService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    service = TestBed.inject(BusinessService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const sent = () => {
+    const req = http.expectOne((r) => r.url === SEARCH);
+    req.flush([]);
+    return req.request.params;
+  };
+
+  it('sends searchText, cityId, nearbyId and paging', () => {
+    service
+      .searchBusinesses({
+        searchText: ' car ',
+        cityId: 13,
+        nearbyId: 169642,
+        pageIndex: 2,
+        pageSize: 10,
+      })
+      .subscribe();
+    const p = sent();
+    expect(p.get('searchText')).toBe('car');
+    expect(p.get('cityId')).toBe('13');
+    expect(p.get('nearbyId')).toBe('169642');
+    expect(p.get('pageIndex')).toBe('2');
+    expect(p.get('pageSize')).toBe('10');
+    expect(p.has('nearById')).toBeFalse();
+  });
+
+  it('sends cityId alone for a city-only location', () => {
+    service
+      .searchBusinesses({ searchText: 'car', cityId: 13, pageIndex: 1, pageSize: 10 })
+      .subscribe();
+    const p = sent();
+    expect(p.get('cityId')).toBe('13');
+    expect(p.has('nearbyId')).toBeFalse();
+  });
+
+  it('never sends nearbyId without a valid cityId, nor empty / 0 ids', () => {
+    service
+      .searchBusinesses({
+        searchText: 'car',
+        cityId: 0,
+        nearbyId: 169642,
+        pageIndex: 1,
+        pageSize: 10,
+      })
+      .subscribe();
+    let p = sent();
+    expect(p.has('cityId')).toBeFalse();
+    expect(p.has('nearbyId')).toBeFalse();
+
+    service
+      .searchBusinesses({
+        searchText: 'car',
+        cityId: null,
+        nearbyId: null,
+        pageIndex: 1,
+        pageSize: 10,
+      })
+      .subscribe();
+    p = sent();
+    expect(p.keys().sort()).toEqual(['pageIndex', 'pageSize', 'searchText']);
+  });
+
+  it('keeps the category / type / seller filters', () => {
+    service
+      .searchBusinesses({
+        searchText: 'car',
+        businessCategoryId: 3,
+        businessTypeId: 4,
+        sellerTypeId: 5,
+        pageIndex: 1,
+        pageSize: 10,
+      })
+      .subscribe();
+    const p = sent();
+    expect(p.get('businessCategoryId')).toBe('3');
+    expect(p.get('businessTypeId')).toBe('4');
+    expect(p.get('sellerTypeId')).toBe('5');
+  });
+});
