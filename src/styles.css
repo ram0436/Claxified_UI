@@ -43,7 +43,8 @@ h5 {
   height: auto;
 }
 
-.cdk-global-overlay-wrapper:has(.login-dialog-container) {
+.cdk-global-overlay-wrapper:has(.login-dialog-container),
+.cdk-global-overlay-wrapper:has(.business-claim-dialog-container) {
   display: flex;
   align-items: center !important;
   justify-content: center !important;

@@ -152,3 +152,43 @@ describe('BusinessService.searchBusinesses() (GET Business/search)', () => {
     expect(p.get('sellerTypeId')).toBe('5');
   });
 });
+
+describe('BusinessService.claimBusiness() (POST Business/business-claim)', () => {
+  const CLAIM = `${environment.baseUrl}Business/business-claim`;
+  let service: BusinessService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    service = TestBed.inject(BusinessService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('posts an empty body with businessId, mobileNo, otp and name as query params', () => {
+    let response: any;
+    service
+      .claimBusiness({ businessId: 78, mobileNo: '9876543210', otp: '1181', name: 'Owner Name' })
+      .subscribe((r) => (response = r));
+    const req = http.expectOne((r) => r.url === CLAIM);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeNull();
+    expect(req.request.params.get('businessId')).toBe('78');
+    expect(req.request.params.get('mobileNo')).toBe('9876543210');
+    expect(req.request.params.get('otp')).toBe('1181');
+    expect(req.request.params.get('name')).toBe('Owner Name');
+    req.flush({ success: true, message: 'Business claimed successfully' });
+    expect(response).toEqual({ success: true, message: 'Business claimed successfully' });
+  });
+
+  it('fully encodes query values ("+" and "&" stay part of the name)', () => {
+    service
+      .claimBusiness({ businessId: 5, mobileNo: '9876543210', otp: '0042', name: 'A+B & Sons' })
+      .subscribe();
+    const req = http.expectOne((r) => r.url === CLAIM);
+    expect(req.request.urlWithParams).toContain('name=A%2BB%20%26%20Sons');
+    expect(req.request.urlWithParams).toContain('otp=0042');
+    req.flush({ success: true });
+  });
+});

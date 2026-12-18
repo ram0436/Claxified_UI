@@ -44,6 +44,11 @@ import {
 } from '../../model/business-analytics';
 import { SeoService } from 'src/app/shared/service/seo.service';
 import { businessSeoKey } from 'src/app/shared/enum/SeoEntity';
+import { BusinessClaimComponent } from '../business-claim/business-claim.component';
+import {
+  BusinessClaimDialogData,
+  BusinessClaimDialogResult,
+} from '../../model/business-claim';
 
 interface CatalogItem {
   id: number;
@@ -490,6 +495,74 @@ export class BusinessProfileComponent implements OnInit {
       },
       () => (this.loading = false),
     );
+  }
+
+  /**
+   * Businesses the backend confirmed as claimed during this visit
+   * (business-claim returned success: true). Kept in memory only, so a
+   * reload shows whatever the API reports.
+   */
+  private claimedBusinessIds = new Set<number>();
+
+  /**
+   * Claim This Business is offered to visitors, not to the owner (who has
+   * Manage Profile). GET Business/{id} does not return a claim status today;
+   * `isClaimed` is honoured as soon as the API includes it.
+   */
+  get canClaimBusiness(): boolean {
+    const b = this.business;
+    if (!b?.id || this.isOwner) return false;
+    if (b.isClaimed === true) return false;
+    return !this.claimedBusinessIds.has(Number(b.id));
+  }
+
+  openClaimBusiness(): void {
+    const b = this.business;
+    if (!b?.id || !this.canClaimBusiness) return;
+    const businessId = Number(b.id);
+    const ref = this.dialog.open<
+      BusinessClaimComponent,
+      BusinessClaimDialogData,
+      BusinessClaimDialogResult
+    >(BusinessClaimComponent, {
+      data: { businessId, businessName: b.businessName || '' },
+      width: '1000px',
+      maxWidth: '95vw',
+      panelClass: 'business-claim-dialog-container',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+      // Backdrop clicks and Escape are handled inside the dialog, which asks
+      // before discarding entered details.
+      disableClose: true,
+      ariaLabel: 'Claim this business',
+    });
+    ref.afterClosed().subscribe((result) => {
+      if (!result?.claimed) return;
+      this.claimedBusinessIds.add(businessId);
+      this.refreshOwnership(businessId);
+    });
+  }
+
+  /**
+   * Re-reads the business after a confirmed claim so ownership-dependent UI
+   * (Manage Profile, isClaimed) reflects what the backend now reports.
+   * Only ownership fields are taken over; the rest of the page is untouched.
+   */
+  private refreshOwnership(businessId: number): void {
+    const guid = this.business?.tabRefGUID;
+    if (!guid) return;
+    this.businessService.getBusinessByGuid(guid).subscribe({
+      next: (fresh) => {
+        if (!fresh || Number(fresh.id) !== businessId) return;
+        if (Number(this.business?.id) !== businessId) return; // navigated away
+        this.business = {
+          ...(this.business as BusinessViewDto),
+          userId: fresh.userId,
+          isClaimed: fresh.isClaimed,
+        };
+      },
+      error: () => {},
+    });
   }
 
   get isOwner(): boolean {

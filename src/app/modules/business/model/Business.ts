@@ -214,6 +214,11 @@ export interface BusinessViewDto {
   establishedYear: number;
   website: string;
   status: number;
+  /**
+   * Exists on the backend Business entity but is not part of BusinessDto yet,
+   * so GET Business/{id} does not return it today. Read only when present.
+   */
+  isClaimed?: boolean;
   businessVerificationDto?: BusinessVerificationDto;
   businessContactDto?: BusinessContactDto;
   businessAddressDto?: BusinessAddressDto;

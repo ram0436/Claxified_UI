@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import {
   HttpClient,
   HttpErrorResponse,
+  HttpParameterCodec,
   HttpParams,
 } from '@angular/common/http';
 import {
@@ -59,6 +60,21 @@ import {
   BusinessOfferingAnalyticsEventType,
 } from '../model/business-analytics';
 import { normalizeLocationId } from 'src/app/shared/location/location.model';
+import {
+  BusinessClaimRequest,
+  BusinessClaimResponse,
+} from '../model/business-claim';
+
+/**
+ * Encodes query values with encodeURIComponent. Angular's default codec leaves
+ * characters such as '+' unencoded, which the server would read as a space.
+ */
+const STRICT_PARAM_CODEC: HttpParameterCodec = {
+  encodeKey: (k) => encodeURIComponent(k),
+  encodeValue: (v) => encodeURIComponent(v),
+  decodeKey: (k) => decodeURIComponent(k),
+  decodeValue: (v) => decodeURIComponent(v),
+};
 
 const OFFERING_DETAIL_ENDPOINT: Partial<Record<number, string>> = {
   [OfferingType.Course]: 'offering-course',
@@ -194,6 +210,28 @@ export class BusinessService {
           rememberBusinessGuids((res.items || []).map((b) => b.tabRefGUID)),
         ),
       );
+  }
+
+  // ---------- Claim ----------
+
+  /**
+   * POST Business/business-claim?businessId=&mobileNo=&otp=&name=
+   * All values travel as query parameters (HttpParams encodes them); the body
+   * is empty, as in the API contract. The OTP must have been sent first with
+   * UserService.sendLoginOTP. A failed claim comes back as HTTP 400 with
+   * { success: false, message }.
+   */
+  claimBusiness(request: BusinessClaimRequest): Observable<BusinessClaimResponse> {
+    const params = new HttpParams({ encoder: STRICT_PARAM_CODEC })
+      .set('businessId', String(request.businessId))
+      .set('mobileNo', request.mobileNo)
+      .set('otp', request.otp)
+      .set('name', request.name);
+    return this.http.post<BusinessClaimResponse>(
+      `${this.baseUrl}Business/business-claim`,
+      null,
+      { params },
+    );
   }
 
   // ---------- Search ----------
