@@ -42,14 +42,18 @@
 .business-hero-inner {
   position: relative;
   width: 100%;
+  box-sizing: border-box;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1;
 }
 
+/* Wide enough for the search bar; the title and subtitle keep their own limits. */
 .business-hero-text {
-  max-width: 640px;
+  width: 100%;
+  max-width: 880px;
   text-align: center;
 }
 
@@ -2483,7 +2487,7 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 640px;
+  max-width: 860px;
   margin: 0 auto;
 }
 
@@ -2492,7 +2496,6 @@
   align-items: center;
   gap: 2px;
   width: 100%;
-  max-width: 640px;
   min-height: 58px;
   box-sizing: border-box;
   background: #ffffff;
@@ -2525,8 +2528,9 @@
 }
 
 .business-search .search-input {
-  flex: 1;
-  min-width: 0;
+  /* Keyword : location share the bar roughly 3 : 2. */
+  flex: 3 1 0;
+  min-width: 160px;
   border: none;
   outline: none;
   padding: 12px 0;
@@ -2611,10 +2615,31 @@
   outline-offset: 2px;
 }
 
-/* Location autocomplete inside the bar (dropdown floats below it) */
+/*
+ * Location autocomplete inside the bar (dropdown floats below it, aligned to
+ * this box). Wide enough for "Whitefield, Bangalore" plus the pin and clear
+ * button; longer names are ellipsised in the input and shown in full in the
+ * dropdown.
+ */
 .business-search .search-location {
-  flex: 0 1 190px;
-  min-width: 150px;
+  flex: 2 1 0;
+  min-width: 220px;
+  max-width: 340px;
+}
+
+/* Laptops / small desktops: the bar is narrower, so keep both boxes usable. */
+@media (max-width: 992px) {
+  .business-search .search-input {
+    min-width: 140px;
+  }
+
+  .business-search .search-location {
+    min-width: 200px;
+  }
+
+  .business-search .search-btn {
+    padding: 0 22px;
+  }
 }
 
 /* Guidance under the bar ("pick a location", "type what you need") */
@@ -2647,7 +2672,11 @@
   border-radius: inherit;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  .business-hero-inner {
+    padding: 0;
+  }
+
   /* Two rows: what on top, where + Search below. */
   .business-search .search-input-wrapper {
     flex-wrap: wrap;
@@ -2657,6 +2686,7 @@
 
   .business-search .search-input {
     flex: 1 1 calc(100% - 60px);
+    min-width: 0;
   }
 
   .business-search .search-divider {
@@ -2665,8 +2695,9 @@
 
   .business-search .search-location {
     /* A real basis pushes it onto the second row, next to Search. */
-    flex: 1 1 160px;
+    flex: 1 1 200px;
     min-width: 0;
+    max-width: none;
   }
 }
 
@@ -2689,11 +2720,34 @@
     padding: 0 18px;
     font-size: 13px;
   }
+
+  /* Phones: keyword, location and Search each get a full-width row, so the
+     selected location is not squeezed beside the button. */
+  .business-search .search-input-wrapper {
+    padding: 6px;
+  }
+
+  .business-search .search-icon {
+    margin-left: 8px;
+  }
+
+  .business-search .search-location {
+    flex: 1 1 100%;
+  }
+
+  .business-search .search-btn {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 400px) {
   .business-search .search-icon {
     display: none; /* saves space so the placeholder and buttons all fit */
+  }
+
+  .business-search .search-input {
+    padding-left: 10px;
   }
 
   .business-search .search-btn {

@@ -139,16 +139,42 @@ export interface NearbyLocation {
 }
 
 /**
+ * What a location selection covers:
+ * - 'city':   the whole city. Only `cityId` is set; `nearbyId` is null.
+ * - 'nearby': one area of a city. Both `cityId` and `nearbyId` are set.
+ */
+export type LocationKind = 'city' | 'nearby';
+
+/**
  * The location picked in the autocomplete. IDs are only ever set from an API
  * result the user selected, never from free text.
  */
 export interface SelectedLocation {
+  kind: LocationKind;
   cityId: number | null;
+  /** Always null for a city selection. */
   nearbyId: number | null;
   cityName: string;
+  /** '' for a city selection. */
   nearbyName: string;
-  /** What the input shows: "Whitefield, Bangalore". */
+  /** What the input shows: "Whitefield, Bangalore", or "Bangalore" for a city. */
   displayName: string;
+}
+
+/**
+ * One option in the location dropdown: a whole city or one nearby area.
+ * Built from Common/nearby rows (see `buildLocationSuggestions`).
+ */
+export interface LocationSuggestion {
+  kind: LocationKind;
+  /** Unique within one list: "city:13", "nearby:169642". */
+  key: string;
+  cityId: number;
+  cityName: string;
+  /** null for a city. */
+  nearbyId: number | null;
+  /** '' for a city. */
+  nearbyName: string;
 }
 
 /** "Whitefield, Bangalore" (or just the part that is present). */
@@ -182,10 +208,162 @@ export function normalizeNearbyResults(data: unknown): NearbyLocation[] {
   return out;
 }
 
+function comparableName(value: unknown): string {
+  return text(value).replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * True for a Common/nearby row that stands for the city itself rather than
+ * an area in it, e.g. `{ id: 169600, name: "Bangalore ", cityId: 13,
+ * cityName: "Bangalore" }`.
+ *
+ * Common/nearby has no location-type field and there is no city search
+ * endpoint (Common/GetAllCity only lists the cities of one state), so the
+ * row's own `cityName` (the name of the city record `cityId` points to) is
+ * the reference: a row whose name is exactly that name is the city.
+ * Business/search with that row's nearbyId returns nothing, because
+ * businesses are tagged with real areas, so it must be searched as a city.
+ * Rows that only contain the city name ("Bangalore City",
+ * "Bangalore International Airport") remain areas.
+ */
+export function isCityLevelNearby(nearby: NearbyLocation): boolean {
+  const name = comparableName(nearby.name);
+  return !!name && name === comparableName(nearby.cityName);
+}
+
+/** How well `name` matches the typed text: 0 best, -1 no match. */
+function nameMatchRank(name: string, term: string): number {
+  const n = comparableName(name);
+  const q = comparableName(term);
+  if (!n || !q) return -1;
+  if (n === q) return 0;
+  if (n.startsWith(q)) return 1;
+  if (n.split(/[\s(\-/]+/).some((w) => w.startsWith(q))) return 2;
+  return -1;
+}
+
+/** Most whole-city options listed above the areas. */
+export const MAX_CITY_SUGGESTIONS = 3;
+
+/**
+ * Turns Common/nearby rows into dropdown options.
+ *
+ * - City-level rows (see `isCityLevelNearby`) become whole-city options.
+ * - A city whose name matches the typed text also gets a whole-city option,
+ *   using the `cityId` / `cityName` the API returned for its areas, so a city
+ *   can be searched even when the API has no city-level row for it.
+ * - Every other row is an area option, in API (ranked) order.
+ *
+ * Whole-city options come first, best name match first. Nothing is
+ * hardcoded: every id comes from the API response.
+ */
+export function buildLocationSuggestions(
+  rows: NearbyLocation[],
+  term: string,
+): LocationSuggestion[] {
+  const cities = new Map<number, { cityName: string; rank: number; order: number }>();
+  const areas: LocationSuggestion[] = [];
+
+  const addCity = (cityId: number, cityName: string, rank: number) => {
+    const existing = cities.get(cityId);
+    if (existing) {
+      existing.rank = Math.min(existing.rank, rank);
+      return;
+    }
+    cities.set(cityId, { cityName, rank, order: cities.size });
+  };
+
+  for (const row of rows || []) {
+    const cityId = normalizeLocationId(row?.cityId);
+    const nearbyId = normalizeLocationId(row?.id);
+    const cityName = text(row?.cityName);
+    if (cityId === null) continue;
+
+    if (isCityLevelNearby(row)) {
+      const rank = nameMatchRank(cityName, term);
+      addCity(cityId, cityName, rank < 0 ? 3 : rank);
+      continue;
+    }
+
+    const cityRank = nameMatchRank(cityName, term);
+    if (cityRank >= 0 && cityName) addCity(cityId, cityName, cityRank);
+
+    if (nearbyId === null || !text(row.name)) continue;
+    areas.push({
+      kind: 'nearby',
+      key: `nearby:${nearbyId}`,
+      cityId,
+      cityName,
+      nearbyId,
+      nearbyName: text(row.name),
+    });
+  }
+
+  const cityOptions: LocationSuggestion[] = Array.from(cities.entries())
+    .sort(([, a], [, b]) => a.rank - b.rank || a.order - b.order)
+    .slice(0, MAX_CITY_SUGGESTIONS)
+    .map(([cityId, c]) => ({
+      kind: 'city' as LocationKind,
+      key: `city:${cityId}`,
+      cityId,
+      cityName: c.cityName,
+      nearbyId: null,
+      nearbyName: '',
+    }));
+
+  return [...cityOptions, ...areas];
+}
+
+/** The selection for a dropdown option. */
+export function selectedLocationFromSuggestion(
+  option: LocationSuggestion,
+): SelectedLocation {
+  if (option.kind === 'city' || normalizeLocationId(option.nearbyId) === null) {
+    return {
+      kind: 'city',
+      cityId: option.cityId,
+      nearbyId: null,
+      cityName: option.cityName,
+      nearbyName: '',
+      displayName: text(option.cityName),
+    };
+  }
+  return {
+    kind: 'nearby',
+    cityId: option.cityId,
+    nearbyId: option.nearbyId,
+    cityName: option.cityName,
+    nearbyName: option.nearbyName,
+    displayName: nearbyDisplayName(option.nearbyName, option.cityName),
+  };
+}
+
+/** Dropdown / input label: "Whitefield, Bangalore" or "Bangalore". */
+export function suggestionLabel(option: LocationSuggestion): string {
+  return option.kind === 'city'
+    ? text(option.cityName)
+    : nearbyDisplayName(option.nearbyName, option.cityName);
+}
+
+/**
+ * The selection for a Common/nearby row. A city-level row is normalised to a
+ * whole-city selection (nearbyId null).
+ */
 export function selectedLocationFromNearby(
   nearby: NearbyLocation,
 ): SelectedLocation {
+  if (isCityLevelNearby(nearby)) {
+    return selectedLocationFromSuggestion({
+      kind: 'city',
+      key: `city:${nearby.cityId}`,
+      cityId: nearby.cityId,
+      cityName: nearby.cityName,
+      nearbyId: null,
+      nearbyName: '',
+    });
+  }
   return {
+    kind: 'nearby',
     cityId: nearby.cityId,
     nearbyId: nearby.id,
     cityName: nearby.cityName,

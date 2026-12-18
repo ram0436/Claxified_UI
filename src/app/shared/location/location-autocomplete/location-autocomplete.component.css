@@ -207,6 +207,24 @@
   color: #6f6684;
 }
 
+/* Whole-city option ("Bangalore — All areas"). */
+.loc-ac-option.is-city .loc-ac-option-icon {
+  color: var(--loc-ac-accent);
+}
+
+.loc-ac-option-tag {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 50px;
+  background: #fff1f2;
+  color: var(--loc-ac-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
 .loc-ac-message {
   display: flex;
   align-items: center;

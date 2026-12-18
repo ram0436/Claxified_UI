@@ -43,9 +43,10 @@ export function locationSearchFromSelected(
   return {
     state: '',
     city: selected.cityName || '',
-    area: selected.nearbyName || '',
+    area: selected.kind === 'city' ? '' : selected.nearbyName || '',
     cityId: normalizeLocationId(selected.cityId),
-    nearById: normalizeLocationId(selected.nearbyId),
+    nearById:
+      selected.kind === 'city' ? null : normalizeLocationId(selected.nearbyId),
   };
 }
 

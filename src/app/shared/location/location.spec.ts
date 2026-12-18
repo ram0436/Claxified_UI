@@ -1,7 +1,9 @@
 import { formatLocation } from './location-format.util';
 import {
   applyLocationToClassifiedPayload,
+  buildLocationSuggestions,
   emptyLocationSelection,
+  isCityLevelNearby,
   locationFromBusinessAddress,
   locationFromClassified,
   nearbyDisplayName,
@@ -10,6 +12,8 @@ import {
   sameLocationSelection,
   sameSelectedLocation,
   selectedLocationFromNearby,
+  selectedLocationFromSuggestion,
+  suggestionLabel,
   toApiLocationId,
 } from './location.model';
 import { rankNearbyResults } from './location.service';
@@ -141,6 +145,7 @@ describe('location search', () => {
 
   it('builds the client-side filter from an autocomplete selection', () => {
     const fromAc = locationSearchFromSelected({
+      kind: 'nearby',
       cityId: 13,
       nearbyId: 169642,
       cityName: 'Bangalore',
@@ -185,6 +190,7 @@ describe('nearby autocomplete helpers', () => {
       cityName: 'Bangalore',
     });
     expect(selected).toEqual({
+      kind: 'nearby',
       cityId: 13,
       nearbyId: 169642,
       cityName: 'Bangalore',
@@ -240,5 +246,93 @@ describe('nearby autocomplete helpers', () => {
       'wh',
     );
     expect(ranked.map((x) => x.id)).toEqual([3, 2, 1]);
+  });
+});
+
+describe('city vs nearby selections', () => {
+  // Shapes taken from GET Common/nearby?search=Bangalore.
+  const CITY_ROW = { id: 169600, name: 'Bangalore', cityId: 13, cityName: 'Bangalore' };
+  const BANGALORE_CITY_AREA = {
+    id: 169723,
+    name: 'Bangalore City',
+    cityId: 13,
+    cityName: 'Bangalore',
+  };
+  const BAZAAR = { id: 169601, name: 'Bangalore Bazaar', cityId: 13, cityName: 'Bangalore' };
+  const WHITEFIELD = { id: 169642, name: 'Whitefield', cityId: 13, cityName: 'Bangalore' };
+
+  it('recognises the city-level row of Common/nearby', () => {
+    expect(isCityLevelNearby(CITY_ROW)).toBeTrue();
+    expect(isCityLevelNearby({ ...CITY_ROW, name: '  bangalore ' })).toBeTrue();
+    expect(isCityLevelNearby(BANGALORE_CITY_AREA)).toBeFalse();
+    expect(isCityLevelNearby(WHITEFIELD)).toBeFalse();
+  });
+
+  it('a city-level row becomes a city-only selection', () => {
+    expect(selectedLocationFromNearby(CITY_ROW)).toEqual({
+      kind: 'city',
+      cityId: 13,
+      nearbyId: null,
+      cityName: 'Bangalore',
+      nearbyName: '',
+      displayName: 'Bangalore',
+    });
+  });
+
+  it('lists the whole city first, once, and keeps real areas', () => {
+    const options = buildLocationSuggestions(
+      [BAZAAR, CITY_ROW, BANGALORE_CITY_AREA],
+      'Bangalore',
+    );
+    expect(options.map(suggestionLabel)).toEqual([
+      'Bangalore',
+      'Bangalore Bazaar, Bangalore',
+      'Bangalore City, Bangalore',
+    ]);
+    expect(options[0].kind).toBe('city');
+    expect(options[0].nearbyId).toBeNull();
+    expect(options.filter((o) => o.kind === 'city').length).toBe(1);
+  });
+
+  it('offers the city when its name matches, even without a city-level row', () => {
+    const options = buildLocationSuggestions(
+      [{ id: 5, name: 'Connaught Place', cityId: 251, cityName: 'New Delhi' }],
+      'delhi',
+    );
+    expect(options.map((o) => [o.kind, suggestionLabel(o)])).toEqual([
+      ['city', 'New Delhi'],
+      ['nearby', 'Connaught Place, New Delhi'],
+    ]);
+  });
+
+  it('does not offer a city when only an area matches', () => {
+    const options = buildLocationSuggestions([WHITEFIELD], 'white');
+    expect(options.map((o) => o.kind)).toEqual(['nearby']);
+    expect(selectedLocationFromSuggestion(options[0])).toEqual({
+      kind: 'nearby',
+      cityId: 13,
+      nearbyId: 169642,
+      cityName: 'Bangalore',
+      nearbyName: 'Whitefield',
+      displayName: 'Whitefield, Bangalore',
+    });
+  });
+
+  it('a city selection filters by city only', () => {
+    const city = selectedLocationFromNearby(CITY_ROW);
+    const search = locationSearchFromSelected(city);
+    expect(search.cityId).toBe(13);
+    expect(search.nearById).toBeNull();
+    expect(search.area).toBe('');
+    expect(locationSearchLabel(search)).toBe('Bangalore');
+  });
+
+  it('city and area of the same city are different selections', () => {
+    expect(
+      sameSelectedLocation(
+        selectedLocationFromNearby(CITY_ROW),
+        selectedLocationFromNearby(WHITEFIELD),
+      ),
+    ).toBeFalse();
   });
 });
