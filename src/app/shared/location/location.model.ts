@@ -177,9 +177,17 @@ export interface LocationSuggestion {
   nearbyName: string;
 }
 
-/** "Whitefield, Bangalore" (or just the part that is present). */
+/**
+ * "Whitefield, Bangalore" (or just the part that is present). A nearby name
+ * equal to its city is shown once ("Bangalore", never "Bangalore, Bangalore").
+ */
 export function nearbyDisplayName(name: string, cityName: string): string {
-  return [text(name), text(cityName)].filter(Boolean).join(', ');
+  const area = text(name);
+  const city = text(cityName);
+  if (area && city && area.replace(/\s+/g, ' ').toLowerCase() === city.replace(/\s+/g, ' ').toLowerCase()) {
+    return city;
+  }
+  return [area, city].filter(Boolean).join(', ');
 }
 
 /**
@@ -381,4 +389,64 @@ export function sameSelectedLocation(
     normalizeLocationId(a.cityId) === normalizeLocationId(b.cityId) &&
     normalizeLocationId(a.nearbyId) === normalizeLocationId(b.nearbyId)
   );
+}
+
+// ---------------------------------------------------------------------------
+// Form adapters: LocationSelection (forms, payloads) <-> SelectedLocation
+// (autocomplete). Used by <app-location-field>.
+// ---------------------------------------------------------------------------
+
+/**
+ * The autocomplete value for a saved / current form location.
+ * - IDs present: a real city or nearby selection.
+ * - Older records with names but no IDs: shown as text (IDs stay null), so
+ *   an existing address is displayed and never wiped by opening a form.
+ * - Nothing saved: null (empty box).
+ */
+export function selectedLocationFromSelection(
+  selection: LocationSelection | null | undefined,
+): SelectedLocation | null {
+  if (!selection) return null;
+  const city = text(selection.city);
+  const area = text(selection.area);
+  if (!city && !area) return null;
+  const cityId = normalizeLocationId(selection.cityId);
+  const nearbyId = normalizeLocationId(selection.nearById);
+  const isNearby = !!nearbyId || (!!area && !cityId);
+  return {
+    kind: isNearby && area ? 'nearby' : 'city',
+    cityId,
+    nearbyId: isNearby ? nearbyId : null,
+    cityName: city,
+    nearbyName: isNearby ? area : '',
+    displayName: nearbyDisplayName(isNearby ? area : '', city),
+  };
+}
+
+/**
+ * The form location for an autocomplete pick. The nearby API does not return
+ * a state, so `state` is taken from `previous` when the city is unchanged and
+ * is otherwise left empty for the caller to resolve
+ * (LocationService.findStateForCity). Country is kept from `previous`.
+ */
+export function selectionFromSelectedLocation(
+  selected: SelectedLocation | null,
+  previous: LocationSelection | null | undefined,
+  defaultCountry: string = '',
+): LocationSelection {
+  const prev = previous || emptyLocationSelection();
+  if (!selected) {
+    return { ...emptyLocationSelection(), country: text(prev.country) };
+  }
+  const cityId = normalizeLocationId(selected.cityId);
+  const sameCity = !!cityId && cityId === normalizeLocationId(prev.cityId);
+  const isNearby = selected.kind === 'nearby' && !!normalizeLocationId(selected.nearbyId);
+  return {
+    country: text(prev.country) || text(defaultCountry),
+    state: sameCity ? text(prev.state) : '',
+    city: text(selected.cityName),
+    area: isNearby ? text(selected.nearbyName) : '',
+    cityId,
+    nearById: isNearby ? normalizeLocationId(selected.nearbyId) : null,
+  };
 }

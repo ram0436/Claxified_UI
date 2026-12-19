@@ -1,0 +1,16 @@
+<div class="loc-field" [class.is-invalid]="invalid">
+  <app-location-autocomplete
+    class="loc-field-box"
+    [value]="boxValue"
+    [placeholder]="placeholder"
+    [ariaLabel]="ariaLabel"
+    (locationChange)="onBoxChange($event)"
+  ></app-location-autocomplete>
+  <p class="loc-field-region" *ngIf="showRegion && current.city" aria-live="polite">
+    <span class="material-icons-outlined" aria-hidden="true">map</span>
+    <ng-container *ngIf="regionLabel; else finding">{{ regionLabel }}</ng-container>
+    <ng-template #finding>
+      <span *ngIf="resolvingState">Finding state…</span>
+    </ng-template>
+  </p>
+</div>

@@ -243,11 +243,20 @@
         </mat-form-field>
       </div>
       -->
-      <app-location-selector
+      <!--
+        State -> City -> Near By selector replaced by the location autocomplete
+        (type an area or city, pick "Whitefield, Bangalore"). Kept for reference.
+        <app-location-selector
+          class="confirm-location-input"
+          [value]="locationSelection"
+          (selectionChange)="onLocationSelected($event)"
+        ></app-location-selector>
+      -->
+      <app-location-field
         class="confirm-location-input"
         [value]="locationSelection"
         (selectionChange)="onLocationSelected($event)"
-      ></app-location-selector>
+      ></app-location-field>
     </div>
     <div class="details">
       <h4>REVIEW YOUR DETAILS</h4>

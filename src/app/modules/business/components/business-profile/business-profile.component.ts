@@ -24,7 +24,7 @@ import {
 import { OfferingType } from '../../enum/business-offering.enum';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { BusinessLoginComponent } from '../business-login/business-login.component';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
 import {
   buildBusinessCommands,
   buildBusinessPath,
@@ -45,6 +45,7 @@ import {
 import { SeoService } from 'src/app/shared/service/seo.service';
 import { businessSeoKey } from 'src/app/shared/enum/SeoEntity';
 import { BusinessClaimComponent } from '../business-claim/business-claim.component';
+import { BusinessLeadDialogService } from '../../service/business-lead-dialog.service';
 import {
   BusinessClaimDialogData,
   BusinessClaimDialogResult,
@@ -419,6 +420,7 @@ export class BusinessProfileComponent implements OnInit {
     private tracker: BusinessAnalyticsTracker,
     private seo: SeoService,
     @Inject(DOCUMENT) private document: Document,
+    private leadDialog: BusinessLeadDialogService,
   ) {}
 
   getYearsInBusiness(establishedYear: number): number {
@@ -506,14 +508,25 @@ export class BusinessProfileComponent implements OnInit {
 
   /**
    * Claim This Business is offered to visitors, not to the owner (who has
-   * Manage Profile). GET Business/{id} does not return a claim status today;
-   * `isClaimed` is honoured as soon as the API includes it.
+   * Manage Profile), and only when GET Business/{tabRefGUID} reports
+   * `isClaimed: false`. A missing / null status shows neither the button nor
+   * the Claimed badge. Never shown while a business is (re)loading.
    */
   get canClaimBusiness(): boolean {
     const b = this.business;
-    if (!b?.id || this.isOwner) return false;
-    if (b.isClaimed === true) return false;
+    if (this.loading || !b?.id || this.isOwner) return false;
+    if (b.isClaimed !== false) return false;
+    // Hidden right after a confirmed claim until the refreshed status arrives.
     return !this.claimedBusinessIds.has(Number(b.id));
+  }
+
+  /**
+   * Green "Claimed" badge: only when the API itself reports `isClaimed: true`
+   * for the business on screen (no local or cached flag is used).
+   */
+  get isBusinessClaimed(): boolean {
+    const b = this.business;
+    return !this.loading && !!b?.id && b.isClaimed === true;
   }
 
   openClaimBusiness(): void {
@@ -623,21 +636,43 @@ export class BusinessProfileComponent implements OnInit {
     });
   }
 
+  /**
+   * The business request in flight. Navigating to another profile cancels it,
+   * so a slower response for the previous business can never replace the new
+   * one (and its claim status).
+   */
+  private businessLoadSub?: Subscription;
+
   loadBusinessBySlug(slug: string) {
-    this.loading = true;
-    this.businessService.getBusinessBySlug(slug).subscribe(
+    this.startBusinessLoad();
+    this.businessLoadSub = this.businessService.getBusinessBySlug(slug).subscribe(
       (data) => this.onBusinessLoaded(data),
-      () => (this.loading = false),
+      () => this.onBusinessLoadFailed(),
     );
   }
 
   loadBusinessDetail(tabRefGuid: string) {
-    this.loading = true;
+    this.startBusinessLoad();
+    this.businessLoadSub = this.businessService
+      .getBusinessByGuid(tabRefGuid)
+      .subscribe(
+        (data) => this.onBusinessLoaded(data),
+        () => this.onBusinessLoadFailed(),
+      );
+  }
 
-    this.businessService.getBusinessByGuid(tabRefGuid).subscribe(
-      (data) => this.onBusinessLoaded(data),
-      () => (this.loading = false),
-    );
+  private startBusinessLoad(): void {
+    this.businessLoadSub?.unsubscribe();
+    this.loading = true;
+  }
+
+  /**
+   * A failed load must not leave the previous business (and its claim
+   * status) on screen under the new URL.
+   */
+  private onBusinessLoadFailed(): void {
+    this.business = null;
+    this.loading = false;
   }
 
   private onBusinessLoaded(data: BusinessViewDto) {
@@ -841,7 +876,16 @@ export class BusinessProfileComponent implements OnInit {
         BusinessOfferingAnalyticsEventType.Enquiry,
       );
     }
-    this.inquire(card.name);
+    this.trackBusiness(BusinessAnalyticsEventType.Enquiry);
+    this.leadDialog.open({
+      mode: 'enquiry',
+      businessId: Number(this.business?.id),
+      businessName: this.business?.businessName || '',
+      // Only generic offerings use BusinessOffering ids; products and services
+      // have their own id sequences, so their name travels in the message.
+      offeringId: card.kind === 'offering' ? card.refId : null,
+      offeringName: card.name,
+    });
   }
 
   closeAnalytics(): void {
@@ -1341,12 +1385,32 @@ export class BusinessProfileComponent implements OnInit {
     return items;
   }
 
-  /** Opens the enquiry panel. For now this routes to the "Get a Quote"
-   * offer panel entry point; callers can pass along which offering the
-   * enquiry relates to. */
+  /**
+   * Opens the Enquiry dialog for the business (POST
+   * Business/create-business-enquiry). `context` is an optional offering
+   * name the enquiry relates to.
+   */
   inquire(context?: string): void {
     this.trackBusiness(BusinessAnalyticsEventType.Enquiry);
     // this.addOffer();
+    if (!this.business?.id) return;
+    this.leadDialog.open({
+      mode: 'enquiry',
+      businessId: Number(this.business.id),
+      businessName: this.business.businessName || '',
+      offeringName: context || null,
+    });
+  }
+
+  /** Opens the Request a Quote dialog (POST Business/create-business-quote-request). */
+  requestQuote(): void {
+    this.trackBusiness(BusinessAnalyticsEventType.Enquiry);
+    if (!this.business?.id) return;
+    this.leadDialog.open({
+      mode: 'quote',
+      businessId: Number(this.business.id),
+      businessName: this.business.businessName || '',
+    });
   }
 
   get websiteHref(): string {

@@ -14,6 +14,7 @@ import { BusinessEditProfileComponent } from './components/business-edit-profile
 import { BusinessPublicProfileComponent } from './components/business-public-profile/business-public-profile.component';
 import { BusinessLoginComponent } from './components/business-login/business-login.component';
 import { BusinessClaimComponent } from './components/business-claim/business-claim.component';
+import { BusinessEnquiryComponent } from './components/business-enquiry/business-enquiry.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -61,6 +62,7 @@ import { BusinessAnalyticsModule } from './business-analytics.module';
     BusinessPublicProfileComponent,
     BusinessLoginComponent,
     BusinessClaimComponent,
+    BusinessEnquiryComponent,
     BusinessProfileComponent,
     BusinessFooterComponent,
     BusinessDirectoriesComponent,

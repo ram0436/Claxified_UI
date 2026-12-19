@@ -31,7 +31,8 @@
   height: var(--loc-ac-field-height);
   padding: 0 8px 0 10px;
   box-sizing: border-box;
-  border: 1px solid transparent;
+  /* Borderless in search bars; forms set --loc-ac-field-border. */
+  border: 1px solid var(--loc-ac-field-border, transparent);
   border-radius: var(--loc-ac-field-radius);
   background: var(--loc-ac-field-bg);
   transition:

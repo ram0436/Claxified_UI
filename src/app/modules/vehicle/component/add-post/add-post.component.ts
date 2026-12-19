@@ -756,11 +756,9 @@ export class AddPostComponent implements AfterViewInit {
       this.showNotification('Pincode should be 6 digits');
     else if (
       this.locationConfirmationType === 'manual' &&
-      (!payload.state || !payload.city)
+      (!payload.city || (!payload.state && !payload.cityId))
     ) {
-      this.showNotification(
-        'Please select your State and City',
-      );
+      this.showNotification('Please select your location');
     } else flag = true;
     return flag;
   }

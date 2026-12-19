@@ -842,6 +842,35 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
+/* Claimed status: quiet green pill in the place of Claim This Business. */
+.claimed-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #b7e4c7;
+  background: #ebf8f0;
+  color: #1b7a43;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.claimed-badge-icon {
+  font-size: 17px;
+  color: #22a35a;
+}
+
+/* Owner view of a claimed business: badge and Public View sit together. */
+.claimed-badge + .act-view-public {
+  margin-left: 0;
+}
+
 .act-view-public.exit {
   border-color: var(--crimson);
   color: var(--crimson);
@@ -3228,6 +3257,12 @@ select:focus-visible {
   .act-view-public,
   .act-claim {
     grid-column: 1 / -1;
+    margin-left: 0;
+  }
+
+  .claimed-badge {
+    grid-column: 1 / -1;
+    justify-self: start;
     margin-left: 0;
   }
 }

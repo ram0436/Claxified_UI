@@ -139,15 +139,45 @@
         <span class="material-icons-outlined">chevron_right</span>
       </button>
     </div>
+
+    <!-- Subcategories of the selected category (last segment of the search URL) -->
+    <div
+      class="subcategory-row"
+      *ngIf="selectedCategoryId !== null && (subCategoriesLoading || subCategories.length)"
+      role="group"
+      aria-label="Subcategories"
+    >
+      <span class="subcategory-loading" *ngIf="subCategoriesLoading"
+        >Loading subcategories…</span
+      >
+      <button
+        type="button"
+        class="subcategory-chip"
+        *ngFor="let sub of subCategories; trackBy: trackBySubCategory"
+        [class.active]="selectedSubCategoryId === sub.id"
+        [attr.aria-pressed]="selectedSubCategoryId === sub.id"
+        (click)="selectSubCategory(sub)"
+      >
+        {{ sub.name }}
+        <span
+          class="material-icons-outlined subcategory-chip-x"
+          *ngIf="selectedSubCategoryId === sub.id"
+          aria-hidden="true"
+          >close</span
+        >
+      </button>
+    </div>
   </section>
 
   <!-- Businesses Near You -->
   <section class="section-wrapper" id="businesses-section">
     <div class="section-header">
       <div class="section-title-group" *ngIf="!isSearchMode">
-        <h2 class="section-title">Businesses Near You</h2>
+        <!-- <h2 class="section-title">Businesses Near You</h2> -->
+        <h2 class="section-title">{{ directoryTitle }}</h2>
         <span class="ads-count-badge" *ngIf="!businessesLoading">
-          {{ totalBusinessCount }} found
+          <!-- {{ totalBusinessCount }} found -->
+          {{ directoryCountLabel }}
         </span>
       </div>
 

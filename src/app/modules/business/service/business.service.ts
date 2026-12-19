@@ -64,6 +64,12 @@ import {
   BusinessClaimRequest,
   BusinessClaimResponse,
 } from '../model/business-claim';
+import {
+  BusinessEnquiryPayload,
+  BusinessQuoteRequestPayload,
+  LeadSubmitOutcome,
+  readLeadResponse,
+} from '../model/business-enquiry';
 
 /**
  * Encodes query values with encodeURIComponent. Angular's default codec leaves
@@ -232,6 +238,33 @@ export class BusinessService {
       null,
       { params },
     );
+  }
+
+  // ---------- Enquiry / Request a Quote ----------
+
+  /**
+   * POST Business/create-business-enquiry (body: BusinessEnquiry).
+   * Swagger documents "200 Success" with no response schema, so the body is
+   * read as text and interpreted by readLeadResponse(): a plain-text or empty
+   * 200 must not be reported as a JSON parse failure.
+   */
+  createBusinessEnquiry(payload: BusinessEnquiryPayload): Observable<LeadSubmitOutcome> {
+    return this.http
+      .post(`${this.baseUrl}Business/create-business-enquiry`, payload, {
+        responseType: 'text',
+      })
+      .pipe(map((body) => readLeadResponse(body)));
+  }
+
+  /** POST Business/create-business-quote-request (body: BusinessQuoteRequest). */
+  createBusinessQuoteRequest(
+    payload: BusinessQuoteRequestPayload,
+  ): Observable<LeadSubmitOutcome> {
+    return this.http
+      .post(`${this.baseUrl}Business/create-business-quote-request`, payload, {
+        responseType: 'text',
+      })
+      .pipe(map((body) => readLeadResponse(body)));
   }
 
   // ---------- Search ----------

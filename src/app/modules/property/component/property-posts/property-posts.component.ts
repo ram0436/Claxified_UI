@@ -2,6 +2,11 @@ import { ChangeDetectorRef, Component, HostListener } from "@angular/core";
 import { PropertyService } from "../../service/property.service";
 import { ActivatedRoute, Router } from "@angular/router";
 import { CommonService } from "src/app/shared/service/common.service";
+import {
+  CLASSIFIED_LOCATION_FILTER_KEYS,
+  locationSearchFromFilter,
+  matchesLocationSearch,
+} from 'src/app/shared/location/location-search';
 import { ServerPagedPosts } from "src/app/shared/utils/server-paged-posts";
 
 import { GadgetType } from "src/app/shared/enum/GadgetType";
@@ -233,9 +238,11 @@ export class PropertyPostsComponent {
   private applyFilter(data: any) {
     const filterObj: { [key: string]: { operator: string; value: any } } = {};
     Object.keys(data).forEach((key) => {
-      // cityId / nearById are kept for the upcoming ID-based search; the
-      // listing still filters on the state / city / nearBy names.
-      if (key === 'cityId' || key === 'nearById') return;
+      // if (key === 'cityId' || key === 'nearById') return;
+      // City / near by (names and IDs) are matched together below by
+      // matchesLocationSearch: IDs when both sides have them, names for
+      // older ads. The list APIs take no cityId / nearById yet.
+      if (CLASSIFIED_LOCATION_FILTER_KEYS.includes(key)) return;
       if (data[key] != null && data[key] != "") {
         if (key == "price" || key == "superBuildUpArea" || key == "plotArea")
           filterObj[key] = { operator: "between", value: data[key] };
@@ -252,7 +259,9 @@ export class PropertyPostsComponent {
         else filterObj[key] = { operator: "includes", value: data[key] };
       }
     });
+    const locationSearch = locationSearchFromFilter(data);
     const filteredData = this.actualCards.filter((item: any) =>
+      matchesLocationSearch(item, locationSearch) &&
       Object.entries(filterObj).every(([field, condition]) => {
         const { operator, value } = condition;
         const itemValue = item[field];

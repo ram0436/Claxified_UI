@@ -1,0 +1,313 @@
+<div class="lead-dialog" role="document" [attr.aria-labelledby]="fieldId('title')">
+  <header class="lead-head">
+    <span class="lead-head-icon" aria-hidden="true">
+      <span class="material-icons-outlined">{{
+        isQuote ? "request_quote" : "mail_outline"
+      }}</span>
+    </span>
+    <div class="lead-head-text">
+      <h2 class="lead-title" [id]="fieldId('title')">{{ title }}</h2>
+      <p class="lead-sub" *ngIf="businessName">
+        {{ isQuote ? "Get a price from" : "Ask" }}
+        <strong>{{ businessName }}</strong>
+        <ng-container *ngIf="offeringName && !isQuote">
+          about <strong>{{ offeringName }}</strong></ng-container
+        >
+      </p>
+    </div>
+    <button
+      type="button"
+      class="lead-close"
+      aria-label="Close"
+      [disabled]="submitting"
+      (click)="close()"
+    >
+      <span class="material-icons-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  <!-- ============ Success ============ -->
+  <div class="lead-success" *ngIf="sent" role="status" aria-live="polite">
+    <span class="material-icons lead-success-icon" aria-hidden="true"
+      >check_circle</span
+    >
+    <h3>{{ isQuote ? "Quote request sent" : "Enquiry sent" }}</h3>
+    <p>{{ successMessage }}</p>
+    <button type="button" class="lead-btn lead-btn-primary" (click)="close()">
+      Done
+    </button>
+  </div>
+
+  <!-- ============ Form ============ -->
+  <form
+    class="lead-form"
+    *ngIf="!sent"
+    novalidate
+    (ngSubmit)="submit()"
+    autocomplete="on"
+  >
+    <div class="lead-body">
+      <div class="lead-row">
+        <div class="lead-field">
+          <label class="lead-label" [for]="fieldId('customerName')"
+            >Your name<span class="lead-req" aria-hidden="true">*</span></label
+          >
+          <input
+            class="lead-input"
+            type="text"
+            name="customerName"
+            autocomplete="name"
+            maxlength="100"
+            placeholder="Full name"
+            [id]="fieldId('customerName')"
+            [(ngModel)]="form.customerName"
+            [class.has-error]="errorFor('customerName')"
+            [attr.aria-invalid]="!!errorFor('customerName')"
+            [attr.aria-describedby]="
+              errorFor('customerName') ? fieldId('customerName-err') : null
+            "
+            aria-required="true"
+            [disabled]="submitting"
+            (ngModelChange)="onChange()"
+            (blur)="onBlur('customerName')"
+          />
+          <p
+            class="lead-error"
+            *ngIf="errorFor('customerName')"
+            [id]="fieldId('customerName-err')"
+          >
+            {{ errorFor("customerName") }}
+          </p>
+        </div>
+
+        <div class="lead-field">
+          <label class="lead-label" [for]="fieldId('mobileNo')"
+            >Mobile number<span class="lead-req" aria-hidden="true"
+              >*</span
+            ></label
+          >
+          <div
+            class="lead-phone"
+            [class.has-error]="errorFor('mobileNo')"
+            [class.is-disabled]="submitting"
+          >
+            <span class="lead-phone-cc" aria-hidden="true">+91</span>
+            <input
+              class="lead-input lead-phone-input"
+              type="tel"
+              name="mobileNo"
+              inputmode="numeric"
+              autocomplete="tel-national"
+              maxlength="10"
+              placeholder="10-digit number"
+              [id]="fieldId('mobileNo')"
+              [value]="form.mobileNo"
+              [attr.aria-invalid]="!!errorFor('mobileNo')"
+              [attr.aria-describedby]="
+                errorFor('mobileNo') ? fieldId('mobileNo-err') : null
+              "
+              aria-required="true"
+              [disabled]="submitting"
+              (input)="onMobileInput($event)"
+              (blur)="onBlur('mobileNo')"
+            />
+          </div>
+          <p
+            class="lead-error"
+            *ngIf="errorFor('mobileNo')"
+            [id]="fieldId('mobileNo-err')"
+          >
+            {{ errorFor("mobileNo") }}
+          </p>
+        </div>
+      </div>
+
+      <div class="lead-field">
+        <label class="lead-label" [for]="fieldId('email')"
+          >Email <span class="lead-optional">(optional)</span></label
+        >
+        <input
+          class="lead-input"
+          type="email"
+          name="email"
+          autocomplete="email"
+          maxlength="150"
+          placeholder="you@example.com"
+          [id]="fieldId('email')"
+          [(ngModel)]="form.email"
+          [class.has-error]="errorFor('email')"
+          [attr.aria-invalid]="!!errorFor('email')"
+          [attr.aria-describedby]="errorFor('email') ? fieldId('email-err') : null"
+          [disabled]="submitting"
+          (ngModelChange)="onChange()"
+          (blur)="onBlur('email')"
+        />
+        <p class="lead-error" *ngIf="errorFor('email')" [id]="fieldId('email-err')">
+          {{ errorFor("email") }}
+        </p>
+      </div>
+
+      <div class="lead-field">
+        <label class="lead-label" [for]="fieldId('details')"
+          >{{ isQuote ? "Requirement details" : "Message"
+          }}<span class="lead-req" aria-hidden="true">*</span></label
+        >
+        <textarea
+          class="lead-input lead-textarea"
+          name="details"
+          rows="4"
+          [attr.maxlength]="messageMax"
+          [placeholder]="
+            isQuote
+              ? 'What do you need? Include size, type, quality or any other details.'
+              : 'Write your question for the business'
+          "
+          [id]="fieldId('details')"
+          [(ngModel)]="form.details"
+          [class.has-error]="errorFor('details')"
+          [attr.aria-invalid]="!!errorFor('details')"
+          [attr.aria-describedby]="
+            errorFor('details') ? fieldId('details-err') : fieldId('details-count')
+          "
+          aria-required="true"
+          [disabled]="submitting"
+          (ngModelChange)="onChange()"
+          (blur)="onBlur('details')"
+        ></textarea>
+        <div class="lead-field-foot">
+          <p
+            class="lead-error"
+            *ngIf="errorFor('details')"
+            [id]="fieldId('details-err')"
+          >
+            {{ errorFor("details") }}
+          </p>
+          <span class="lead-count" [id]="fieldId('details-count')"
+            >{{ detailsLength }}/{{ messageMax }}</span
+          >
+        </div>
+      </div>
+
+      <!-- Quote-only optional details -->
+      <div class="lead-row lead-row-3" *ngIf="isQuote">
+        <div class="lead-field">
+          <label class="lead-label" [for]="fieldId('quantity')"
+            >Quantity <span class="lead-optional">(optional)</span></label
+          >
+          <input
+            class="lead-input"
+            type="number"
+            name="quantity"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            placeholder="e.g. 10"
+            [id]="fieldId('quantity')"
+            [(ngModel)]="form.quantity"
+            [class.has-error]="errorFor('quantity')"
+            [attr.aria-invalid]="!!errorFor('quantity')"
+            [attr.aria-describedby]="
+              errorFor('quantity') ? fieldId('quantity-err') : null
+            "
+            [disabled]="submitting"
+            (ngModelChange)="onChange()"
+            (blur)="onBlur('quantity')"
+          />
+          <p
+            class="lead-error"
+            *ngIf="errorFor('quantity')"
+            [id]="fieldId('quantity-err')"
+          >
+            {{ errorFor("quantity") }}
+          </p>
+        </div>
+
+        <div class="lead-field">
+          <label class="lead-label" [for]="fieldId('expectedBudget')"
+            >Budget (₹) <span class="lead-optional">(optional)</span></label
+          >
+          <input
+            class="lead-input"
+            type="number"
+            name="expectedBudget"
+            inputmode="decimal"
+            min="1"
+            step="any"
+            placeholder="e.g. 25000"
+            [id]="fieldId('expectedBudget')"
+            [(ngModel)]="form.expectedBudget"
+            [class.has-error]="errorFor('expectedBudget')"
+            [attr.aria-invalid]="!!errorFor('expectedBudget')"
+            [attr.aria-describedby]="
+              errorFor('expectedBudget') ? fieldId('expectedBudget-err') : null
+            "
+            [disabled]="submitting"
+            (ngModelChange)="onChange()"
+            (blur)="onBlur('expectedBudget')"
+          />
+          <p
+            class="lead-error"
+            *ngIf="errorFor('expectedBudget')"
+            [id]="fieldId('expectedBudget-err')"
+          >
+            {{ errorFor("expectedBudget") }}
+          </p>
+        </div>
+
+        <div class="lead-field">
+          <label class="lead-label" [for]="fieldId('requiredBy')"
+            >Required by <span class="lead-optional">(optional)</span></label
+          >
+          <input
+            class="lead-input"
+            type="date"
+            name="requiredBy"
+            [min]="today"
+            [id]="fieldId('requiredBy')"
+            [(ngModel)]="form.requiredBy"
+            [class.has-error]="errorFor('requiredBy')"
+            [attr.aria-invalid]="!!errorFor('requiredBy')"
+            [attr.aria-describedby]="
+              errorFor('requiredBy') ? fieldId('requiredBy-err') : null
+            "
+            [disabled]="submitting"
+            (ngModelChange)="onChange()"
+            (blur)="onBlur('requiredBy')"
+          />
+          <p
+            class="lead-error"
+            *ngIf="errorFor('requiredBy')"
+            [id]="fieldId('requiredBy-err')"
+          >
+            {{ errorFor("requiredBy") }}
+          </p>
+        </div>
+      </div>
+
+      <p class="lead-form-error" *ngIf="formError" role="alert">
+        <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+        {{ formError }}
+      </p>
+    </div>
+
+    <footer class="lead-foot">
+      <button
+        type="button"
+        class="lead-btn lead-btn-ghost"
+        [disabled]="submitting"
+        (click)="close()"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="lead-btn lead-btn-primary"
+        [disabled]="submitting"
+        [attr.aria-busy]="submitting"
+      >
+        <span class="lead-spinner" *ngIf="submitting" aria-hidden="true"></span>
+        {{ submitLabel }}
+      </button>
+    </footer>
+  </form>
+</div>

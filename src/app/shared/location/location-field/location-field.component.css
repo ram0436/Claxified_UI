@@ -1,0 +1,35 @@
+/*
+ * Form styling for the location autocomplete: a squarer, bordered box that
+ * sits with Material outline / fill fields. Uses the autocomplete's custom
+ * properties only.
+ */
+:host {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.loc-field-box {
+  --loc-ac-field-height: 50px;
+  --loc-ac-field-radius: 8px;
+  --loc-ac-field-bg: #fff;
+  --loc-ac-field-border: #c4c4c4;
+}
+
+.loc-field.is-invalid .loc-field-box {
+  --loc-ac-field-border: #d32f2f;
+}
+
+.loc-field-region {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 5px 2px 0;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.loc-field-region .material-icons-outlined {
+  font-size: 14px;
+}

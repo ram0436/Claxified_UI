@@ -44,7 +44,8 @@ h5 {
 }
 
 .cdk-global-overlay-wrapper:has(.login-dialog-container),
-.cdk-global-overlay-wrapper:has(.business-claim-dialog-container) {
+.cdk-global-overlay-wrapper:has(.business-claim-dialog-container),
+.cdk-global-overlay-wrapper:has(.business-lead-dialog-container) {
   display: flex;
   align-items: center !important;
   justify-content: center !important;
@@ -56,6 +57,12 @@ h5 {
   overflow: hidden;
   border-radius: 12px;
   max-height: 90vh;
+}
+
+/* Enquiry / Request a Quote dialog: the component draws its own rounded card. */
+.business-lead-dialog-container .mat-mdc-dialog-surface {
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 .cdk-overlay-container .cdk-overlay-connected-position-bounding-box {

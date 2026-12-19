@@ -322,6 +322,32 @@
   background-color: #eef4f6;
   transform: translateY(-1px);
 }
+/* Enquiry: same primary style as the product / service detail pages. */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 25px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background-color: #e75462;
+  color: #fff;
+  border: none;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.btn-primary .material-icons-outlined {
+  font-size: 18px;
+}
+.btn-primary:hover {
+  background-color: #d8404f;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(231, 84, 98, 0.3);
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {

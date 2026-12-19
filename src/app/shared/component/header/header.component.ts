@@ -737,7 +737,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   isActiveRoute(route: string): boolean {
-    return this.router.url === route || this.router.url.startsWith(route + '/');
+    // Ignore ?query / #fragment, e.g. /business?q=dentist is still /business.
+    const url = this.router.url.split(/[?#]/)[0];
+    return url === route || url.startsWith(route + '/');
   }
 
   logout() {

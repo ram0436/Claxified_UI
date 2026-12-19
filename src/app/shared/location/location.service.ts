@@ -1,11 +1,15 @@
 import { Injectable } from '@angular/core';
-import { forkJoin, merge, Observable, of, throwError } from 'rxjs';
+import { forkJoin, from, merge, Observable, of, throwError } from 'rxjs';
 import {
   catchError,
+  defaultIfEmpty,
   filter,
+  finalize,
   map,
+  mergeMap,
   shareReplay,
   switchMap,
+  take,
   tap,
 } from 'rxjs/operators';
 import { CommonService } from '../service/common.service';
@@ -16,6 +20,9 @@ import {
   normalizeLocationId,
   normalizeNearbyResults,
 } from './location.model';
+
+/** Parallel Common/GetAllCity requests while looking up a city's state. */
+const STATE_LOOKUP_CONCURRENCY = 6;
 
 /** localStorage key for the city of the last location the user picked. */
 const PREFERRED_CITY_KEY = 'claxified.location.preferredCityId';
@@ -66,6 +73,10 @@ export class LocationService {
 
   /** Successful Common/nearby responses, keyed by "cityId|term". */
   private nearbyCache = new Map<string, NearbyLocation[]>();
+
+  /** cityId -> its state, learnt from every Common/GetAllCity list loaded. */
+  private cityStates = new Map<number, LocationOption>();
+  private stateLookups = new Map<number, Observable<LocationOption | null>>();
 
   constructor(private commonService: CommonService) {}
 
@@ -138,6 +149,52 @@ export class LocationService {
       ),
     );
     return merge(early$, complete$);
+  }
+
+  /**
+   * The state a city belongs to.
+   *
+   * Common/nearby (the autocomplete) returns cityId / cityName but no state,
+   * and there is no city-by-id endpoint, while forms and payloads still carry
+   * the state name. This finds it with the existing endpoints: the states of
+   * the default country (Common/GetAllState), then each state's cities
+   * (Common/GetAllCity, a few in parallel) until the city is found. Every
+   * list is cached for the session (the same caches the cascading selector
+   * uses), so later lookups are instant. Emits null when the city cannot be
+   * found or the requests fail; a failure is not cached.
+   */
+  findStateForCity(cityId: number | null | undefined): Observable<LocationOption | null> {
+    const id = normalizeLocationId(cityId);
+    if (!id) return of(null);
+    const known = this.cityStates.get(id);
+    if (known) return of(known);
+    const running = this.stateLookups.get(id);
+    if (running) return running;
+
+    const lookup$ = this.getStates().pipe(
+      switchMap((states) =>
+        from(states).pipe(
+          mergeMap(
+            (state) =>
+              this.getCitiesByState(state.id).pipe(
+                map((cities) => {
+                  for (const c of cities) this.cityStates.set(Number(c.id), state);
+                  return cities.some((c) => Number(c.id) === id) ? state : null;
+                }),
+              ),
+            STATE_LOOKUP_CONCURRENCY,
+          ),
+          filter((state): state is LocationOption => !!state),
+          take(1),
+          defaultIfEmpty(null as LocationOption | null),
+        ),
+      ),
+      catchError(() => of(null)),
+      finalize(() => this.stateLookups.delete(id)),
+      shareReplay(1),
+    );
+    this.stateLookups.set(id, lookup$);
+    return lookup$;
   }
 
   /** City of the last location the user picked (used to rank results). */
