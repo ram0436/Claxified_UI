@@ -588,7 +588,8 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     const query: BusinessSearchQuery = {
       searchText: this.appliedQuery,
       cityId: location?.cityId ?? null,
-      nearbyId: location?.nearbyId ?? null,
+      // A whole-city selection never sends nearbyId.
+      nearbyId: location?.kind === 'nearby' ? (location.nearbyId ?? null) : null,
       businessCategoryId: this.selectedCategoryId,
       businessTypeId: this.selectedBusinessType
         ? (this.businessTypeNameToId.get(this.selectedBusinessType) ?? null)

@@ -1,0 +1,361 @@
+<div
+  class="auth-wrapper claim-wrapper"
+  role="document"
+  aria-labelledby="claim-title"
+>
+  <button
+    type="button"
+    class="claim-close"
+    aria-label="Close claim business"
+    (click)="requestClose()"
+  >
+    <span class="material-icons-outlined" aria-hidden="true">cancel</span>
+  </button>
+
+  <!-- ================= LEFT: PROMOTIONAL PANEL ================= -->
+  <div class="brand-panel claim-brand">
+    <img
+      class="brand-logo claim-logo"
+      src="https://cfdblob.blob.core.windows.net/image/Claxified609065.png"
+      alt="Claxified"
+    />
+
+    <h2 class="brand-heading claim-brand-heading">
+      Claim Your <br />
+      <span class="grad-text">Business</span> on
+      <span class="grad-text">Claxified</span>
+    </h2>
+
+    <p class="brand-subtext">
+      Take ownership of your business listing, manage your information, and
+      build trust with your customers.
+    </p>
+
+    <ul class="feature-list claim-features">
+      <li>
+        <span class="feature-icon fi-pink"><mat-icon>groups</mat-icon></span>
+        <div>
+          <strong>Take Ownership</strong
+          ><small>Claim and manage your business</small>
+        </div>
+      </li>
+      <li>
+        <span class="feature-icon fi-purple"
+          ><mat-icon>storefront</mat-icon></span
+        >
+        <div>
+          <strong>Update Your Information</strong
+          ><small>Keep your business details accurate</small>
+        </div>
+      </li>
+      <li>
+        <span class="feature-icon fi-orange"
+          ><mat-icon>bar_chart</mat-icon></span
+        >
+        <div>
+          <strong>Build Trust</strong><small>Get a verified owner badge</small>
+        </div>
+      </li>
+    </ul>
+
+    <!-- Decorative skyline (inline SVG, no external asset) -->
+    <svg
+      class="claim-skyline"
+      viewBox="0 0 400 120"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g fill="currentColor">
+        <rect x="0" y="78" width="34" height="42" />
+        <rect x="38" y="58" width="44" height="62" rx="2" />
+        <rect x="86" y="84" width="26" height="36" />
+        <path d="M116 120V62l22-14 22 14v58z" />
+        <rect x="164" y="74" width="30" height="46" />
+        <rect x="198" y="36" width="38" height="84" rx="2" />
+        <rect x="240" y="66" width="28" height="54" />
+        <rect x="272" y="50" width="40" height="70" rx="2" />
+        <rect x="316" y="82" width="30" height="38" />
+        <rect x="350" y="64" width="50" height="56" rx="2" />
+      </g>
+      <g fill="#fff" opacity="0.55">
+        <rect x="46" y="68" width="8" height="8" />
+        <rect x="64" y="68" width="8" height="8" />
+        <rect x="46" y="84" width="8" height="8" />
+        <rect x="64" y="84" width="8" height="8" />
+        <rect x="206" y="46" width="8" height="8" />
+        <rect x="222" y="46" width="8" height="8" />
+        <rect x="206" y="62" width="8" height="8" />
+        <rect x="222" y="62" width="8" height="8" />
+        <rect x="206" y="78" width="8" height="8" />
+        <rect x="222" y="78" width="8" height="8" />
+        <rect x="282" y="60" width="8" height="8" />
+        <rect x="296" y="60" width="8" height="8" />
+        <rect x="282" y="76" width="8" height="8" />
+        <rect x="296" y="76" width="8" height="8" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- ================= RIGHT: CLAIM FORM ================= -->
+  <div class="form-panel claim-card">
+    <!-- Discard confirmation (close / backdrop / Escape with entered details) -->
+    <div class="claim-discard" *ngIf="confirmDiscard" role="alertdialog" aria-live="assertive"
+      aria-labelledby="claim-discard-text">
+      <span class="material-icons-outlined" aria-hidden="true">help_outline</span>
+      <p id="claim-discard-text">
+        Discard this claim? The details you entered will be lost.
+      </p>
+      <div class="claim-discard-actions">
+        <button type="button" class="claim-link-btn" (click)="keepEditing()">
+          Keep editing
+        </button>
+        <button type="button" class="claim-discard-btn" (click)="discard()">
+          Discard
+        </button>
+      </div>
+    </div>
+
+    <mat-dialog-content class="form-scroll claim-scroll">
+      <!-- ---------- SUCCESS ---------- -->
+      <div class="claim-success" *ngIf="step === 'success'" role="status">
+        <span class="claim-success-icon" aria-hidden="true">
+          <mat-icon>check_circle</mat-icon>
+        </span>
+        <h2 class="claim-title" id="claim-title">Claim successful</h2>
+        <p class="claim-success-message">{{ successMessage }}</p>
+        <p class="claim-success-business">
+          <mat-icon aria-hidden="true">storefront</mat-icon>
+          {{ businessName }}
+        </p>
+        <button
+          mat-raised-button
+          type="button"
+          class="auth-button claim-button"
+          (click)="done()"
+        >
+          Done
+        </button>
+      </div>
+
+      <!-- ---------- FORM (details + OTP) ---------- -->
+      <ng-container *ngIf="step !== 'success'">
+        <div class="claim-head">
+          <span class="claim-shield" aria-hidden="true">
+            <mat-icon>verified_user</mat-icon>
+          </span>
+          <h2 class="claim-title" id="claim-title">Claim This Business</h2>
+        </div>
+        <p class="form-subheading claim-subheading">
+          Verify your mobile number to claim and manage this business listing
+          on Claxified.
+        </p>
+
+        <form
+          class="auth-form claim-form"
+          novalidate
+          (ngSubmit)="step === 'otp' ? claim() : verifyMobile()"
+        >
+          <!-- Business name: from the profile, read-only -->
+          <label class="field-label" for="claim-business-name"
+            >Business Name<span class="req">*</span></label
+          >
+          <mat-form-field appearance="outline" class="claim-field is-readonly">
+            <mat-icon matPrefix aria-hidden="true">storefront</mat-icon>
+            <input
+              matInput
+              id="claim-business-name"
+              name="businessName"
+              [value]="businessName"
+              readonly
+              aria-readonly="true"
+            />
+          </mat-form-field>
+
+          <!-- Mobile number (same +91 field as Business Login) -->
+          <label class="field-label" for="claim-mobile"
+            >Mobile Number<span class="req">*</span></label
+          >
+          <mat-form-field
+            appearance="outline"
+            class="claim-field claim-mobile"
+            [class.is-readonly]="step === 'otp'"
+          >
+            <span matPrefix class="claim-mobile-prefix">
+              <mat-icon aria-hidden="true">phone</mat-icon>
+              <span class="country-code">+91</span>
+            </span>
+            <input
+              matInput
+              id="claim-mobile"
+              name="mobile"
+              type="tel"
+              inputmode="numeric"
+              autocomplete="tel-national"
+              maxlength="10"
+              placeholder="Enter 10-digit mobile number"
+              [value]="mobile"
+              [readonly]="step === 'otp'"
+              [attr.aria-invalid]="!!mobileError"
+              aria-describedby="claim-mobile-error"
+              (input)="onMobileInput($event)"
+            />
+          </mat-form-field>
+          <p
+            class="otp-failure-message"
+            id="claim-mobile-error"
+            *ngIf="mobileError"
+            role="alert"
+          >
+            <span class="material-icons-outlined">report</span>
+            {{ mobileError }}
+          </p>
+
+          <!-- Claimant name -->
+          <label class="field-label" for="claim-name"
+            >Your Name<span class="req">*</span></label
+          >
+          <mat-form-field
+            appearance="outline"
+            class="claim-field"
+            [class.is-readonly]="step === 'otp'"
+          >
+            <mat-icon matPrefix aria-hidden="true">person_outline</mat-icon>
+            <input
+              matInput
+              id="claim-name"
+              name="name"
+              autocomplete="name"
+              maxlength="100"
+              placeholder="Enter your full name"
+              [value]="name"
+              [readonly]="step === 'otp'"
+              [attr.aria-invalid]="!!nameError"
+              aria-describedby="claim-name-error"
+              (input)="onNameInput($event)"
+            />
+          </mat-form-field>
+          <p
+            class="otp-failure-message"
+            id="claim-name-error"
+            *ngIf="nameError"
+            role="alert"
+          >
+            <span class="material-icons-outlined">report</span>
+            {{ nameError }}
+          </p>
+
+          <!-- OTP: shown only after Auth/SendLoginOTP succeeded -->
+          <section
+            class="claim-otp"
+            *ngIf="step === 'otp'"
+            aria-labelledby="claim-otp-label"
+          >
+            <div class="claim-otp-head">
+              <span class="field-label" id="claim-otp-label"
+                >Enter OTP<span class="req">*</span></span
+              >
+              <button
+                type="button"
+                class="claim-link-btn"
+                [disabled]="claiming"
+                (click)="changeDetails()"
+              >
+                <mat-icon aria-hidden="true">edit</mat-icon> Change details
+              </button>
+            </div>
+
+            <p class="otp-send-message claim-otp-sent" role="status" *ngIf="otpSentMessage">
+              <span class="material-icons-outlined">verified</span>
+              {{ otpSentMessage }}
+            </p>
+
+            <div class="otp-boxes claim-otp-boxes" role="group" aria-labelledby="claim-otp-label">
+              <input
+                #otpBox
+                *ngFor="let digit of otpDigits; let i = index; trackBy: trackByIndex"
+                class="otp-box"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="one-time-code"
+                [attr.aria-label]="'OTP digit ' + (i + 1) + ' of ' + otpLength"
+                [value]="digit"
+                [disabled]="claiming"
+                (input)="onOtpInput($event, i)"
+                (keydown)="onOtpKeydown($event, i)"
+                (paste)="onOtpPaste($event)"
+              />
+            </div>
+
+            <p class="receive-message">
+              Didn't receive the OTP?
+              <span *ngIf="resendIn > 0" class="countdown-message"
+                >Resend in {{ resendIn }}s</span
+              >
+              <button
+                *ngIf="resendIn === 0"
+                type="button"
+                class="resend-link claim-resend"
+                [disabled]="sendingOtp || claiming"
+                (click)="resendOtp()"
+              >
+                {{ sendingOtp ? "Sending…" : "Resend OTP" }}
+              </button>
+            </p>
+
+            <p class="otp-failure-message" *ngIf="otpError" role="alert">
+              <span class="material-icons-outlined">report</span>
+              {{ otpError }}
+            </p>
+          </section>
+
+          <!-- Backend / request error -->
+          <div class="claim-error" *ngIf="formError" role="alert">
+            <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+            <span>{{ formError }}</span>
+          </div>
+
+          <!-- Step 1 action -->
+          <button
+            *ngIf="step === 'details'"
+            mat-raised-button
+            type="submit"
+            class="auth-button claim-button"
+            [disabled]="sendingOtp || resendIn > 0"
+          >
+            <span class="claim-spinner" *ngIf="sendingOtp" aria-hidden="true"></span>
+            <mat-icon *ngIf="!sendingOtp" aria-hidden="true">verified_user</mat-icon>
+            {{
+              sendingOtp
+                ? "Sending OTP…"
+                : resendIn > 0
+                  ? "Verify Mobile Number (" + resendIn + "s)"
+                  : "Verify Mobile Number"
+            }}
+            <mat-icon *ngIf="!sendingOtp" iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+          </button>
+
+          <!-- Step 2 action -->
+          <button
+            *ngIf="step === 'otp'"
+            mat-raised-button
+            type="submit"
+            class="auth-button claim-button"
+            [disabled]="claiming || otp.length < otpLength"
+          >
+            <span class="claim-spinner" *ngIf="claiming" aria-hidden="true"></span>
+            <mat-icon *ngIf="!claiming" aria-hidden="true">verified_user</mat-icon>
+            {{ claiming ? "Claiming…" : "Claim Business" }}
+            <mat-icon *ngIf="!claiming" iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+          </button>
+
+          <div class="security-note claim-security">
+            <mat-icon aria-hidden="true">verified_user</mat-icon>
+            Your information is safe and secure with Claxified.
+          </div>
+        </form>
+      </ng-container>
+    </mat-dialog-content>
+  </div>
+</div>

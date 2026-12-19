@@ -39,7 +39,7 @@
             class="nav-link"
             [class.active]="isActiveRoute('/classified-ads')"
           >
-            <span class="nav-text">Claxified Ads</span>
+            <span class="nav-text">Classified Ads</span>
           </a>
         </li>
         <li>
@@ -49,15 +49,6 @@
             [class.active]="isActiveRoute('/business')"
           >
             <span class="nav-text">Business</span>
-          </a>
-        </li>
-        <li>
-          <a
-            routerLink="/events"
-            class="nav-link"
-            [class.active]="isActiveRoute('/events')"
-          >
-            <span class="nav-text">Events</span>
           </a>
         </li>
       </ul>
@@ -171,7 +162,7 @@
         [class.active]="isActiveRoute('/classified-ads')"
       >
         <span class="material-icons-outlined">list_alt</span>
-        Claxified Ads
+        Classified Ads
       </a>
       <a
         (click)="toggleSlideVisibility()"
@@ -181,16 +172,6 @@
       >
         <span class="material-icons-outlined">storefront</span>
         For Business
-      </a>
-
-      <a
-        (click)="toggleSlideVisibility()"
-        routerLink="/events"
-        class="side-nav-link"
-        [class.active]="isActiveRoute('/events')"
-      >
-        <span class="material-icons-outlined">event</span>
-        Events
       </a>
 
       <div class="side-nav-divider"></div>

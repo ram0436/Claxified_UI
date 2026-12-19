@@ -8,7 +8,11 @@ import {
 } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { LocationService } from '../location.service';
-import { NearbyLocation, SelectedLocation } from '../location.model';
+import {
+  LocationSuggestion,
+  NearbyLocation,
+  SelectedLocation,
+} from '../location.model';
 import {
   LOCATION_DEBOUNCE_MS,
   LocationAutocompleteComponent,
@@ -17,6 +21,26 @@ import {
 const WHITEFIELD: NearbyLocation = {
   id: 169642,
   name: 'Whitefield',
+  cityId: 13,
+  cityName: 'Bangalore',
+};
+const WHITEFIELD_OPTION: LocationSuggestion = {
+  kind: 'nearby',
+  key: 'nearby:169642',
+  cityId: 13,
+  cityName: 'Bangalore',
+  nearbyId: 169642,
+  nearbyName: 'Whitefield',
+};
+const BANGALORE_CITY_ROW: NearbyLocation = {
+  id: 169600,
+  name: 'Bangalore',
+  cityId: 13,
+  cityName: 'Bangalore',
+};
+const BANGALORE_BAZAAR: NearbyLocation = {
+  id: 169601,
+  name: 'Bangalore Bazaar',
   cityId: 13,
   cityName: 'Bangalore',
 };
@@ -118,6 +142,7 @@ describe('LocationAutocompleteComponent', () => {
     expect(input.value).toBe('Whitefield, Bangalore');
     expect(emitted).toEqual([
       {
+        kind: 'nearby',
         cityId: 13,
         nearbyId: 169642,
         cityName: 'Bangalore',
@@ -213,7 +238,7 @@ describe('LocationAutocompleteComponent', () => {
     fixture.detectChanges();
     key('ArrowDown');
     key('Enter');
-    component.select(WHITEFIELD);
+    component.select(WHITEFIELD_OPTION);
     expect(emitted.length).toBe(1);
     flush();
   }));
@@ -221,7 +246,7 @@ describe('LocationAutocompleteComponent', () => {
   it('the clear button empties the box and emits null', fakeAsync(() => {
     const cleared = jasmine.createSpy('cleared');
     component.cleared.subscribe(cleared);
-    component.select(WHITEFIELD);
+    component.select(WHITEFIELD_OPTION);
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.loc-ac-clear') as HTMLElement).click();
     fixture.detectChanges();
@@ -242,6 +267,7 @@ describe('LocationAutocompleteComponent', () => {
 
   it('a value set by the parent shows its label; null clears it', () => {
     const value: SelectedLocation = {
+      kind: 'nearby',
       cityId: 13,
       nearbyId: 169642,
       cityName: 'Bangalore',
@@ -262,4 +288,55 @@ describe('LocationAutocompleteComponent', () => {
     fixture.detectChanges();
     expect(input.value).toBe('');
   });
+  it('shows the whole city as "Bangalore", not "Bangalore, Bangalore"', fakeAsync(() => {
+    service.searchNearbyForInput.and.returnValue(
+      of([BANGALORE_CITY_ROW, BANGALORE_BAZAAR]),
+    );
+    type('bangalore');
+    tick(LOCATION_DEBOUNCE_MS);
+    fixture.detectChanges();
+    expect(optionTexts()).toEqual(['Bangalore', 'Bangalore Bazaar, Bangalore']);
+    expect(fixture.nativeElement.textContent).not.toContain('Bangalore, Bangalore');
+  }));
+
+  it('selecting the city emits cityId only', fakeAsync(() => {
+    service.searchNearbyForInput.and.returnValue(
+      of([BANGALORE_CITY_ROW, BANGALORE_BAZAAR]),
+    );
+    type('bangalore');
+    tick(LOCATION_DEBOUNCE_MS);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.loc-ac-option') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(input.value).toBe('Bangalore');
+    expect(emitted).toEqual([
+      {
+        kind: 'city',
+        cityId: 13,
+        nearbyId: null,
+        cityName: 'Bangalore',
+        nearbyName: '',
+        displayName: 'Bangalore',
+      },
+    ]);
+    flush();
+  }));
+
+  it('switching from an area to the city drops the nearby id', fakeAsync(() => {
+    component.select(WHITEFIELD_OPTION);
+    expect(emitted[0]?.nearbyId).toBe(169642);
+
+    service.searchNearbyForInput.and.returnValue(of([BANGALORE_CITY_ROW]));
+    type('bangalore'); // editing clears the area selection first
+    expect(emitted[1]).toBeNull();
+    tick(LOCATION_DEBOUNCE_MS);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.loc-ac-option') as HTMLElement).click();
+
+    expect(emitted[2]).toEqual(
+      jasmine.objectContaining({ kind: 'city', cityId: 13, nearbyId: null }),
+    );
+    flush();
+  }));
 });

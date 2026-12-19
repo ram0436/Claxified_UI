@@ -49,25 +49,32 @@
       [class.is-stale]="state === 'loading'"
     >
       <li
-        *ngFor="let option of results; let i = index; trackBy: trackById"
+        *ngFor="let option of results; let i = index; trackBy: trackByKey"
         role="option"
         class="loc-ac-option"
+        [class.is-city]="option.kind === 'city'"
         [id]="optionId(i)"
         [class.is-active]="i === activeIndex"
         [attr.aria-selected]="i === activeIndex"
-        [attr.aria-label]="label(option)"
+        [attr.aria-label]="ariaOptionLabel(option)"
         (mousedown)="onOptionMousedown($event)"
         (mouseenter)="activeIndex = i"
         (click)="select(option)"
       >
-        <span class="material-icons-outlined loc-ac-option-icon" aria-hidden="true"
-          >place</span
+        <span class="material-icons-outlined loc-ac-option-icon" aria-hidden="true">{{
+          option.kind === 'city' ? 'location_city' : 'place'
+        }}</span>
+        <span class="loc-ac-option-text" *ngIf="option.kind === 'city'"
+          ><span class="loc-ac-area">{{ option.cityName }}</span></span
         >
-        <span class="loc-ac-option-text"
-          ><span class="loc-ac-area">{{ option.name }}</span
+        <span class="loc-ac-option-text" *ngIf="option.kind !== 'city'"
+          ><span class="loc-ac-area">{{ option.nearbyName }}</span
           ><span class="loc-ac-city" *ngIf="option.cityName"
             >, {{ option.cityName }}</span
           ></span
+        >
+        <span class="loc-ac-option-tag" *ngIf="option.kind === 'city'" aria-hidden="true"
+          >All areas</span
         >
       </li>
     </ul>

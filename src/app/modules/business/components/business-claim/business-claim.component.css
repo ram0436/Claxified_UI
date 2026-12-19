@@ -1,0 +1,506 @@
+/*
+ * Claim This Business. Builds on the Business Login styles (loaded first via
+ * styleUrls): fields, +91 country code, OTP boxes, gradient button, messages.
+ * Only the differences from the reference design live here: a soft gradient
+ * backdrop, an inset white form card, left-side field icons, the shield
+ * heading and a decorative skyline.
+ */
+
+.claim-wrapper {
+  width: min(1000px, 94vw);
+  height: min(700px, 90vh);
+  background: linear-gradient(160deg, #f1eeff 0%, #f8f1ff 45%, #fdeff7 100%);
+}
+
+/* ---------- close ---------- */
+.claim-close {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.claim-close .material-icons-outlined {
+  font-size: 26px;
+}
+.claim-close:hover {
+  color: #e83e9b;
+}
+.claim-close:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- left: promotional panel ---------- */
+.claim-brand {
+  position: relative;
+  width: 43%;
+  flex: 0 0 43%;
+  display: flex;
+  flex-direction: column;
+  padding: 34px 34px 0;
+  background: transparent;
+  overflow: hidden;
+}
+.claim-logo {
+  width: 230px;
+}
+.claim-brand-heading {
+  margin: 44px 0 14px;
+  font-size: 36px;
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+.claim-brand .brand-subtext {
+  font-size: 14.5px;
+  margin-bottom: 26px;
+}
+.claim-features {
+  gap: 16px;
+}
+.claim-features strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.claim-features .feature-icon {
+  box-shadow: 0 6px 14px rgba(109, 61, 246, 0.08);
+}
+.claim-skyline {
+  display: block;
+  width: calc(100% + 68px);
+  height: 110px;
+  margin: auto -34px 0;
+  padding-top: 18px;
+  color: #6d3df6;
+  opacity: 0.09;
+  flex-shrink: 0;
+}
+
+/* ---------- right: form card ---------- */
+.claim-card {
+  position: relative;
+  margin: 18px 18px 18px 0;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #eeeaf9;
+  box-shadow:
+    0 2px 6px rgba(21, 15, 61, 0.04),
+    0 18px 44px rgba(21, 15, 61, 0.1);
+  overflow: hidden;
+}
+mat-dialog-content.form-scroll.claim-scroll {
+  padding: 30px 34px 26px !important;
+}
+
+.claim-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: 34px; /* clear of the close button */
+}
+.claim-shield {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.claim-shield mat-icon {
+  width: 40px;
+  height: 40px;
+  font-size: 40px;
+  background: linear-gradient(160deg, #8b5cf6 0%, #6d3df6 55%, #c13fd8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.claim-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+}
+.claim-subheading {
+  margin: 8px 0 20px;
+  max-width: 420px;
+  font-size: 14.5px;
+}
+
+.claim-form .field-label {
+  font-weight: 600;
+}
+
+/* Icons on the left of the fields, as in the reference. */
+.claim-field ::ng-deep .mat-mdc-form-field-icon-prefix > .mat-icon {
+  padding: 0 10px 0 14px;
+  color: #6b6788;
+}
+.claim-field.is-readonly ::ng-deep .mat-mdc-text-field-wrapper {
+  background: #faf9fe;
+}
+.claim-field.is-readonly input {
+  color: var(--ink);
+  cursor: default;
+}
+
+.claim-mobile-prefix {
+  display: inline-flex;
+  align-items: center;
+}
+.claim-mobile-prefix mat-icon {
+  flex: 0 0 auto;
+  padding: 0;
+  margin: 0 4px 0 14px;
+  color: #6b6788;
+}
+.claim-mobile-prefix .country-code {
+  height: 30px;
+  padding: 0 12px 0 6px;
+  margin-right: 10px;
+}
+
+/* ---------- OTP section ---------- */
+.claim-otp {
+  margin: 8px 0 0;
+  padding: 16px 16px 4px;
+  border: 1px solid #ece7fb;
+  border-radius: 14px;
+  background: #fcfbff;
+  animation: claimReveal 0.2s ease-out;
+}
+@keyframes claimReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.claim-otp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.claim-otp-head .field-label {
+  margin: 0;
+}
+.claim-otp-sent {
+  justify-content: flex-start;
+  margin: 8px 0 10px;
+}
+.claim-otp-boxes {
+  margin-top: 4px;
+}
+.claim-otp-boxes .otp-box[disabled] {
+  background: #f4f2fb;
+}
+.claim-resend {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+}
+.claim-resend[disabled] {
+  color: #9e9798;
+  cursor: default;
+  text-decoration: none;
+}
+
+.claim-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6d3df6;
+  cursor: pointer;
+}
+.claim-link-btn mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+.claim-link-btn:hover:not([disabled]) {
+  background: #f1ecff;
+}
+.claim-link-btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- action button ---------- */
+.claim-button {
+  gap: 10px;
+  margin-top: 20px;
+  font-weight: 600;
+}
+.claim-button mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+.claim-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: claimSpin 0.7s linear infinite;
+}
+@keyframes claimSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- messages ---------- */
+.claim-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #f8c9d0;
+  border-radius: 12px;
+  background: #fff4f6;
+  color: #c4153a;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.claim-error .material-icons-outlined {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.claim-security {
+  margin-top: 16px;
+}
+
+/* ---------- discard confirmation ---------- */
+.claim-discard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 14px 64px 14px 18px;
+  background: #fff8e8;
+  border-bottom: 1px solid #f5e2b3;
+  color: #5c4500;
+  font-size: 13.5px;
+  animation: claimReveal 0.16s ease-out;
+}
+.claim-discard > .material-icons-outlined {
+  color: #d49b00;
+}
+.claim-discard p {
+  flex: 1 1 200px;
+  margin: 0;
+  font-weight: 500;
+}
+.claim-discard-actions {
+  display: flex;
+  gap: 8px;
+}
+.claim-discard-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: #e5213d;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.claim-discard-btn:hover {
+  filter: brightness(0.95);
+}
+
+/* ---------- success ---------- */
+.claim-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  text-align: center;
+  padding: 12px 6px;
+  box-sizing: border-box;
+}
+.claim-success-icon mat-icon {
+  width: 72px;
+  height: 72px;
+  font-size: 72px;
+  color: #1aa053;
+}
+.claim-success .claim-title {
+  margin-top: 10px;
+}
+.claim-success-message {
+  margin: 10px 0 14px;
+  max-width: 380px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.claim-success-business {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 50px;
+  background: #f3f0ff;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+}
+.claim-success-business mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  color: #6d3df6;
+}
+.claim-success .claim-button {
+  max-width: 320px;
+  margin-top: 26px;
+}
+
+/* ---------- laptop / small desktop ---------- */
+@media (max-width: 1024px) {
+  .claim-brand {
+    width: 41%;
+    flex-basis: 41%;
+    padding: 28px 26px 0;
+  }
+  .claim-brand-heading {
+    font-size: 31px;
+    margin-top: 34px;
+  }
+  .claim-skyline {
+    width: calc(100% + 52px);
+    margin: auto -26px 0;
+  }
+  mat-dialog-content.form-scroll.claim-scroll {
+    padding: 26px 26px 22px !important;
+  }
+  .claim-title {
+    font-size: 25px;
+  }
+}
+
+/* ---------- tablet ---------- */
+@media (max-width: 860px) {
+  .claim-brand {
+    width: 38%;
+    flex-basis: 38%;
+  }
+  .claim-logo {
+    width: 180px;
+  }
+  .claim-brand-heading {
+    font-size: 27px;
+  }
+  .claim-brand .brand-subtext {
+    font-size: 13.5px;
+  }
+  .claim-features small {
+    font-size: 12px;
+  }
+}
+
+/* ---------- mobile (same breakpoint as Business Login) ---------- */
+@media (max-width: 750px) {
+  .claim-wrapper {
+    width: 95vw;
+    height: auto;
+    max-height: 90vh;
+  }
+  .claim-brand {
+    width: 100%;
+    flex: 0 0 auto;
+    padding: 18px 20px 4px;
+  }
+  .claim-logo {
+    width: 150px;
+  }
+  .claim-brand-heading {
+    margin: 10px 54px 4px 0;
+    font-size: 22px;
+  }
+  .claim-skyline {
+    display: none;
+  }
+  /* The wrapper scrolls on phones: keep the close button in view. */
+  .claim-close {
+    position: sticky;
+    top: 10px;
+    right: auto;
+    align-self: flex-end;
+    flex: 0 0 auto;
+    margin: 10px 10px -44px 0;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 8px rgba(21, 15, 61, 0.12);
+  }
+  .claim-card {
+    margin: 10px;
+    border-radius: 16px;
+  }
+  mat-dialog-content.form-scroll.claim-scroll {
+    padding: 22px 18px 20px !important;
+  }
+  .claim-head {
+    margin-right: 0;
+  }
+  .claim-shield mat-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 32px;
+  }
+  .claim-title {
+    font-size: 22px;
+  }
+  .claim-otp {
+    padding: 14px 12px 2px;
+  }
+  .claim-discard {
+    padding-right: 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .claim-otp-boxes {
+    gap: 10px;
+  }
+  .claim-otp-boxes .otp-box {
+    width: 50px;
+    height: 54px;
+    font-size: 22px;
+  }
+  .claim-button {
+    font-size: 15px;
+  }
+}

@@ -268,6 +268,8 @@
         }}</span>
         {{ savedBusiness ? "Saved" : "Save" }}
       </button>
+      <!-- Advertise and Dashboard are hidden on the Business Profile for now
+           (their handlers and the dashboard module are kept).
       <button
         type="button"
         class="act-btn act-outline"
@@ -285,6 +287,7 @@
         <span class="material-icons-outlined">space_dashboard</span>
         Dashboard
       </button>
+      -->
       <button
         type="button"
         class="act-btn act-outline act-analytics"
@@ -308,7 +311,7 @@
         *ngIf="isOwner && !viewingAsPublic"
         (click)="editProfile()"
       >
-        <span class="material-icons-outlined">edit</span> Edit Profile
+        <span class="material-icons-outlined">edit</span> Manage Profile
       </button>
       <div class="action-extras">
         <div class="share-wrap" (click)="$event.stopPropagation()">
@@ -391,6 +394,17 @@
           {{ wishlistedBusiness ? "Wishlisted" : "Wishlist" }}
         </button>
       </div>
+      <!-- Claim This Business: visitors only (the owner sees Manage Profile) -->
+      <button
+        type="button"
+        class="act-btn act-claim"
+        *ngIf="canClaimBusiness"
+        aria-haspopup="dialog"
+        (click)="openClaimBusiness()"
+      >
+        <span class="material-icons-outlined">verified_user</span> Claim This
+        Business
+      </button>
       <button
         type="button"
         class="act-btn act-outline act-view-public"

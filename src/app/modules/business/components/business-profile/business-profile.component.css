@@ -820,6 +820,28 @@ select:focus-visible {
   margin-left: auto;
 }
 
+/* Claim This Business: gradient outline, right-aligned like Public View. */
+.act-claim {
+  margin-left: auto;
+  color: #5b2ef0;
+  border-color: transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(90deg, #6d3df6 0%, #e83e9b 70%, #ff7a3d 100%) border-box;
+}
+
+.act-claim:hover {
+  background:
+    linear-gradient(#f8f5ff, #f8f5ff) padding-box,
+    linear-gradient(90deg, #6d3df6 0%, #e83e9b 70%, #ff7a3d 100%) border-box;
+  box-shadow: 0 6px 16px rgba(109, 61, 246, 0.18);
+}
+
+.act-claim:focus-visible {
+  outline: 2px solid #6d3df6;
+  outline-offset: 2px;
+}
+
 .act-view-public.exit {
   border-color: var(--crimson);
   color: var(--crimson);
@@ -3203,7 +3225,8 @@ select:focus-visible {
   }
 
   .act-edit,
-  .act-view-public {
+  .act-view-public,
+  .act-claim {
     grid-column: 1 / -1;
     margin-left: 0;
   }

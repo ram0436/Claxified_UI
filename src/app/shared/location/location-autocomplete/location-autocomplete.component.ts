@@ -22,12 +22,13 @@ import {
 } from 'rxjs/operators';
 import { LocationService } from '../location.service';
 import {
-  NearbyLocation,
+  LocationSuggestion,
   SelectedLocation,
-  nearbyDisplayName,
+  buildLocationSuggestions,
   normalizeLocationId,
   sameSelectedLocation,
-  selectedLocationFromNearby,
+  selectedLocationFromSuggestion,
+  suggestionLabel,
 } from '../location.model';
 
 /** Fewest characters that trigger a nearby search. */
@@ -40,14 +41,16 @@ type SearchState = 'idle' | 'loading' | 'results' | 'empty' | 'error';
 interface SearchOutcome {
   term: string;
   state: SearchState;
-  results: NearbyLocation[];
+  results: LocationSuggestion[];
 }
 
 let nextId = 0;
 
 /**
- * Justdial-style location box: type 2+ characters, pick "Area, City" from an
- * API-driven dropdown (GET Common/nearby).
+ * Justdial-style location box: type 2+ characters, pick a whole city
+ * ("Bangalore") or an area ("Whitefield, Bangalore") from an API-driven
+ * dropdown (GET Common/nearby). A city selection carries only `cityId`
+ * (`nearbyId` null); an area selection carries both.
  *
  * `locationChange` emits the picked location (with cityId / nearbyId), and
  * `null` as soon as the text no longer matches it, so a parent never holds
@@ -84,7 +87,7 @@ export class LocationAutocompleteComponent
   readonly minChars = LOCATION_MIN_CHARS;
 
   text = '';
-  results: NearbyLocation[] = [];
+  results: LocationSuggestion[] = [];
   state: SearchState = 'idle';
   open = false;
   activeIndex = -1;
@@ -231,8 +234,8 @@ export class LocationAutocompleteComponent
     event.preventDefault();
   }
 
-  select(option: NearbyLocation): void {
-    const next = selectedLocationFromNearby(option);
+  select(option: LocationSuggestion): void {
+    const next = selectedLocationFromSuggestion(option);
     this.text = next.displayName;
     this.close();
     this.resetResults();
@@ -257,16 +260,23 @@ export class LocationAutocompleteComponent
     this.retry$.next();
   }
 
-  label(option: NearbyLocation): string {
-    return nearbyDisplayName(option.name, option.cityName);
+  label(option: LocationSuggestion): string {
+    return suggestionLabel(option);
+  }
+
+  /** Screen-reader label: says when an option covers a whole city. */
+  ariaOptionLabel(option: LocationSuggestion): string {
+    return option.kind === 'city'
+      ? `${suggestionLabel(option)}, all areas`
+      : suggestionLabel(option);
   }
 
   optionId(index: number): string {
     return `${this.listboxId}-opt-${index}`;
   }
 
-  trackById(_: number, option: NearbyLocation): number {
-    return option.id;
+  trackByKey(_: number, option: LocationSuggestion): string {
+    return option.key;
   }
 
   get activeDescendant(): string | null {
@@ -305,6 +315,7 @@ export class LocationAutocompleteComponent
     return this.locationService
       .searchNearbyForInput(term, normalizeLocationId(this.cityId))
       .pipe(
+        map((rows) => buildLocationSuggestions(rows, term)),
         map((results) => ({
           term,
           state: (results.length ? 'results' : 'empty') as SearchState,
