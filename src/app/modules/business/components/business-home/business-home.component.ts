@@ -6,13 +6,21 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, Scroll } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { LoginComponent } from 'src/app/modules/user/component/login/login.component';
-import { forkJoin, from, Observable, of, Subscription } from 'rxjs';
-import { catchError, map, mergeMap, switchMap } from 'rxjs/operators';
+import { combineLatest, forkJoin, from, Observable, of, Subscription } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  mergeMap,
+  switchMap,
+} from 'rxjs/operators';
 import { BusinessService } from '../../service/business.service';
 import {
   BusinessDirectoryItem,
@@ -27,6 +35,22 @@ import { BusinessAnalyticsTracker } from '../../service/business-analytics-track
 import { BusinessAnalyticsEventType } from '../../model/business-analytics';
 import { SelectedLocation } from 'src/app/shared/location/location.model';
 import { LocationAutocompleteComponent } from 'src/app/shared/location/location-autocomplete/location-autocomplete.component';
+import {
+  locationSearchFromSelected,
+  matchesLocationSearch,
+} from 'src/app/shared/location/location-search';
+import {
+  BusinessSearchUrlService,
+  ResolvedBusinessSearch,
+} from '../../service/business-search-url.service';
+import {
+  NamedRef,
+  ParsedBusinessSearchUrl,
+  SEARCH_PATH_PARAM,
+  buildBusinessSearchUrl,
+  parseBusinessSearchUrl,
+  parsedSearchKey,
+} from '../../utils/business-search-url.util';
 
 interface OfferViewModel extends BusinessOfferDto {
   businessName: string;
@@ -127,6 +151,22 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   categoriesError: boolean = false;
   categoryDisplayLimit: number = 10;
   showAllCategories: boolean = false;
+
+  // ---------- Subcategory (URL segment; matched on the loaded businesses) ----------
+  /** Business/search and Business/List take no subcategory id. */
+  selectedSubCategoryId: number | null = null;
+  subCategories: NamedRef[] = [];
+  subCategoriesLoading: boolean = false;
+  private subCategoriesFor: number | null = null;
+  private subCategoriesSub?: Subscription;
+
+  // ---------- SEO-friendly search URL ----------
+  /** A search URL opened directly is being resolved to IDs. */
+  resolvingUrl: boolean = false;
+  /** Scroll to the results once the navigation (and its scroll reset) is done. */
+  private pendingScrollToResults = false;
+  private routeSub?: Subscription;
+  private scrollSub?: Subscription;
 
   // ---------- View / sort ----------
   viewMode: 'grid' | 'list' = 'grid';
@@ -242,11 +282,16 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     private tracker: BusinessAnalyticsTracker,
     private sanitizer: DomSanitizer,
     private snackBar: MatSnackBar,
+    private route: ActivatedRoute,
+    private searchUrl: BusinessSearchUrlService,
   ) {}
 
   ngOnInit(): void {
     this.fetchCategories();
-    this.loadBusinesses(true);
+    // this.loadBusinesses(true);
+    // The first load now comes from the URL (watchSearchUrl): /business loads
+    // the directory, /business/{city}/... restores and runs that search.
+    this.watchSearchUrl();
     this.loadWishlist();
   }
 
@@ -257,6 +302,9 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.intersectionObserver?.disconnect();
     this.searchSub?.unsubscribe();
+    this.routeSub?.unsubscribe();
+    this.scrollSub?.unsubscribe();
+    this.subCategoriesSub?.unsubscribe();
     document.body.style.overflow = '';
   }
 
@@ -443,14 +491,18 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.searchLocation = location;
     this.searchHint = '';
     // Picking a new location re-runs the search on screen (from page 1).
-    if (location && this.isSearchMode) this.performSearch(false);
+    // if (location && this.isSearchMode) this.performSearch(false);
+    // A picked location is a filter: it goes into the URL
+    // (/business/{city}[/{nearby}]) with or without search text.
+    if (location) this.performSearch(false);
   }
 
   /** The x in the location box. */
   onSearchLocationCleared(): void {
     this.searchLocation = null;
     this.searchHint = '';
-    if (this.isSearchMode && this.appliedLocation) {
+    // if (this.isSearchMode && this.appliedLocation) {
+    if (this.appliedLocation) {
       this.performSearch(false); // same text, everywhere
     } else {
       this.clearIfSearchBoxesEmptied();
@@ -488,52 +540,54 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     // Business/search requires searchText.
-    if (!query && this.searchLocation) {
-      this.searchHint = `Type what you're looking for in ${this.searchLocation.displayName}.`;
-      this.searchInputRef?.nativeElement.focus();
-      return;
-    }
+    // (Previously a location without text asked for text. A location alone
+    // now browses that location: /business/{city}[/{nearby}] lists the
+    // directory filtered to it, without calling Business/search.)
+    // if (!query && this.searchLocation) {
+    //   this.searchHint = `Type what you're looking for in ${this.searchLocation.displayName}.`;
+    //   this.searchInputRef?.nativeElement.focus();
+    //   return;
+    // }
 
-    this.appliedQuery = query;
-    this.appliedLocation = this.searchLocation ? { ...this.searchLocation } : null;
-
-    if (this.appliedQuery && saveHistory) {
+    if (query && saveHistory) {
       this.businessService
-        .saveSearchHistory(this.appliedQuery)
+        .saveSearchHistory(query)
         .subscribe({ error: () => {} });
     }
 
-    if (!this.isSearchMode) {
+    this.sortBy = 'relevance';
+    if (!query && !this.searchLocation) {
       // Both boxes empty -> back to the normal, unfiltered directory.
-      this.searchSub?.unsubscribe();
-      this.resetSearchState();
       this.resetFilters();
-      this.sortBy = 'relevance';
-      this.loadBusinesses(true);
-    } else {
-      this.sortBy = 'relevance';
-      this.runSearch(true);
+      this.navigateToSearch(
+        { query: '', location: null, categoryId: null, subCategoryId: null },
+        true,
+      );
+      return;
     }
+    // The URL is the source of truth: navigating applies the state and runs
+    // the search (see watchSearchUrl / applyResolvedSearch).
+    this.navigateToSearch({ query, location: this.searchLocation }, true);
 
-    setTimeout(() => {
-      document
-        .getElementById('businesses-section')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      this.setupInfiniteScroll();
-    });
+    // this.appliedQuery = query;
+    // this.appliedLocation = this.searchLocation ? { ...this.searchLocation } : null;
+    // if (!this.isSearchMode) { ...reset, loadBusinesses(true) } else { runSearch(true) }
+    // setTimeout(() => scroll to #businesses-section)
   }
 
   clearSearch(): void {
     this.searchQuery = '';
     this.searchLocation = null;
-    this.appliedQuery = '';
-    this.appliedLocation = null;
     this.searchHint = '';
-    this.searchSub?.unsubscribe();
-    this.resetSearchState();
     this.resetFilters();
     this.sortBy = 'relevance';
-    this.loadBusinesses(true);
+    // Old: reset state + loadBusinesses(true). Now through the URL (/business).
+    this.navigateToSearch({
+      query: '',
+      location: null,
+      categoryId: null,
+      subCategoryId: null,
+    });
   }
 
   /** Clears every sidebar filter without reloading (callers reload). */
@@ -768,8 +822,15 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     return first.replace(/\s/g, '%20');
   }
 
+  /** Search results narrowed to the selected subcategory (no API parameter). */
+  get visibleSearchResults(): SearchResultVM[] {
+    if (this.selectedSubCategoryId === null) return this.searchResults;
+    return this.searchResults.filter((r) => this.matchesSubCategory(r.business));
+  }
+
   get sortedSearchResults(): SearchResultVM[] {
-    const list = [...this.searchResults];
+    // const list = [...this.searchResults];
+    const list = [...this.visibleSearchResults];
     switch (this.sortBy) {
       case 'newest':
         return list.sort(
@@ -797,7 +858,8 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get searchCountLabel(): string {
-    const n = this.searchResults.length;
+    // const n = this.searchResults.length;
+    const n = this.visibleSearchResults.length;
     if (this.searchLoading) return 'Searching…';
     if (n === 0) return 'No businesses found';
     const count = this.searchHasMore ? `${n}+` : `${n}`;
@@ -1045,9 +1107,11 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   // =========================================================
 
   toggleCategoryFilter(categoryId: number): void {
-    this.selectedCategoryId =
-      this.selectedCategoryId === categoryId ? null : categoryId;
-    this.onFiltersChanged();
+    // this.selectedCategoryId =
+    //   this.selectedCategoryId === categoryId ? null : categoryId;
+    // this.onFiltersChanged();
+    const next = this.selectedCategoryId === categoryId ? null : categoryId;
+    this.navigateToSearch({ categoryId: next, subCategoryId: null });
   }
 
   toggleBusinessTypeFilter(value: string): void {
@@ -1095,17 +1159,229 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   clearAllFilters(): void {
     this.resetFilters();
-    this.reload();
+    // this.reload();
+    this.navigateToSearch({ categoryId: null, subCategoryId: null });
   }
 
   // Popular category tab click — single-select, syncs with sidebar.
   selectCategoryTab(category: any): void {
-    this.selectedCategoryId =
-      this.selectedCategoryId === category.id ? null : category.id;
-    this.reload();
-    document
-      .getElementById('businesses-section')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // this.selectedCategoryId =
+    //   this.selectedCategoryId === category.id ? null : category.id;
+    // this.reload();
+    // document
+    //   .getElementById('businesses-section')
+    //   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const next = this.selectedCategoryId === category.id ? null : category.id;
+    this.navigateToSearch({ categoryId: next, subCategoryId: null }, true);
+  }
+
+  /** Subcategory chip (shown for the selected category). */
+  selectSubCategory(sub: NamedRef): void {
+    const next = this.selectedSubCategoryId === sub.id ? null : sub.id;
+    this.navigateToSearch({ subCategoryId: next }, true);
+  }
+
+  trackBySubCategory(_i: number, sub: NamedRef): number {
+    return sub.id;
+  }
+
+  get selectedSubCategoryName(): string {
+    return this.subCategories.find((s) => s.id === this.selectedSubCategoryId)?.name || '';
+  }
+
+  // =========================================================
+  // SEO-FRIENDLY SEARCH URL
+  //   /business[/{city}[/{nearby}][/{category}][/{subcategory}]][?q=]
+  // =========================================================
+
+  /**
+   * Builds the URL for the given changes (unchanged parts are kept) and
+   * navigates to it; the URL watcher then applies the state and searches.
+   * When the URL would not change (e.g. Search pressed again), the search
+   * on screen is simply re-run.
+   */
+  private navigateToSearch(
+    change: {
+      query?: string;
+      location?: SelectedLocation | null;
+      categoryId?: number | null;
+      subCategoryId?: number | null;
+    },
+    scrollToResults: boolean = false,
+  ): void {
+    const query = change.query !== undefined ? change.query : this.appliedQuery;
+    const location =
+      change.location !== undefined ? change.location : this.appliedLocation;
+    const categoryId =
+      change.categoryId !== undefined ? change.categoryId : this.selectedCategoryId;
+    let subCategoryId =
+      change.subCategoryId !== undefined
+        ? change.subCategoryId
+        : this.selectedSubCategoryId;
+    if (categoryId !== this.selectedCategoryId && change.subCategoryId === undefined) {
+      subCategoryId = null; // a subcategory belongs to its category
+    }
+
+    const category = this.categoryRef(categoryId);
+    const subCategory =
+      category && subCategoryId !== null
+        ? this.subCategories.find((s) => s.id === subCategoryId) || null
+        : null;
+
+    this.searchUrl.rememberLocation(location);
+    const url = buildBusinessSearchUrl({
+      query,
+      cityName: location?.cityName || null,
+      nearbyName: location?.kind === 'nearby' ? location.nearbyName : null,
+      category,
+      subCategory,
+    });
+    const target = this.router.serializeUrl(
+      this.router.createUrlTree(url.commands, { queryParams: url.queryParams }),
+    );
+
+    if (target === this.router.url) {
+      // Same search: run it again from page 1 (the old Search behaviour).
+      this.reload();
+      if (scrollToResults) this.scrollToResults();
+      return;
+    }
+    this.pendingScrollToResults = scrollToResults;
+    this.router.navigateByUrl(target);
+  }
+
+  private categoryRef(categoryId: number | null): NamedRef | null {
+    if (categoryId === null || categoryId === undefined) return null;
+    const c = this.businessCategories.find((x: any) => x.id === categoryId);
+    return c?.name ? { id: c.id, name: c.name } : null;
+  }
+
+  /**
+   * Restores and runs the search described by the URL: on first load, on
+   * refresh, on back / forward and after every navigateToSearch(). Path
+   * segments are names (slugs), never IDs; BusinessSearchUrlService
+   * resolves them with the existing category and location APIs.
+   */
+  private watchSearchUrl(): void {
+    this.scrollSub = this.router.events
+      .pipe(filter((e): e is Scroll => e instanceof Scroll))
+      .subscribe(() => {
+        // Runs after the router's own scroll-to-top for the navigation.
+        if (!this.pendingScrollToResults) return;
+        this.pendingScrollToResults = false;
+        this.scrollToResults();
+      });
+
+    this.routeSub = combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(
+        // Both emit for one navigation; act once, on the final state.
+        debounceTime(0),
+        map(() =>
+          parseBusinessSearchUrl(
+            this.route.snapshot.paramMap.get(SEARCH_PATH_PARAM),
+            this.route.snapshot.queryParamMap,
+          ),
+        ),
+        distinctUntilChanged((a, b) => parsedSearchKey(a) === parsedSearchKey(b)),
+        switchMap((parsed) => {
+          this.resolvingUrl = true;
+          if (!parsed.query && !this.businesses.length) this.businessesLoading = true;
+          return this.searchUrl.resolve(parsed).pipe(
+            catchError(() => of(this.unresolvedSearch(parsed))),
+          );
+        }),
+      )
+      .subscribe((resolved) => {
+        this.resolvingUrl = false;
+        this.applyResolvedSearch(resolved);
+      });
+  }
+
+  private unresolvedSearch(parsed: ParsedBusinessSearchUrl): ResolvedBusinessSearch {
+    return {
+      query: parsed.query,
+      location: null,
+      category: null,
+      subCategory: null,
+      unresolved: [...parsed.segments, parsed.categorySlug, parsed.subCategorySlug].filter(Boolean),
+    };
+  }
+
+  private applyResolvedSearch(r: ResolvedBusinessSearch): void {
+    const wasSearchMode = this.isSearchMode;
+
+    this.searchQuery = r.query;
+    this.appliedQuery = r.query;
+    this.searchLocation = r.location ? { ...r.location } : null;
+    this.appliedLocation = r.location ? { ...r.location } : null;
+    this.selectedCategoryId = r.category?.id ?? null;
+    this.selectedSubCategoryId = r.subCategory?.id ?? null;
+    this.loadSubCategoryOptions(this.selectedCategoryId);
+    this.searchHint = r.unresolved.length
+      ? `We couldn't match “${r.unresolved.join(' / ')}”, so it is not applied.`
+      : '';
+
+    if (wasSearchMode !== this.isSearchMode) this.sortBy = 'relevance';
+
+    if (this.isSearchMode) {
+      this.runSearch(true);
+    } else {
+      this.searchSub?.unsubscribe();
+      this.resetSearchState();
+      this.loadBusinesses(true);
+    }
+    setTimeout(() => this.setupInfiniteScroll());
+  }
+
+  private loadSubCategoryOptions(categoryId: number | null): void {
+    if (categoryId === this.subCategoriesFor) return;
+    this.subCategoriesSub?.unsubscribe();
+    this.subCategoriesFor = categoryId;
+    this.subCategories = [];
+    if (categoryId === null) {
+      this.subCategoriesLoading = false;
+      return;
+    }
+    this.subCategoriesLoading = true;
+    this.subCategoriesSub = this.searchUrl
+      .getSubCategories(categoryId)
+      .subscribe((list) => {
+        this.subCategories = list;
+        this.subCategoriesLoading = false;
+      });
+  }
+
+  private scrollToResults(): void {
+    setTimeout(() => {
+      document
+        .getElementById('businesses-section')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      this.setupInfiniteScroll();
+    });
+  }
+
+  /** Subcategory is matched on the business's businessSubCategoryIds. */
+  private matchesSubCategory(b: any): boolean {
+    if (this.selectedSubCategoryId === null) return true;
+    const ids: unknown = b?.businessSubCategoryIds;
+    if (!Array.isArray(ids)) return true; // unknown (no directory data): keep
+    return ids.map(Number).includes(this.selectedSubCategoryId);
+  }
+
+  /** Location / subcategory are applied in the browser (no API parameter). */
+  get hasClientOnlyFilters(): boolean {
+    return !!this.appliedLocation || this.selectedSubCategoryId !== null;
+  }
+
+  get directoryTitle(): string {
+    const where = this.appliedLocation?.displayName;
+    return where ? `Businesses in ${where}` : 'Businesses Near You';
+  }
+
+  get directoryCountLabel(): string {
+    if (!this.hasClientOnlyFilters) return `${this.totalBusinessCount} found`;
+    const n = this.displayedBusinesses.length;
+    return `${n}${this.hasMoreFromServer ? '+' : ''} found`;
   }
 
   // =========================================================
@@ -1113,6 +1389,10 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   // =========================================================
 
   get filteredBusinesses(): BusinessDirectoryItem[] {
+    // Location from the URL / autocomplete. Business/List has no location
+    // parameter and its addresses carry names only, so names are compared
+    // (case-insensitive); IDs are used if the API starts returning them.
+    const locationSearch = locationSearchFromSelected(this.appliedLocation);
     let result = this.businesses.filter((b: any) => {
       if (
         this.selectedCity &&
@@ -1120,6 +1400,23 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       ) {
         return false;
       }
+
+      const address = b.businessAddressDto || {};
+      if (
+        !matchesLocationSearch(
+          {
+            city: address.city,
+            cityId: address.cityId,
+            area: address.area,
+            nearById: address.nearById,
+          },
+          locationSearch,
+        )
+      ) {
+        return false;
+      }
+
+      if (!this.matchesSubCategory(b)) return false;
 
       if (
         this.selectedRatingMin !== null &&

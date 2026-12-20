@@ -35,6 +35,21 @@
     <br />
     <hr class="filterSepreator" />
     <!-- Location Filter -->
+    <!-- Location autocomplete: type an area or city and pick
+         "Whitefield, Bangalore" or a whole city ("Bangalore"). -->
+    <div class="filter-location">
+      <label class="filter-location-label">Location</label>
+      <app-location-autocomplete
+        placeholder="Search area or city"
+        ariaLabel="Filter by location"
+        [value]="locationFilter"
+        (locationChange)="onLocationFilterChange($event)"
+      ></app-location-autocomplete>
+    </div>
+    <!--
+      State -> City -> Near By pickers replaced by the location autocomplete
+      above; kept for reference (inner comments written as [ ... ]).
+    
     <mat-form-field appearance="fill" class="form-field-w-100">
       <mat-label>State</mat-label>
       <input
@@ -52,7 +67,7 @@
         (optionSelected)="onDistrictChange($event)"
         [displayWith]="displayLocation"
       >
-        <!-- <mat-option [value]="null">None</mat-option> -->
+        [ <mat-option [value]="null">None</mat-option> ]
         <mat-option
           *ngFor="let district of filteredStates | async"
           [value]="district"
@@ -83,7 +98,7 @@
         (optionSelected)="onCityChange($event)"
         [displayWith]="displayLocation"
       >
-        <!-- <mat-option [value]="null">None</mat-option> -->
+        [ <mat-option [value]="null">None</mat-option> ]
         <mat-option *ngFor="let city of filteredCities | async" [value]="city">
           {{ city.name }}
         </mat-option>
@@ -111,7 +126,7 @@
         (optionSelected)="onNearByChange($event)"
         [displayWith]="displayLocation"
       >
-        <!-- <mat-option [value]="null">None</mat-option> -->
+        [ <mat-option [value]="null">None</mat-option> ]
         <mat-option
           *ngFor="let nearBy of filteredNearBy | async"
           [value]="nearBy"
@@ -120,6 +135,7 @@
         </mat-option>
       </mat-autocomplete>
     </mat-form-field>
+    -->
     <div class="example-label-container">
       <label id="example-name-label" class="example-name-label">Price</label>
       <div class="pd-5">

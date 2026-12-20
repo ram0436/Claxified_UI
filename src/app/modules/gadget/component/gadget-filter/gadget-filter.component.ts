@@ -1,6 +1,8 @@
 import { Component, ViewChild, EventEmitter, Output } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { Filter } from "src/app/shared/model/Filter";
+import { SelectedLocation } from 'src/app/shared/location/location.model';
+import { applySelectedLocationToFilter } from 'src/app/shared/location/location-search';
 import { CommonService } from "src/app/shared/service/common.service";
 import { GadgetService } from "../../service/gadget.service";
 import { MatSelect } from "@angular/material/select";
@@ -38,6 +40,8 @@ export class GadgetFilterComponent {
   subCategory: any;
   mainCategory: string = "";
   filterObj = new Filter();
+  /** Location picked in the autocomplete (null: no location filter). */
+  locationFilter: SelectedLocation | null = null;
   appliedFilters: any = [];
   @ViewChild("brandMultiSelect") brandMultiSelect!: MatSelect;
   @ViewChild("stateMatAutocomplete") stateAutocomplete!: MatAutocomplete;
@@ -255,6 +259,9 @@ export class GadgetFilterComponent {
   }
   updateFilterColumns(filter: any) {
     switch (filter.name) {
+      case "location":
+        this.resetLocationFilter();
+        break;
       case "brands":
         this.removeOptionFromArray(
           this.brandMultiSelect,
@@ -304,11 +311,36 @@ export class GadgetFilterComponent {
     }
   }
 
+  /**
+   * Location autocomplete (replaces the State / City / Near By pickers).
+   * Classified list APIs take no cityId / nearById yet, so the posts page
+   * matches the loaded ads by these IDs (or names for older ads).
+   */
+  onLocationFilterChange(location: SelectedLocation | null): void {
+    this.locationFilter = location;
+    applySelectedLocationToFilter(this.filterObj, location);
+    this.appliedFilters = this.appliedFilters.filter(
+      (item: any) => !['state', 'city', 'nearBy', 'location'].includes(item.name),
+    );
+    if (location) {
+      this.appliedFilters.push({ name: 'location', value: location.displayName });
+    }
+    this.filtersSelected = true;
+    this.commonService.setData(this.filterObj);
+  }
+
+  /** Chip removed: clear the location box and its filter values. */
+  resetLocationFilter() {
+    this.locationFilter = null;
+    applySelectedLocationToFilter(this.filterObj, null);
+  }
+
   resetFilters() {
+    this.locationFilter = null;
     this.stateControl.patchValue("");
     this.cityControl.patchValue("");
     this.nearByControl.patchValue("");
-    this.stateAutocomplete.options.forEach((option) => option.deselect());
+    this.stateAutocomplete?.options.forEach((option) => option.deselect());
     this.filterObj.state = null;
     this.filterObj.city = null;
     this.filterObj.cityId = null;
@@ -319,7 +351,7 @@ export class GadgetFilterComponent {
   resetCityAndNearby() {
     this.cityControl.patchValue("");
     this.nearByControl.patchValue("");
-    this.cityAutocomplete.options.forEach((option) => option.deselect());
+    this.cityAutocomplete?.options.forEach((option) => option.deselect());
     this.filterObj.city = null;
     this.filterObj.cityId = null;
     this.filterObj.nearBy = null;
@@ -330,7 +362,7 @@ export class GadgetFilterComponent {
     this.nearByControl.patchValue("");
     this.filterObj.nearBy = null;
     this.filterObj.nearById = null;
-    this.nearByAutocomplete.options.forEach((option) => option.deselect());
+    this.nearByAutocomplete?.options.forEach((option) => option.deselect());
   }
 
   resetPrice() {

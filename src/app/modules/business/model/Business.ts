@@ -215,10 +215,11 @@ export interface BusinessViewDto {
   website: string;
   status: number;
   /**
-   * Exists on the backend Business entity but is not part of BusinessDto yet,
-   * so GET Business/{id} does not return it today. Read only when present.
+   * Claim status returned by GET Business/{tabRefGUID} (BusinessDto.isClaimed).
+   * true: already claimed. false: can be claimed. null / missing (older API
+   * builds or partial objects): unknown, so neither state is shown.
    */
-  isClaimed?: boolean;
+  isClaimed?: boolean | null;
   businessVerificationDto?: BusinessVerificationDto;
   businessContactDto?: BusinessContactDto;
   businessAddressDto?: BusinessAddressDto;

@@ -81,7 +81,7 @@ function firstText(...values: unknown[]): string {
 }
 
 /** Pulls a readable message out of a body of any of the shapes the API uses. */
-function messageFromBody(body: unknown): string {
+export function messageFromBody(body: unknown): string {
   if (!body) return '';
   if (typeof body === 'string') {
     const raw = body.trim();

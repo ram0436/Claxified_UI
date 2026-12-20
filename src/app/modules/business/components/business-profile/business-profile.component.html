@@ -405,6 +405,18 @@
         <span class="material-icons-outlined">verified_user</span> Claim This
         Business
       </button>
+      <!-- Claimed: shown only when GET Business/{tabRefGUID} returns isClaimed: true -->
+      <span
+        class="claimed-badge"
+        *ngIf="isBusinessClaimed"
+        role="status"
+        title="This business has been claimed by its owner"
+      >
+        <span class="material-icons claimed-badge-icon" aria-hidden="true"
+          >check_circle</span
+        >
+        Claimed
+      </span>
       <button
         type="button"
         class="act-btn act-outline act-view-public"
@@ -1538,7 +1550,16 @@
           </li>
         </ul>
 
-        <button type="button" class="btn-quote-full" (click)="inquire()">
+        <!-- <button type="button" class="btn-quote-full" (click)="inquire()">
+          Request a Quote
+        </button> -->
+        <button
+          type="button"
+          class="btn-quote-full"
+          aria-haspopup="dialog"
+          *ngIf="!(isOwner && !viewingAsPublic)"
+          (click)="requestQuote()"
+        >
           Request a Quote
         </button>
       </div>

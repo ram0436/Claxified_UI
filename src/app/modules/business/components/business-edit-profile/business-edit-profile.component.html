@@ -400,12 +400,20 @@
         </div>
 
         <label class="field-label">Location</label>
-        <app-location-selector
-          appearance="outline"
-          layout="row"
+        <!--
+          State -> City -> Near By selector replaced by the location autocomplete
+          (type an area or city, pick "Whitefield, Bangalore"). Kept for reference.
+          <app-location-selector
+            appearance="outline"
+            layout="row"
+            [value]="locationSelection"
+            (selectionChange)="onLocationSelected($event)"
+          ></app-location-selector>
+        -->
+        <app-location-field
           [value]="locationSelection"
           (selectionChange)="onLocationSelected($event)"
-        ></app-location-selector>
+        ></app-location-field>
 
         <div class="field-row">
           <div class="field-half">

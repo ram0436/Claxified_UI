@@ -272,3 +272,23 @@
     min-width: 60% !important;
   }
 }
+
+/* Location autocomplete (replaces the State / City / Near By pickers). */
+.filter-location {
+  margin: 4px 0 16px;
+}
+
+.filter-location-label {
+  display: block;
+  margin: 0 0 6px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2a2438;
+}
+
+.filter-location app-location-autocomplete {
+  --loc-ac-field-height: 44px;
+  --loc-ac-field-radius: 8px;
+  --loc-ac-field-bg: #fff;
+  --loc-ac-field-border: #d9d9e3;
+}

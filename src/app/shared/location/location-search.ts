@@ -103,3 +103,57 @@ export function matchesLocationSearch(
     ? recordNearById === s.nearById
     : sameName(recordArea, s.area);
 }
+
+// ---------------------------------------------------------------------------
+// Classified listing filters (sidebar Filter object -> posts pages)
+// ---------------------------------------------------------------------------
+
+/** Filter keys matched together by `matchesLocationSearch`, not one by one. */
+export const CLASSIFIED_LOCATION_FILTER_KEYS: readonly string[] = [
+  'city',
+  'nearBy',
+  'cityId',
+  'nearById',
+];
+
+export interface LocationFilterFields {
+  state: string | null;
+  city: string | null;
+  nearBy: string | null;
+  cityId: number | null;
+  nearById: number | null;
+}
+
+/**
+ * Writes the location autocomplete's pick onto a classified Filter.
+ * - "Whitefield, Bangalore": city + nearBy names and both IDs.
+ * - "Bangalore" (whole city): city name and cityId; nearBy / nearById null.
+ * - null (cleared or edited): no location filter.
+ * The nearby API returns no state, so `state` is cleared rather than left
+ * from an earlier pick.
+ */
+export function applySelectedLocationToFilter(
+  filter: LocationFilterFields,
+  selected: SelectedLocation | null | undefined,
+): void {
+  const isNearby =
+    !!selected && selected.kind === 'nearby' && !!normalizeLocationId(selected.nearbyId);
+  filter.state = null;
+  filter.city = selected?.cityName?.trim() || null;
+  filter.cityId = normalizeLocationId(selected?.cityId);
+  filter.nearBy = isNearby ? selected!.nearbyName?.trim() || null : null;
+  filter.nearById = isNearby ? normalizeLocationId(selected!.nearbyId) : null;
+}
+
+/** The location part of a classified Filter, for `matchesLocationSearch`. */
+export function locationSearchFromFilter(
+  filter: Partial<LocationFilterFields> | null | undefined,
+): LocationSearchState {
+  return {
+    state: filter?.state || '',
+    city: filter?.city || '',
+    area: filter?.nearBy || '',
+    cityId: normalizeLocationId(filter?.cityId),
+    nearById: normalizeLocationId(filter?.nearById),
+  };
+}

@@ -219,7 +219,7 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
 
   // ===================== LOCATION =====================
 
-  /** Receives every change from <app-location-selector>. */
+  /** Receives every change from <app-location-field> (location autocomplete). */
   onLocationSelected(selection: LocationSelection): void {
     this.locationSelection = selection;
     this.state = selection.state;
@@ -228,7 +228,7 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
     this.cityId = normalizeLocationId(selection.cityId);
     this.nearById = normalizeLocationId(selection.nearById);
     if (selection.country) this.country = selection.country;
-    if (this.state) this.stateErrorMessage = false;
+    if (this.state || this.cityId) this.stateErrorMessage = false;
     if (this.city) this.cityErrorMessage = false;
   }
 
@@ -443,7 +443,9 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.state || this.state.trim().length < 2) {
+    // The location autocomplete gives a city id; the state name is looked up
+    // from it and may still be loading, so it is required only without an id.
+    if (!this.cityId && (!this.state || this.state.trim().length < 2)) {
       this.stateErrorMessage = true;
       return;
     }

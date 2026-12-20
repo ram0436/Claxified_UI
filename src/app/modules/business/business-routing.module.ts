@@ -15,13 +15,19 @@ import { BusinessAttributeMappingComponent } from './components/business-attribu
 import { AuthGuard } from '../auth/authguard/authguard';
 import { BusinessHomeComponent } from './components/business-home/business-home.component';
 import { BusinessOfferingDetailComponent } from './components/business-offering-detail/business-offering-detail.component';
+import {
+  businessProfileMatcher,
+  businessSearchMatcher,
+} from './utils/business-search-url.util';
 
 const routes: Routes = [
   {
     path: '',
     component: BusinessLayoutComponent,
     children: [
-      { path: '', component: BusinessHomeComponent },
+      // Business Search now uses businessSearchMatcher (last route below),
+      // which matches /business and /business/{city}/{nearby}/{category}/...
+      // { path: '', component: BusinessHomeComponent },
       { path: 'directories', component: BusinessDirectoriesComponent },
       { path: 'profile', component: BusinessProfileComponent },
       { path: 'profile/edit', component: BusinessEditProfileComponent },
@@ -58,9 +64,26 @@ const routes: Routes = [
       //   component: BusinessAttributeMappingComponent,
       //   canActivate: [AuthGuard],
       // },
+      // {
+      //   path: ':city/:businessSlug',
+      //   component: BusinessProfileComponent,
+      // },
+      // Business profile: /business/{city}/{business-name}-{area}-{tabRefGUID}.
+      // Matches only when the second segment ends in the business id, so
+      // two-segment search URLs (/business/bangalore/whitefield) are not
+      // taken for profiles. Same `city` / `businessSlug` params as before.
       {
-        path: ':city/:businessSlug',
+        matcher: businessProfileMatcher,
         component: BusinessProfileComponent,
+      },
+      // Business Search with SEO-friendly URLs (keep last):
+      //   /business
+      //   /business/{city}[/{nearby}][/{category}][/{subcategory}]
+      // Search text stays in ?q=. One route for all forms, so the search page
+      // is reused (not recreated) when only the filters change.
+      {
+        matcher: businessSearchMatcher,
+        component: BusinessHomeComponent,
       },
     ],
   },

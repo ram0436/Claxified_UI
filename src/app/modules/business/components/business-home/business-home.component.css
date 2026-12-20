@@ -448,6 +448,72 @@
   box-shadow: 0 6px 16px rgba(231, 84, 98, 0.16);
 }
 
+/* Subcategory chips (selected category) */
+.subcategory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.subcategory-loading {
+  font-size: 13px;
+  color: #8a84a3;
+}
+
+.subcategory-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1.5px solid #eee6fa;
+  border-radius: 999px;
+  background: #fff;
+  color: #2a2438;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.subcategory-chip:hover {
+  border-color: #e75462;
+}
+
+.subcategory-chip.active {
+  border-color: #e75462;
+  background: #fff1f3;
+  color: #c8384a;
+  font-weight: 600;
+}
+
+.subcategory-chip:focus-visible {
+  outline: 2px solid #e75462;
+  outline-offset: 2px;
+}
+
+.subcategory-chip-x {
+  font-size: 15px;
+}
+
+@media (max-width: 600px) {
+  .subcategory-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .subcategory-chip {
+    flex: 0 0 auto;
+  }
+}
+
 .category-tab-icon {
   width: 44px;
   height: 44px;

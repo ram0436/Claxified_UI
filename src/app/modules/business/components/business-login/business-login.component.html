@@ -274,17 +274,27 @@
           <label class="field-label"
             >Business Location<span class="req">*</span></label
           >
-          <app-location-selector
-            appearance="outline"
+          <!--
+            State -> City -> Near By selector replaced by the location autocomplete
+            (type an area or city, pick "Whitefield, Bangalore"). Kept for reference.
+            <app-location-selector
+              appearance="outline"
+              [value]="locationSelection"
+              (selectionChange)="onLocationSelected($event)"
+            ></app-location-selector>
+          -->
+          <app-location-field
             [value]="locationSelection"
+            [invalid]="stateErrorMessage || cityErrorMessage"
             (selectionChange)="onLocationSelected($event)"
-          ></app-location-selector>
+          ></app-location-field>
           <p
             class="otp-failure-message"
             *ngIf="stateErrorMessage || cityErrorMessage"
           >
             <span class="material-icons-outlined">report</span>
-            Please select your state and city*
+            <!-- Please select your state and city* -->
+            Please select your business location (area or city)*
           </p>
 
           <!--

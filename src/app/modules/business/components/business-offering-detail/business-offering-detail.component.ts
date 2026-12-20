@@ -19,6 +19,7 @@ import {
 import { OfferingWishlistService } from '../../service/offering-wishlist.service';
 import { BusinessAnalyticsTracker } from '../../service/business-analytics-tracker.service';
 import { OfferingPageService } from '../../service/offering-page.service';
+import { BusinessLeadDialogService } from '../../service/business-lead-dialog.service';
 import {
   openPhoneCall,
   openWhatsAppChat,
@@ -45,6 +46,8 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
   /** Passed through router state from the business profile page. */
   isOwner = false;
   contactMobile = '';
+  /** Owning business name, for the Enquiry / Request a Quote dialogs. */
+  businessName = '';
   contactWhatsApp = '';
 
   private subs = new Subscription();
@@ -57,6 +60,7 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
     public wishlist: OfferingWishlistService,
     private tracker: BusinessAnalyticsTracker,
     private offeringPage: OfferingPageService,
+    private leadDialog: BusinessLeadDialogService,
   ) {}
 
   ngOnInit(): void {
@@ -113,6 +117,7 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
         .subscribe((business) => {
           if (business) {
             this.isOwner = this.isOwner || this.offeringPage.isOwner(business);
+          this.businessName = business.businessName || '';
             this.contactMobile ||= business.businessContactDto?.mobile || '';
             this.contactWhatsApp ||=
               business.businessContactDto?.whatsApp || '';
@@ -217,6 +222,39 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
       );
     }
     openWhatsAppChat(this.whatsAppNumber);
+  }
+
+  /** Enquiry dialog (POST Business/create-business-enquiry). */
+  openEnquiry(): void {
+    if (!this.offering?.businessId) return;
+    if (!this.isOwner) {
+      this.tracker.trackOffering(
+        this.offering.businessId,
+        this.offering.id,
+        BusinessOfferingAnalyticsEventType.Enquiry,
+      );
+      this.tracker.trackBusiness(
+        this.offering.businessId,
+        BusinessAnalyticsEventType.Enquiry,
+      );
+    }
+    this.leadDialog.open({
+      mode: 'enquiry',
+      businessId: Number(this.offering.businessId),
+      businessName: this.businessName,
+      offeringId: this.offering.id,
+      offeringName: this.offering.name,
+    });
+  }
+
+  /** Request a Quote dialog (POST Business/create-business-quote-request). */
+  openQuote(): void {
+    if (!this.offering?.businessId) return;
+    this.leadDialog.open({
+      mode: 'quote',
+      businessId: Number(this.offering.businessId),
+      businessName: this.businessName,
+    });
   }
 
   onShare(): void {
