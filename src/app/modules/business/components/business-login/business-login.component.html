@@ -174,66 +174,63 @@
             <mat-icon>arrow_back</mat-icon> Back
           </button>
 
-          <label class="field-label"
+          <label class="field-label" id="biz-reg-category-label"
             >Business Category<span class="req">*</span></label
           >
-          <mat-form-field appearance="outline">
-            <mat-select
-              placeholder="{{
-                dropdownDataLoading
-                  ? 'Loading categories...'
-                  : 'Select business category'
-              }}"
-              name="businessCategoryId"
-              [(ngModel)]="businessCategoryId"
-              [disabled]="dropdownDataLoading"
-              (selectionChange)="onBusinessCategoryChange()"
-            >
-              <mat-option
-                *ngFor="let category of businessCategories"
-                [value]="category.id"
-              >
-                {{ category.name }}
-              </mat-option>
-            </mat-select>
-            <mat-icon matSuffix>category</mat-icon>
-          </mat-form-field>
+          <app-searchable-select
+            class="reg-select"
+            name="businessCategoryId"
+            [(ngModel)]="businessCategoryId"
+            [options]="businessCategories"
+            valueKey="id"
+            labelKey="name"
+            icon="category"
+            placeholder="Select business category"
+            searchPlaceholder="Search categories"
+            noResultsText='No categories match "{query}"'
+            emptyText="No categories available"
+            loadingText="Loading categories…"
+            [loading]="categoriesLoading"
+            [error]="categoriesError"
+            [invalid]="businessCategoryErrorMessage"
+            ariaLabelledby="biz-reg-category-label"
+            (selectionChange)="onBusinessCategoryChange()"
+            (retry)="loadBusinessCategories()"
+          ></app-searchable-select>
           <p class="otp-failure-message" *ngIf="businessCategoryErrorMessage">
             <span class="material-icons-outlined">report</span>
             Please select a business category*
           </p>
 
-          <label class="field-label"
+          <label class="field-label" id="biz-reg-subcategory-label"
             >Business Sub Category<span class="req">*</span></label
           >
-          <mat-form-field appearance="outline">
-            <mat-select
-              #subCategorySelect
-              panelClass="subcategory-select-panel"
-              placeholder="{{
-                !businessCategoryId
-                  ? 'Select a business category first'
-                  : businessSubCategories.length === 0
-                    ? 'No subcategories available'
-                    : 'Select business sub categories'
-              }}"
-              name="businessSubCategoryIds"
-              [(ngModel)]="selectedBusinessSubCategoryIds"
-              [disabled]="
-                !businessCategoryId || businessSubCategories.length === 0
-              "
-              multiple
-              (selectionChange)="onBusinessSubCategoryChange($event.value)"
-            >
-              <mat-option
-                *ngFor="let subCategory of businessSubCategories"
-                [value]="subCategory.id"
-              >
-                {{ subCategory.name }}
-              </mat-option>
-            </mat-select>
-            <mat-icon matSuffix>checklist</mat-icon>
-          </mat-form-field>
+          <app-searchable-select
+            class="reg-select"
+            name="businessSubCategoryIds"
+            [(ngModel)]="selectedBusinessSubCategoryIds"
+            [options]="businessSubCategories"
+            [multiple]="true"
+            valueKey="id"
+            labelKey="name"
+            icon="checklist"
+            [placeholder]="
+              !businessCategoryId
+                ? 'Select a business category first'
+                : 'Select business sub categories'
+            "
+            searchPlaceholder="Search sub categories"
+            noResultsText='No sub categories match "{query}"'
+            emptyText="No sub categories available for this category"
+            loadingText="Loading sub categories…"
+            [loading]="subCategoriesLoading"
+            [error]="subCategoriesError"
+            [disabled]="!businessCategoryId"
+            [invalid]="businessSubCategoryErrorMessage"
+            ariaLabelledby="biz-reg-subcategory-label"
+            (selectionChange)="onBusinessSubCategoryChange($event)"
+            (retry)="loadSubCategories()"
+          ></app-searchable-select>
           <p
             class="otp-failure-message"
             *ngIf="businessSubCategoryErrorMessage"

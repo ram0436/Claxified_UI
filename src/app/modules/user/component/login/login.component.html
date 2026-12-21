@@ -69,6 +69,10 @@
             : "Login with your mobile number to continue"
         }}
       </p>
+      <p class="form-reason" *ngIf="loginReason && !otpSent" role="note">
+        <mat-icon aria-hidden="true">lock_outline</mat-icon>
+        {{ loginReason }}
+      </p>
 
       <form (ngSubmit)="otpSent ? loginWithOTP() : sendOTP()" class="auth-form">
         <!-- STEP 1 : NAME + MOBILE -->

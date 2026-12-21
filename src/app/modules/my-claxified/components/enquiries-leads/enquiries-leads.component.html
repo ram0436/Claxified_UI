@@ -1,0 +1,404 @@
+<div class="page-head">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <span>My Claxified</span>
+    <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+    <span class="current">Enquiries &amp; Leads</span>
+  </nav>
+  <h1>Enquiries &amp; Leads</h1>
+  <p>
+    Enquiries and quote requests customers have sent to your businesses on
+    Claxified. Reach out quickly to turn them into customers.
+  </p>
+</div>
+
+<!-- Loading the owner's businesses -->
+<div class="el-skeleton" *ngIf="loading" aria-busy="true" aria-label="Loading">
+  <div class="el-sk el-sk-bar"></div>
+  <div class="el-sk el-sk-card" *ngFor="let i of [1, 2, 3]"></div>
+</div>
+
+<!-- Failed to load businesses -->
+<div class="el-state" *ngIf="!loading && loadFailed" role="alert">
+  <span class="material-icons-outlined err" aria-hidden="true">error_outline</span>
+  <h3>Couldn't load your businesses</h3>
+  <p>Please check your connection and try again.</p>
+  <button type="button" class="el-btn" (click)="loadBusinesses()">Try again</button>
+</div>
+
+<!-- No businesses -->
+<div class="el-state" *ngIf="!loading && !loadFailed && !businesses.length">
+  <span class="material-icons-outlined" aria-hidden="true">storefront</span>
+  <h3>No businesses yet</h3>
+  <p>
+    Register your business on Claxified and the enquiries and quote requests
+    customers send it will appear here.
+  </p>
+  <a class="el-btn" routerLink="../my-businesses">Go to My Businesses</a>
+</div>
+
+<section class="el-panel" *ngIf="!loading && businesses.length && selected as biz">
+  <!-- ===== Business + actions ===== -->
+  <header class="el-panel-head">
+    <div class="el-biz">
+      <span class="el-logo" aria-hidden="true">
+        <img *ngIf="biz.logoUrl" [src]="biz.logoUrl" alt="" />
+        <ng-container *ngIf="!biz.logoUrl">{{ initials(biz.name) }}</ng-container>
+      </span>
+      <div class="el-biz-text">
+        <span class="el-biz-label">Showing leads for</span>
+        <label class="el-biz-select" *ngIf="businesses.length > 1">
+          <span class="visually-hidden">Choose a business</span>
+          <select
+            [ngModel]="selectedId"
+            (ngModelChange)="onBusinessPicked($event)"
+            aria-label="Choose a business"
+          >
+            <option *ngFor="let b of businesses; trackBy: trackByBusiness" [ngValue]="b.id">
+              {{ b.name }}{{ b.location ? " · " + b.location : "" }}
+            </option>
+          </select>
+          <span class="material-icons-outlined" aria-hidden="true">expand_more</span>
+        </label>
+        <strong class="el-biz-name" *ngIf="businesses.length === 1">{{ biz.name }}</strong>
+        <small *ngIf="businesses.length === 1 && biz.location">
+          <span class="material-icons-outlined" aria-hidden="true">location_on</span>
+          {{ biz.location }}
+        </small>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="el-refresh"
+      (click)="refresh()"
+      [disabled]="activeStatus === 'loading'"
+      [class.spinning]="activeStatus === 'loading'"
+    >
+      <span class="material-icons-outlined" aria-hidden="true">refresh</span>
+      <span>Refresh</span>
+    </button>
+  </header>
+
+  <!-- ===== Tabs ===== -->
+  <div class="el-tabs" role="tablist" aria-label="Lead type">
+    <button
+      type="button"
+      role="tab"
+      id="el-tab-enquiries"
+      class="el-tab"
+      aria-controls="el-tabpanel"
+      [class.on]="tab === 'enquiries'"
+      [attr.aria-selected]="tab === 'enquiries'"
+      [attr.tabindex]="tab === 'enquiries' ? 0 : -1"
+      (click)="setTab('enquiries')"
+      (keydown)="onTabKeydown($event)"
+    >
+      <span class="material-icons-outlined" aria-hidden="true">mail_outline</span>
+      Business Enquiries
+      <span class="el-count" *ngIf="tabCount('enquiries') !== null">{{
+        tabCount("enquiries")
+      }}</span>
+      <span
+        class="el-dot"
+        *ngIf="unreadCount('enquiries')"
+        [attr.aria-label]="unreadCount('enquiries') + ' unread'"
+      ></span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="el-tab-quotes"
+      class="el-tab"
+      aria-controls="el-tabpanel"
+      [class.on]="tab === 'quotes'"
+      [attr.aria-selected]="tab === 'quotes'"
+      [attr.tabindex]="tab === 'quotes' ? 0 : -1"
+      (click)="setTab('quotes')"
+      (keydown)="onTabKeydown($event)"
+    >
+      <span class="material-icons-outlined" aria-hidden="true">request_quote</span>
+      Quote Requests
+      <span class="el-count" *ngIf="tabCount('quotes') !== null">{{
+        tabCount("quotes")
+      }}</span>
+      <span
+        class="el-dot"
+        *ngIf="unreadCount('quotes')"
+        [attr.aria-label]="unreadCount('quotes') + ' unread'"
+      ></span>
+    </button>
+  </div>
+
+  <div
+    class="el-tabpanel"
+    id="el-tabpanel"
+    role="tabpanel"
+    [attr.aria-labelledby]="'el-tab-' + tab"
+    [attr.aria-busy]="activeStatus === 'loading'"
+  >
+    <!-- Toolbar: search + read filter (only once there is something to search) -->
+    <div class="el-toolbar" *ngIf="activeCount > 0">
+      <label class="el-search">
+        <span class="material-icons-outlined" aria-hidden="true">search</span>
+        <input
+          type="search"
+          [(ngModel)]="search"
+          [placeholder]="
+            tab === 'enquiries'
+              ? 'Search name, phone or message'
+              : 'Search name, phone or requirement'
+          "
+          [attr.aria-label]="
+            tab === 'enquiries' ? 'Search enquiries' : 'Search quote requests'
+          "
+        />
+        <button
+          type="button"
+          class="el-clear"
+          *ngIf="search"
+          (click)="clearSearch()"
+          aria-label="Clear search"
+        >
+          <span class="material-icons-outlined" aria-hidden="true">close</span>
+        </button>
+      </label>
+
+      <div class="el-filter" *ngIf="supportsReadFilter" role="group" aria-label="Filter">
+        <button
+          type="button"
+          [class.on]="readFilter === 'all'"
+          [attr.aria-pressed]="readFilter === 'all'"
+          (click)="readFilter = 'all'"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          [class.on]="readFilter === 'unread'"
+          [attr.aria-pressed]="readFilter === 'unread'"
+          (click)="readFilter = 'unread'"
+        >
+          Unread <span *ngIf="unreadCount(tab)">({{ unreadCount(tab) }})</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading (first load) -->
+    <div class="el-list" *ngIf="activeStatus === 'loading' && !activeCount">
+      <div class="el-sk el-sk-card" *ngFor="let i of [1, 2, 3]"></div>
+    </div>
+
+    <!-- Error -->
+    <div class="el-state el-state-inline" *ngIf="activeStatus === 'error'" role="alert">
+      <span class="material-icons-outlined err" aria-hidden="true">cloud_off</span>
+      <h3>
+        Couldn't load {{ tab === "enquiries" ? "enquiries" : "quote requests" }}
+      </h3>
+      <p>Something went wrong while contacting Claxified. Please try again.</p>
+      <button type="button" class="el-btn" (click)="refresh()">Retry</button>
+    </div>
+
+    <!-- Empty -->
+    <div
+      class="el-state el-state-inline"
+      *ngIf="activeStatus === 'ready' && !activeCount"
+    >
+      <span class="material-icons-outlined" aria-hidden="true">{{
+        tab === "enquiries" ? "mark_email_unread" : "request_quote"
+      }}</span>
+      <h3>
+        {{ tab === "enquiries" ? "No enquiries yet" : "No quote requests yet" }}
+      </h3>
+      <p *ngIf="tab === 'enquiries'">
+        When customers send {{ biz.name }} an enquiry from its Claxified page,
+        it will show up here.
+      </p>
+      <p *ngIf="tab === 'quotes'">
+        When customers ask {{ biz.name }} for a quote, their requirements will
+        show up here.
+      </p>
+    </div>
+
+    <!-- ================= Enquiries ================= -->
+    <ng-container *ngIf="tab === 'enquiries' && activeCount > 0 && activeStatus !== 'error'">
+      <p class="el-summary" aria-live="polite">
+        Showing {{ visibleEnquiries.length }} of {{ activeCount }}
+        {{ activeCount === 1 ? "enquiry" : "enquiries" }}
+      </p>
+
+      <div class="el-list">
+        <article
+          class="el-card"
+          *ngFor="let e of visibleEnquiries; trackBy: trackByLead"
+          [class.unread]="e.isRead === false"
+        >
+          <header class="el-card-head">
+            <span class="el-avatar" aria-hidden="true">{{ initials(e.customerName) }}</span>
+            <div class="el-who">
+              <strong>{{ e.customerName || "Customer" }}</strong>
+              <small *ngIf="e.createdOn" [title]="e.createdOn | istDate: 'dd MMM yyyy, h:mm a'">
+                {{ e.createdOn | relativeTime }} · {{ e.createdOn | istDate }}
+              </small>
+            </div>
+            <div class="el-badges">
+              <span class="el-badge el-badge-new" *ngIf="e.isRead === false">Unread</span>
+              <span
+                class="el-badge el-badge-code"
+                *ngIf="e.status !== null"
+                title="Status code from the Claxified API"
+                >Status {{ e.status }}</span
+              >
+            </div>
+          </header>
+
+          <div class="el-about" *ngIf="offeringNameFor(e) || e.offeringId || e.offeringType">
+            <span class="material-icons-outlined" aria-hidden="true">sell</span>
+            <span>
+              About
+              <strong *ngIf="offeringNameFor(e) as name; else noName">{{ name }}</strong>
+              <ng-template #noName>
+                <strong *ngIf="e.offeringId">offering #{{ e.offeringId }}</strong>
+                <strong *ngIf="!e.offeringId">a {{ e.offeringType | lowercase }}</strong>
+              </ng-template>
+            </span>
+            <span class="el-type" *ngIf="e.offeringType">{{ e.offeringType }}</span>
+          </div>
+
+          <div class="el-body" *ngIf="e.message">
+            <p
+              class="el-text"
+              [class.clamped]="isLong(e.message) && !expanded.has('e' + e.id)"
+            >{{ e.message }}</p>
+            <button
+              type="button"
+              class="el-more"
+              *ngIf="isLong(e.message)"
+              (click)="toggleExpanded('e' + e.id)"
+              [attr.aria-expanded]="expanded.has('e' + e.id)"
+            >
+              {{ expanded.has("e" + e.id) ? "Show less" : "Show more" }}
+            </button>
+          </div>
+          <p class="el-text el-muted" *ngIf="!e.message">No message was added.</p>
+
+          <footer class="el-contact" *ngIf="e.mobileNo || e.email">
+            <a class="el-chip" *ngIf="telHref(e.mobileNo)" [href]="telHref(e.mobileNo)">
+              <span class="material-icons-outlined" aria-hidden="true">call</span>
+              {{ formatMobile(e.mobileNo) }}
+            </a>
+            <a class="el-chip" *ngIf="e.email" [href]="mailHref(e.email)">
+              <span class="material-icons-outlined" aria-hidden="true">mail_outline</span>
+              <span class="el-ellipsis">{{ e.email }}</span>
+            </a>
+          </footer>
+        </article>
+      </div>
+
+      <div class="el-none" *ngIf="!visibleEnquiries.length">
+        <span class="material-icons-outlined" aria-hidden="true">search_off</span>
+        <p>No enquiries match your search or filter.</p>
+        <button type="button" class="el-link" (click)="clearSearch(); readFilter = 'all'">
+          Show all enquiries
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- ================= Quote requests ================= -->
+    <ng-container *ngIf="tab === 'quotes' && activeCount > 0 && activeStatus !== 'error'">
+      <p class="el-summary" aria-live="polite">
+        Showing {{ visibleQuotes.length }} of {{ activeCount }}
+        {{ activeCount === 1 ? "quote request" : "quote requests" }}
+      </p>
+
+      <div class="el-list">
+        <article
+          class="el-card"
+          *ngFor="let q of visibleQuotes; trackBy: trackByLead"
+          [class.unread]="q.isRead === false"
+        >
+          <header class="el-card-head">
+            <span class="el-avatar el-avatar-quote" aria-hidden="true">{{
+              initials(q.customerName)
+            }}</span>
+            <div class="el-who">
+              <strong>{{ q.customerName || "Customer" }}</strong>
+              <small *ngIf="q.createdOn" [title]="q.createdOn | istDate: 'dd MMM yyyy, h:mm a'">
+                Requested {{ q.createdOn | relativeTime }} · {{ q.createdOn | istDate }}
+              </small>
+            </div>
+            <div class="el-badges">
+              <span class="el-badge el-badge-new" *ngIf="q.isRead === false">Unread</span>
+              <span class="el-badge el-badge-done" *ngIf="q.businessResponse">Responded</span>
+              <span
+                class="el-badge el-badge-code"
+                *ngIf="q.status !== null"
+                title="Status code from the Claxified API"
+                >Status {{ q.status }}</span
+              >
+            </div>
+          </header>
+
+          <div class="el-body" *ngIf="q.requirementDetails">
+            <span class="el-label">Requirement</span>
+            <p
+              class="el-text"
+              [class.clamped]="isLong(q.requirementDetails) && !expanded.has('q' + q.id)"
+            >{{ q.requirementDetails }}</p>
+            <button
+              type="button"
+              class="el-more"
+              *ngIf="isLong(q.requirementDetails)"
+              (click)="toggleExpanded('q' + q.id)"
+              [attr.aria-expanded]="expanded.has('q' + q.id)"
+            >
+              {{ expanded.has("q" + q.id) ? "Show less" : "Show more" }}
+            </button>
+          </div>
+
+          <dl class="el-facts" *ngIf="q.quantity !== null || q.expectedBudget !== null || q.requiredBy">
+            <div *ngIf="q.quantity !== null">
+              <dt>Quantity</dt>
+              <dd>{{ q.quantity | number }}</dd>
+            </div>
+            <div *ngIf="q.expectedBudget !== null">
+              <dt>Expected budget</dt>
+              <dd>{{ formatBudget(q.expectedBudget) }}</dd>
+            </div>
+            <div *ngIf="q.requiredBy">
+              <dt>Required by</dt>
+              <dd>{{ q.requiredBy | istDate }}</dd>
+            </div>
+          </dl>
+
+          <div class="el-response" *ngIf="q.businessResponse">
+            <span class="el-label">
+              <span class="material-icons-outlined" aria-hidden="true">reply</span>
+              Your response
+              <ng-container *ngIf="q.respondedOn">· {{ q.respondedOn | istDate }}</ng-container>
+            </span>
+            <p class="el-text">{{ q.businessResponse }}</p>
+          </div>
+
+          <footer class="el-contact" *ngIf="q.mobileNo || q.email">
+            <a class="el-chip" *ngIf="telHref(q.mobileNo)" [href]="telHref(q.mobileNo)">
+              <span class="material-icons-outlined" aria-hidden="true">call</span>
+              {{ formatMobile(q.mobileNo) }}
+            </a>
+            <a class="el-chip" *ngIf="q.email" [href]="mailHref(q.email)">
+              <span class="material-icons-outlined" aria-hidden="true">mail_outline</span>
+              <span class="el-ellipsis">{{ q.email }}</span>
+            </a>
+          </footer>
+        </article>
+      </div>
+
+      <div class="el-none" *ngIf="!visibleQuotes.length">
+        <span class="material-icons-outlined" aria-hidden="true">search_off</span>
+        <p>No quote requests match your search or filter.</p>
+        <button type="button" class="el-link" (click)="clearSearch(); readFilter = 'all'">
+          Show all quote requests
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</section>

@@ -17,6 +17,7 @@ import { AdminOverviewComponent } from './components/admin-overview/admin-overvi
 import { AttributeMappingComponent } from './components/attribute-mapping/attribute-mapping.component';
 import { SavedItemsComponent } from './components/saved-items/saved-items.component';
 import { MyAnalyticsComponent } from './components/my-analytics/my-analytics.component';
+import { EnquiriesLeadsComponent } from './components/enquiries-leads/enquiries-leads.component';
 import { BusinessAnalyticsModule } from '../business/business-analytics.module';
 
 @NgModule({
@@ -32,6 +33,7 @@ import { BusinessAnalyticsModule } from '../business/business-analytics.module';
     AttributeMappingComponent,
     SavedItemsComponent,
     MyAnalyticsComponent,
+    EnquiriesLeadsComponent,
   ],
   imports: [
     CommonModule,

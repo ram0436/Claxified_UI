@@ -599,3 +599,12 @@ mat-dialog-content.form-scroll {
     max-height: none !important;
   }
 }
+
+/* Searchable category / sub category dropdowns (same spacing as the fields) */
+.reg-select {
+  margin-bottom: 10px;
+  --ss-border: var(--line);
+  --ss-focus: var(--focus);
+  --ss-ink: var(--ink);
+  --ss-muted: var(--muted);
+}

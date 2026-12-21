@@ -1,8 +1,10 @@
-import { Component, Inject, OnDestroy } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { BusinessService } from '../../service/business.service';
+import { LeadCustomerService } from '../../service/lead-customer.service';
 import {
   BusinessLeadDialogData,
   BusinessLeadDialogResult,
@@ -11,6 +13,7 @@ import {
   BusinessLeadFormValue,
   BusinessLeadMode,
   LEAD_MESSAGE_MAX_LENGTH,
+  LeadCustomer,
   LeadSubmitOutcome,
   buildBusinessEnquiryPayload,
   buildBusinessQuoteRequestPayload,
@@ -18,7 +21,7 @@ import {
   emptyLeadForm,
   leadErrorMessage,
   leadSuccessFallback,
-  normalizeLeadMobile,
+  missingProfileMessage,
   normalizeLeadText,
   todayIsoDate,
   validateLeadForm,
@@ -32,6 +35,12 @@ import {
  *   enquiry -> POST Business/create-business-enquiry
  *   quote   -> POST Business/create-business-quote-request
  *
+ * The dialog is opened only for a logged-in user (BusinessLeadDialogService
+ * shows the login popup first). Name and mobile number are read from that
+ * user's Claxified profile and are read-only; `userId` is the logged-in
+ * user's id. When the profile lacks a name or a valid mobile number the form
+ * says so and links to My Claxified Settings instead of sending empty values.
+ *
  * Success is shown only after the API answers 2xx (and does not say
  * `success: false`). On failure the entered values are kept so the user can
  * retry. Submissions are blocked while one is in flight.
@@ -41,7 +50,7 @@ import {
   templateUrl: './business-enquiry.component.html',
   styleUrls: ['./business-enquiry.component.css'],
 })
-export class BusinessEnquiryComponent implements OnDestroy {
+export class BusinessEnquiryComponent implements OnInit, OnDestroy {
   readonly mode: BusinessLeadMode;
   readonly businessName: string;
   readonly offeringName: string;
@@ -56,15 +65,25 @@ export class BusinessEnquiryComponent implements OnDestroy {
   submitting = false;
   sent = false;
   successMessage = '';
+  /** The logged-in customer (name / mobile / user id), once loaded. */
+  customer: LeadCustomer | null = null;
+  profileLoading = false;
+  /** Loading the profile failed (network / server). */
+  profileError = '';
+  /** The profile lacks the name and / or a valid mobile number. */
+  profileMessage = '';
   /** Fields the user has left at least once (errors show after that). */
   private touched = new Set<BusinessLeadField>();
   private submitted = false;
   private sub?: Subscription;
+  private profileSub?: Subscription;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: BusinessLeadDialogData,
     private dialogRef: MatDialogRef<BusinessEnquiryComponent, BusinessLeadDialogResult>,
     private businessService: BusinessService,
+    private customerService: LeadCustomerService,
+    private router: Router,
   ) {
     this.mode = data.mode === 'quote' ? 'quote' : 'enquiry';
     this.businessName = normalizeLeadText(data.businessName);
@@ -76,8 +95,63 @@ export class BusinessEnquiryComponent implements OnDestroy {
     }
   }
 
+  ngOnInit(): void {
+    this.loadCustomer();
+  }
+
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.profileSub?.unsubscribe();
+  }
+
+  /** Reads the logged-in user's profile and fills name / mobile (/ email). */
+  loadCustomer(): void {
+    this.profileSub?.unsubscribe();
+    this.profileError = '';
+    this.profileMessage = '';
+    if (!this.customerService.isLoggedIn()) {
+      this.customer = null;
+      this.profileError = 'Your login has expired. Please close this form and log in again.';
+      return;
+    }
+    this.profileLoading = true;
+    this.profileSub = this.customerService
+      .loadCustomer()
+      .pipe(finalize(() => (this.profileLoading = false)))
+      .subscribe({
+        next: (customer) => {
+          this.customer = customer;
+          this.form.customerName = customer.name;
+          this.form.mobileNo = customer.mobileNo;
+          // Email stays editable; the profile's email is only a starting point.
+          if (!String(this.form.email || '').trim() && customer.email) {
+            this.form.email = customer.email;
+          }
+          this.profileMessage = missingProfileMessage(customer.missing);
+        },
+        error: () => {
+          this.customer = null;
+          this.profileError =
+            "We couldn't load your profile details. Please check your connection and try again.";
+        },
+      });
+  }
+
+  /** True once the profile is loaded and has a name and mobile number. */
+  get canSubmit(): boolean {
+    return (
+      !!this.customer &&
+      !this.profileLoading &&
+      !this.profileError &&
+      this.customer.missing.length === 0
+    );
+  }
+
+  /** Opens My Claxified Settings, where name and mobile number are edited. */
+  completeProfile(): void {
+    if (this.submitting) return;
+    this.dialogRef.close();
+    this.router.navigate(['/my-claxified/settings']);
   }
 
   get isQuote(): boolean {
@@ -117,19 +191,30 @@ export class BusinessEnquiryComponent implements OnDestroy {
     if (this.submitted || this.touched.size) this.validate();
   }
 
-  /** Mobile box: digits only, at most 10 (the +91 prefix is shown separately). */
-  onMobileInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const digits = normalizeLeadMobile(input.value).slice(0, 10);
-    if (input.value !== digits) input.value = digits;
-    this.form.mobileNo = digits;
-    this.onChange();
-  }
-
   submit(): void {
     if (this.submitting || this.sent) return; // no duplicate submissions
     this.submitted = true;
     this.formError = '';
+
+    // Name / mobile / user id must come from the logged-in profile: never
+    // send empty or typed-in values.
+    const customer = this.customer;
+    if (!customer || !this.canSubmit) {
+      this.formError =
+        this.profileMessage ||
+        this.profileError ||
+        'Please wait while we load your profile details.';
+      return;
+    }
+    // The session must still be the one the profile was loaded for.
+    const sessionUserId = currentLeadUserId(this.storage());
+    if (!this.customerService.isLoggedIn() || sessionUserId !== customer.userId) {
+      this.formError = 'Your login has changed. Please close this form and try again.';
+      return;
+    }
+    this.form.customerName = customer.name;
+    this.form.mobileNo = customer.mobileNo;
+
     if (!this.validate()) {
       this.focusFirstError();
       return;
@@ -137,16 +222,17 @@ export class BusinessEnquiryComponent implements OnDestroy {
 
     const ctx = {
       businessId: Number(this.data.businessId),
-      userId: currentLeadUserId(this.storage()),
+      userId: customer.userId,
       offeringId: this.data.offeringId ?? null,
     };
-    const request$: Observable<LeadSubmitOutcome> = this.isQuote
-      ? this.businessService.createBusinessQuoteRequest(
-          buildBusinessQuoteRequestPayload(this.form, ctx),
-        )
-      : this.businessService.createBusinessEnquiry(
-          buildBusinessEnquiryPayload(this.form, ctx),
-        );
+    let request$: Observable<LeadSubmitOutcome>;
+    if (this.isQuote) {
+      const payload = buildBusinessQuoteRequestPayload(this.form, ctx);
+      request$ = this.businessService.createBusinessQuoteRequest(payload);
+    } else {
+      const payload = buildBusinessEnquiryPayload(this.form, ctx);
+      request$ = this.businessService.createBusinessEnquiry(payload);
+    }
 
     this.submitting = true;
     this.dialogRef.disableClose = true;
@@ -188,9 +274,8 @@ export class BusinessEnquiryComponent implements OnDestroy {
   }
 
   private focusFirstError(): void {
+    // Name and mobile are read-only (profile), so focus starts at email.
     const order: BusinessLeadField[] = [
-      'customerName',
-      'mobileNo',
       'email',
       'details',
       'quantity',

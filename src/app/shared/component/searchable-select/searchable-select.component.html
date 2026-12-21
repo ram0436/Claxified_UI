@@ -1,0 +1,134 @@
+<button
+  #trigger
+  type="button"
+  class="ss-trigger"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  [id]="uid + '-trigger'"
+  [class.is-open]="isOpen"
+  [class.is-invalid]="invalid"
+  [class.has-value]="!!displayText"
+  [disabled]="isDisabled"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="isOpen"
+  [attr.aria-controls]="isOpen ? uid + '-listbox' : null"
+  [attr.aria-label]="ariaLabel || null"
+  [attr.aria-labelledby]="ariaLabelledby ? ariaLabelledby + ' ' + uid + '-value' : null"
+  [attr.aria-invalid]="invalid || null"
+  (click)="toggle()"
+  (keydown)="onTriggerKeydown($event)"
+>
+  <span class="ss-icon material-icons-outlined" *ngIf="icon" aria-hidden="true">{{ icon }}</span>
+  <span class="ss-value" [id]="uid + '-value'" [class.ss-placeholder]="!displayText">
+    {{ displayText || (loading ? loadingText : placeholder) }}
+  </span>
+  <span class="ss-badge" *ngIf="multiple && selectedLabels.length > 1" aria-hidden="true">{{
+    selectedLabels.length
+  }}</span>
+  <span class="ss-spinner" *ngIf="loading" aria-hidden="true"></span>
+  <span class="ss-caret material-icons-outlined" aria-hidden="true">expand_more</span>
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="isOpen"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayWidth]="panelWidth"
+  [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+  [cdkConnectedOverlayPush]="true"
+  cdkConnectedOverlayPanelClass="ss-overlay-pane"
+  (attach)="onAttached()"
+  (detach)="onDetached()"
+  (overlayOutsideClick)="onOutsideClick($event)"
+  (overlayKeydown)="onOverlayKeydown($event)"
+>
+  <div class="ss-panel" [id]="uid + '-panel'">
+    <div class="ss-search">
+      <span class="material-icons-outlined" aria-hidden="true">search</span>
+      <input
+        #searchInput
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        spellcheck="false"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="true"
+        [attr.aria-controls]="uid + '-listbox'"
+        [attr.aria-activedescendant]="activeOptionId"
+        [attr.aria-label]="searchPlaceholder"
+        [placeholder]="searchPlaceholder"
+        [value]="query"
+        (input)="onQueryInput($any($event.target).value)"
+        (keydown)="onSearchKeydown($event)"
+      />
+      <button
+        type="button"
+        class="ss-clear"
+        *ngIf="query"
+        aria-label="Clear search"
+        (mousedown)="keepFocus($event)"
+        (click)="clearQuery()"
+      >
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <div class="ss-status" *ngIf="loading" role="status">
+      <span class="ss-spinner" aria-hidden="true"></span>
+      {{ loadingText }}
+    </div>
+
+    <div class="ss-status ss-status-error" *ngIf="!loading && error" role="alert">
+      <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+      <span class="ss-status-text">{{ error }}</span>
+      <button type="button" class="ss-link" (click)="retry.emit()">Retry</button>
+    </div>
+
+    <ng-container *ngIf="!loading && !error">
+      <div class="ss-status" *ngIf="!allOptions.length">{{ emptyText }}</div>
+      <div class="ss-status" *ngIf="allOptions.length && !filtered.length" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">search_off</span>
+        {{ noResultsMessage }}
+      </div>
+
+      <ul
+        class="ss-list"
+        role="listbox"
+        [id]="uid + '-listbox'"
+        [attr.aria-multiselectable]="multiple || null"
+        [attr.aria-label]="ariaLabel || placeholder"
+        *ngIf="filtered.length"
+      >
+        <li
+          *ngFor="let option of filtered; let i = index; trackBy: trackByValue"
+          role="option"
+          class="ss-option"
+          [id]="optionId(i)"
+          [class.is-active]="i === activeIndex"
+          [class.is-selected]="isSelected(option)"
+          [attr.aria-selected]="isSelected(option)"
+          (mousedown)="keepFocus($event)"
+          (mouseenter)="activeIndex = i"
+          (click)="choose(option)"
+        >
+          <span class="ss-check" *ngIf="multiple" aria-hidden="true">
+            <span class="material-icons-outlined" *ngIf="isSelected(option)">check</span>
+          </span>
+          <span class="ss-option-label">{{ labelOf(option) }}</span>
+          <span
+            class="ss-tick material-icons-outlined"
+            *ngIf="!multiple && isSelected(option)"
+            aria-hidden="true"
+            >check</span
+          >
+        </li>
+      </ul>
+    </ng-container>
+
+    <div class="ss-foot" *ngIf="multiple && !loading && !error && allOptions.length">
+      <span>{{ selectedLabels.length }} selected</span>
+      <button type="button" class="ss-done" (click)="close(true)">Done</button>
+    </div>
+  </div>
+</ng-template>

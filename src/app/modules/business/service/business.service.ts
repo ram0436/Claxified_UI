@@ -70,6 +70,12 @@ import {
   LeadSubmitOutcome,
   readLeadResponse,
 } from '../model/business-enquiry';
+import {
+  ReceivedEnquiry,
+  ReceivedQuote,
+  readReceivedEnquiries,
+  readReceivedQuotes,
+} from '../model/business-lead-inbox';
 
 /**
  * Encodes query values with encodeURIComponent. Angular's default codec leaves
@@ -265,6 +271,28 @@ export class BusinessService {
         responseType: 'text',
       })
       .pipe(map((body) => readLeadResponse(body)));
+  }
+
+  /**
+   * GET Business/business-enquiry/{businessId}: enquiries the business
+   * received. No response schema is published, so the body is read as text
+   * and parsed by readReceivedEnquiries() (newest first).
+   */
+  getBusinessEnquiries(businessId: number): Observable<ReceivedEnquiry[]> {
+    return this.http
+      .get(`${this.baseUrl}Business/business-enquiry/${businessId}`, {
+        responseType: 'text',
+      })
+      .pipe(map((body) => readReceivedEnquiries(body, businessId)));
+  }
+
+  /** GET Business/business-quote/{businessId}: quote requests the business received. */
+  getBusinessQuoteRequests(businessId: number): Observable<ReceivedQuote[]> {
+    return this.http
+      .get(`${this.baseUrl}Business/business-quote/${businessId}`, {
+        responseType: 'text',
+      })
+      .pipe(map((body) => readReceivedQuotes(body, businessId)));
   }
 
   // ---------- Search ----------
