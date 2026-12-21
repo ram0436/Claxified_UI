@@ -51,6 +51,7 @@ import { BusinessOfferingQuickviewComponent } from './components/business-offeri
 import { BusinessOfferingDetailComponent } from './components/business-offering-detail/business-offering-detail.component';
 import { BusinessAnalyticsModule } from './business-analytics.module';
 
+import { SearchableSelectComponent } from 'src/app/shared/component/searchable-select/searchable-select.component';
 @NgModule({
   declarations: [
     BusinessLayoutComponent,
@@ -105,6 +106,7 @@ import { BusinessAnalyticsModule } from './business-analytics.module';
     MatNativeDateModule,
     BusinessAnalyticsModule,
     LocationModule,
+    SearchableSelectComponent,
   ],
   providers: [{ provide: MAT_DATE_LOCALE, useValue: 'en-IN' }],
 })

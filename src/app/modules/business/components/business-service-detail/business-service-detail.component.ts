@@ -13,7 +13,12 @@ import {
   BusinessOfferingAnalyticsEventType,
 } from '../../model/business-analytics';
 import { OfferingPageService } from '../../service/offering-page.service';
-import { BusinessLeadDialogService } from '../../service/business-lead-dialog.service';
+import {
+  BusinessLeadDialogService,
+  ENQUIRY_ERROR_SNACKBAR,
+} from '../../service/business-lead-dialog.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { itemIdFromRoute } from '../../model/business-enquiry';
 import {
   openPhoneCall,
   openWhatsAppChat,
@@ -76,6 +81,7 @@ export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
     private tracker: BusinessAnalyticsTracker,
     private offeringPage: OfferingPageService,
     private leadDialog: BusinessLeadDialogService,
+    private snackBar: MatSnackBar,
   ) {}
 
   ngOnInit(): void {
@@ -304,15 +310,21 @@ export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
         BusinessAnalyticsEventType.Enquiry,
       );
     }
-    this.leadDialog.open({
-      mode: 'enquiry',
-      businessId: Number(this.service.businessId),
-      businessName: this.businessName,
-      // Product / service ids are not BusinessOffering ids: the name goes in
-      // the message and offeringId stays unset.
-      offeringId: null,
-      offeringName: this.service.serviceName,
-    });
+    // offeringId = this service's id: the URL's :serviceId, checked against
+    // the loaded service.
+    const result = this.leadDialog.openEnquiry(
+      {
+        kind: 'service',
+        record: this.service,
+        routeId: itemIdFromRoute('service', this.params ?? this.route.snapshot.paramMap),
+      },
+      {
+        businessId: Number(this.service.businessId),
+        businessName: this.businessName,
+        offeringName: this.service.serviceName,
+      },
+    );
+    if (result.error) this.snackBar.open(result.error, 'Close', ENQUIRY_ERROR_SNACKBAR);
   }
 
   /** Request a Quote dialog (POST Business/create-business-quote-request). */

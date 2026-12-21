@@ -478,3 +478,24 @@
     overflow: visible;
   }
 }
+
+/* Why the login is needed (e.g. "Log in to send your enquiry"). */
+.form-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -12px 0 20px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3effe;
+  color: #3f2a8c;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.form-reason .mat-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  margin-top: 1px;
+}

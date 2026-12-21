@@ -5,13 +5,13 @@ import { OverviewComponent } from './components/overview/overview.component';
 import { MyListingsComponent } from './components/my-listings/my-listings.component';
 import { MyBusinessesComponent } from './components/my-businesses/my-businesses.component';
 import { SettingsComponent } from './components/settings/settings.component';
-import { ComingSoonComponent } from './components/coming-soon/coming-soon.component';
 import { PackagesBillingComponent } from './components/packages-billing/packages-billing.component';
 import { AdminOverviewComponent } from './components/admin-overview/admin-overview.component';
 import { AuthGuard } from '../auth/authguard/authguard';
 import { AttributeMappingComponent } from './components/attribute-mapping/attribute-mapping.component';
 import { SavedItemsComponent } from './components/saved-items/saved-items.component';
 import { MyAnalyticsComponent } from './components/my-analytics/my-analytics.component';
+import { EnquiriesLeadsComponent } from './components/enquiries-leads/enquiries-leads.component';
 
 const routes: Routes = [
   {
@@ -32,15 +32,7 @@ const routes: Routes = [
         component: SavedItemsComponent,
         data: { mode: 'wishlist' },
       },
-      {
-        path: 'enquiries',
-        component: ComingSoonComponent,
-        data: {
-          title: 'Enquiries & Leads',
-          description:
-            'Manage and respond to enquiries, leads and messages from across Claxified.',
-        },
-      },
+      { path: 'enquiries', component: EnquiriesLeadsComponent },
       { path: 'analytics', component: MyAnalyticsComponent },
       { path: 'billing', component: PackagesBillingComponent },
       { path: 'settings', component: SettingsComponent },

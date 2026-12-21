@@ -2,9 +2,9 @@ import { Inject, Injectable } from '@angular/core';
 import { DOCUMENT, Location } from '@angular/common';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, ParamMap } from '@angular/router';
-import { Observable, catchError, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { BusinessService } from './business.service';
-import { BusinessViewDto } from '../model/Business';
+import { BusinessOfferingDto, BusinessViewDto } from '../model/Business';
 import {
   OfferingKind,
   buildOfferingPath,
@@ -72,6 +72,61 @@ export class OfferingPageService {
    * The URL slug is only trusted when it resolves to the offering's own
    * business; otherwise (edited / wrong GUID) the businessId wins.
    */
+  /**
+   * The BusinessOffering with exactly this id, for an offering detail page
+   * opened without router state (refresh, shared link, search engine).
+   *
+   * GET Business/business-offering has no `id` parameter (Swagger: businessId,
+   * subCategoryId, offeringType), so `?id=` is ignored and unrelated rows come
+   * back. A row is therefore accepted only when its id equals the URL id;
+   * otherwise the business from the URL ({...}-{tabRefGUID}) is loaded and
+   * its own offerings are searched (no sub category, then each of its sub
+   * categories - the calls the Analytics page makes). null when not found.
+   */
+  findOfferingById(id: number, params: ParamMap): Observable<BusinessOfferingDto | null> {
+    if (!Number.isInteger(id) || id <= 0) return of(null);
+    const exact = (rows: unknown): BusinessOfferingDto | null =>
+      ((Array.isArray(rows) ? rows : [rows]) as BusinessOfferingDto[]).find(
+        (o) => !!o && Number(o.id) === id,
+      ) ?? null;
+
+    return this.businessService.getBusinessOfferingById(id).pipe(
+      map((res) => exact(res)),
+      catchError(() => of(null)),
+      switchMap((found) => (found ? of(found) : this.findInUrlBusiness(id, params))),
+    );
+  }
+
+  private findInUrlBusiness(id: number, params: ParamMap): Observable<BusinessOfferingDto | null> {
+    const businessSlug = params.get('businessSlug');
+    if (!businessSlug) return of(null); // legacy /business/offering/:id
+    return this.businessService.getBusinessBySlug(extractUniqueSlug(businessSlug)).pipe(
+      catchError(() => of(null)),
+      switchMap((biz) => {
+        const businessId = Number(biz?.id);
+        if (!biz || !businessId) return of(null);
+        const subCategoryIds = ((biz.businessSubCategoryIds || []) as unknown[])
+          .map(Number)
+          .filter((n) => n > 0);
+        return forkJoin(
+          [null, ...subCategoryIds].map((subCategoryId) =>
+            this.businessService
+              .getBusinessOfferingsByBusinessId(businessId, subCategoryId, null)
+              .pipe(catchError(() => of([] as BusinessOfferingDto[]))),
+          ),
+        ).pipe(
+          map(
+            (lists) =>
+              lists
+                .flat()
+                .find((o) => !!o && Number(o.id) === id && Number(o.businessId) === businessId) ??
+              null,
+          ),
+        );
+      }),
+    );
+  }
+
   resolveBusiness(
     params: ParamMap,
     businessId: number,

@@ -47,80 +47,73 @@
     autocomplete="on"
   >
     <div class="lead-body">
-      <div class="lead-row">
+      <!-- Name and mobile come from the logged-in user's profile (read-only). -->
+      <div class="lead-profile-loading" *ngIf="profileLoading" role="status">
+        <span class="lead-spinner lead-spinner-dark" aria-hidden="true"></span>
+        Loading your details…
+      </div>
+
+      <div class="lead-notice lead-notice-error" *ngIf="profileError" role="alert">
+        <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+        <div>
+          <p>{{ profileError }}</p>
+          <button type="button" class="lead-link" (click)="loadCustomer()">
+            Try again
+          </button>
+        </div>
+      </div>
+
+      <div class="lead-notice" *ngIf="profileMessage" role="alert">
+        <span class="material-icons-outlined" aria-hidden="true">badge</span>
+        <div>
+          <p>{{ profileMessage }}</p>
+          <button type="button" class="lead-link" (click)="completeProfile()">
+            Complete your profile
+            <span class="material-icons-outlined" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="lead-row" *ngIf="customer">
         <div class="lead-field">
-          <label class="lead-label" [for]="fieldId('customerName')"
-            >Your name<span class="lead-req" aria-hidden="true">*</span></label
-          >
-          <input
-            class="lead-input"
-            type="text"
-            name="customerName"
-            autocomplete="name"
-            maxlength="100"
-            placeholder="Full name"
-            [id]="fieldId('customerName')"
-            [(ngModel)]="form.customerName"
-            [class.has-error]="errorFor('customerName')"
-            [attr.aria-invalid]="!!errorFor('customerName')"
-            [attr.aria-describedby]="
-              errorFor('customerName') ? fieldId('customerName-err') : null
-            "
-            aria-required="true"
-            [disabled]="submitting"
-            (ngModelChange)="onChange()"
-            (blur)="onBlur('customerName')"
-          />
-          <p
-            class="lead-error"
-            *ngIf="errorFor('customerName')"
-            [id]="fieldId('customerName-err')"
-          >
-            {{ errorFor("customerName") }}
-          </p>
+          <label class="lead-label" [for]="fieldId('customerName')">Your name</label>
+          <div class="lead-locked">
+            <input
+              class="lead-input lead-input-readonly"
+              type="text"
+              name="customerName"
+              readonly
+              aria-readonly="true"
+              [id]="fieldId('customerName')"
+              [value]="customer.name || 'Not added in your profile'"
+              [class.is-missing]="!customer.name"
+              [attr.aria-describedby]="fieldId('profile-note')"
+            />
+            <span class="material-icons-outlined lead-lock" aria-hidden="true">lock</span>
+          </div>
         </div>
 
         <div class="lead-field">
-          <label class="lead-label" [for]="fieldId('mobileNo')"
-            >Mobile number<span class="lead-req" aria-hidden="true"
-              >*</span
-            ></label
-          >
-          <div
-            class="lead-phone"
-            [class.has-error]="errorFor('mobileNo')"
-            [class.is-disabled]="submitting"
-          >
+          <label class="lead-label" [for]="fieldId('mobileNo')">Mobile number</label>
+          <div class="lead-phone lead-locked" [class.is-missing]="!customer.mobileNo">
             <span class="lead-phone-cc" aria-hidden="true">+91</span>
             <input
-              class="lead-input lead-phone-input"
+              class="lead-input lead-phone-input lead-input-readonly"
               type="tel"
               name="mobileNo"
-              inputmode="numeric"
-              autocomplete="tel-national"
-              maxlength="10"
-              placeholder="10-digit number"
+              readonly
+              aria-readonly="true"
               [id]="fieldId('mobileNo')"
-              [value]="form.mobileNo"
-              [attr.aria-invalid]="!!errorFor('mobileNo')"
-              [attr.aria-describedby]="
-                errorFor('mobileNo') ? fieldId('mobileNo-err') : null
-              "
-              aria-required="true"
-              [disabled]="submitting"
-              (input)="onMobileInput($event)"
-              (blur)="onBlur('mobileNo')"
+              [value]="customer.mobileNo || 'Not added'"
+              [attr.aria-describedby]="fieldId('profile-note')"
             />
+            <span class="material-icons-outlined lead-lock" aria-hidden="true">lock</span>
           </div>
-          <p
-            class="lead-error"
-            *ngIf="errorFor('mobileNo')"
-            [id]="fieldId('mobileNo-err')"
-          >
-            {{ errorFor("mobileNo") }}
-          </p>
         </div>
       </div>
+      <p class="lead-hint" *ngIf="customer" [id]="fieldId('profile-note')">
+        Name and mobile number are taken from your Claxified profile.
+      </p>
 
       <div class="lead-field">
         <label class="lead-label" [for]="fieldId('email')"
@@ -302,7 +295,7 @@
       <button
         type="submit"
         class="lead-btn lead-btn-primary"
-        [disabled]="submitting"
+        [disabled]="submitting || !canSubmit"
         [attr.aria-busy]="submitting"
       >
         <span class="lead-spinner" *ngIf="submitting" aria-hidden="true"></span>

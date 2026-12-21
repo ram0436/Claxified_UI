@@ -1,10 +1,4 @@
-import {
-  Component,
-  HostListener,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-} from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
@@ -24,10 +18,8 @@ import {
   toApiLocationId,
 } from 'src/app/shared/location/location.model';
 import { Overlay } from '@angular/cdk/overlay';
-import {
-  MAT_SELECT_SCROLL_STRATEGY,
-  MatSelect,
-} from '@angular/material/select';
+import { MAT_SELECT_SCROLL_STRATEGY } from '@angular/material/select';
+import { Subscription } from 'rxjs';
 
 export function selectRepositionScrollStrategy(overlay: Overlay) {
   return () => overlay.scrollStrategies.reposition();
@@ -47,28 +39,9 @@ export function selectRepositionScrollStrategy(overlay: Overlay) {
   ],
 })
 export class BusinessLoginComponent implements OnInit, OnDestroy {
-  @ViewChild('subCategorySelect') subCategorySelect?: MatSelect;
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent) {
-    if (!this.subCategorySelect || !this.subCategorySelect.panelOpen) {
-      return;
-    }
-
-    const target = event.target as HTMLElement;
-
-    // Was the click inside the select trigger itself?
-    const triggerEl = this.subCategorySelect._elementRef.nativeElement;
-    const clickedTrigger = triggerEl.contains(target);
-
-    // Was the click inside the overlay panel (checkboxes/options)?
-    const panelEl = document.querySelector('.subcategory-select-panel');
-    const clickedPanel = panelEl ? panelEl.contains(target) : false;
-
-    if (!clickedTrigger && !clickedPanel) {
-      this.subCategorySelect.close();
-    }
-  }
+  // Category and sub category use <app-searchable-select>: it closes on an
+  // outside click, Escape or a second click on the field without selecting
+  // anything, so the old document-click workaround for mat-select is gone.
 
   // ===================== BASIC DETAILS =====================
 
@@ -139,6 +112,11 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
   businessTypes: any[] = [];
   sellerTypes: any[] = [];
   dropdownDataLoading: boolean = true;
+  categoriesLoading: boolean = false;
+  categoriesError: string = '';
+  subCategoriesLoading: boolean = false;
+  subCategoriesError: string = '';
+  private subCategoriesSub?: Subscription;
 
   // ===================== PINCODE DATA =====================
 
@@ -173,24 +151,47 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
       }
     };
 
-    this.businessService.getBusinessCategories().subscribe((data: any) => {
-      this.businessCategories = data;
-      done();
+    this.loadBusinessCategories(done);
+
+    this.businessService.getBusinessTypes().subscribe({
+      next: (data: any) => {
+        this.businessTypes = data;
+        done();
+      },
+      error: () => done(),
     });
 
-    this.businessService.getBusinessTypes().subscribe((data: any) => {
-      this.businessTypes = data;
-      done();
+    this.businessService.getSellerTypes().subscribe({
+      next: (data: any) => {
+        this.sellerTypes = data;
+        done();
+      },
+      error: () => done(),
     });
+  }
 
-    this.businessService.getSellerTypes().subscribe((data: any) => {
-      this.sellerTypes = data;
-      done();
+  /** GET business categories (also the category dropdown's Retry). */
+  loadBusinessCategories(done?: () => void) {
+    this.categoriesLoading = true;
+    this.categoriesError = '';
+    this.businessService.getBusinessCategories().subscribe({
+      next: (data: any) => {
+        this.businessCategories = Array.isArray(data) ? data : [];
+        this.categoriesLoading = false;
+        done?.();
+      },
+      error: () => {
+        this.businessCategories = [];
+        this.categoriesLoading = false;
+        this.categoriesError = "Couldn't load categories.";
+        done?.();
+      },
     });
   }
 
   ngOnDestroy() {
     clearInterval(this.resendTimer);
+    this.subCategoriesSub?.unsubscribe();
   }
 
   // ===================== VALIDATORS =====================
@@ -279,32 +280,59 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
 
   // ===================== CATEGORY / SUB CATEGORY =====================
 
+  /**
+   * Runs only when the user picks a different category (closing the
+   * dropdown without a pick changes nothing). Sub categories belong to one
+   * category, so the previous picks no longer apply and are cleared.
+   */
   onBusinessCategoryChange() {
     this.selectedBusinessSubCategoryIds = [];
     this.businessSubCategories = [];
     this.businessSubCategoryErrorMessage = false;
+    if (this.businessCategoryId) this.businessCategoryErrorMessage = false;
+    this.loadSubCategories();
+  }
 
-    if (!this.businessCategoryId) {
+  /** GET sub categories of the selected category (also the dropdown's Retry). */
+  loadSubCategories() {
+    this.subCategoriesSub?.unsubscribe();
+    this.subCategoriesError = '';
+    this.subCategoriesLoading = false;
+
+    const categoryId = this.businessCategoryId;
+    if (!categoryId) {
       return;
     }
 
-    this.businessService
-      .getBusinessSubCategories(this.businessCategoryId)
+    this.subCategoriesLoading = true;
+    this.subCategoriesSub = this.businessService
+      .getBusinessSubCategories(categoryId)
       .subscribe({
         next: (data: any) => {
-          this.businessSubCategories = data || [];
+          // Ignore a late answer for a category that is no longer selected.
+          if (categoryId !== this.businessCategoryId) return;
+          this.businessSubCategories = Array.isArray(data) ? data : [];
+          this.subCategoriesLoading = false;
         },
-        error: (error) => {
+        error: () => {
+          if (categoryId !== this.businessCategoryId) return;
           this.businessSubCategories = [];
+          this.subCategoriesLoading = false;
+          this.subCategoriesError = "Couldn't load sub categories.";
         },
       });
   }
 
+  /**
+   * Picks changed. A required-field error is cleared once something is
+   * picked; an empty selection is reported when the form is submitted
+   * (sendOTP), not while the user is still choosing.
+   */
   onBusinessSubCategoryChange(selectedIds: number[]): void {
-    this.selectedBusinessSubCategoryIds = selectedIds;
-
-    this.businessSubCategoryErrorMessage =
-      this.selectedBusinessSubCategoryIds.length === 0;
+    this.selectedBusinessSubCategoryIds = selectedIds || [];
+    if (this.selectedBusinessSubCategoryIds.length) {
+      this.businessSubCategoryErrorMessage = false;
+    }
   }
 
   // ===================== STEP 1 -> STEP 2 =====================

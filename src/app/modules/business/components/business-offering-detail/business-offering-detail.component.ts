@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Observable, Subscription, map, of } from 'rxjs';
+import { Observable, Subscription, of } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
 import {
   BusinessOfferingDto,
@@ -19,7 +19,11 @@ import {
 import { OfferingWishlistService } from '../../service/offering-wishlist.service';
 import { BusinessAnalyticsTracker } from '../../service/business-analytics-tracker.service';
 import { OfferingPageService } from '../../service/offering-page.service';
-import { BusinessLeadDialogService } from '../../service/business-lead-dialog.service';
+import {
+  BusinessLeadDialogService,
+  ENQUIRY_ERROR_SNACKBAR,
+} from '../../service/business-lead-dialog.service';
+import { itemIdFromRoute } from '../../model/business-enquiry';
 import {
   openPhoneCall,
   openWhatsAppChat,
@@ -76,11 +80,11 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
         ? state.offering
         : null;
 
+    // Without router state, load the record whose id is exactly the URL :id
+    // (the by-id API call alone can return unrelated rows).
     const parent$: Observable<BusinessOfferingDto | null> = fromState
       ? of(fromState)
-      : this.businessService
-          .getBusinessOfferingById(id)
-          .pipe(map((res: any) => (Array.isArray(res) ? res[0] : res) ?? null));
+      : this.offeringPage.findOfferingById(id, this.route.snapshot.paramMap);
 
     const sub = parent$.subscribe(
       (offering) => {
@@ -238,13 +242,20 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
         BusinessAnalyticsEventType.Enquiry,
       );
     }
-    this.leadDialog.open({
-      mode: 'enquiry',
-      businessId: Number(this.offering.businessId),
-      businessName: this.businessName,
-      offeringId: this.offering.id,
-      offeringName: this.offering.name,
-    });
+    // The URL's :id is the BusinessOffering id; it must match the record.
+    const result = this.leadDialog.openEnquiry(
+      {
+        kind: 'offering',
+        record: this.offering,
+        routeId: itemIdFromRoute('offering', this.route.snapshot.paramMap),
+      },
+      {
+        businessId: Number(this.offering.businessId),
+        businessName: this.businessName,
+        offeringName: this.offering.name,
+      },
+    );
+    if (result.error) this.snackBar.open(result.error, 'Close', ENQUIRY_ERROR_SNACKBAR);
   }
 
   /** Request a Quote dialog (POST Business/create-business-quote-request). */

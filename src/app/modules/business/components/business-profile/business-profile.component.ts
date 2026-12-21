@@ -45,7 +45,11 @@ import {
 import { SeoService } from 'src/app/shared/service/seo.service';
 import { businessSeoKey } from 'src/app/shared/enum/SeoEntity';
 import { BusinessClaimComponent } from '../business-claim/business-claim.component';
-import { BusinessLeadDialogService } from '../../service/business-lead-dialog.service';
+import {
+  BusinessLeadDialogService,
+  ENQUIRY_ERROR_SNACKBAR,
+} from '../../service/business-lead-dialog.service';
+import { EnquirySubject } from '../../model/business-enquiry';
 import {
   BusinessClaimDialogData,
   BusinessClaimDialogResult,
@@ -877,15 +881,33 @@ export class BusinessProfileComponent implements OnInit {
       );
     }
     this.trackBusiness(BusinessAnalyticsEventType.Enquiry);
-    this.leadDialog.open({
-      mode: 'enquiry',
+    const result = this.leadDialog.openEnquiry(this.enquirySubject(card), {
       businessId: Number(this.business?.id),
       businessName: this.business?.businessName || '',
-      // Only generic offerings use BusinessOffering ids; products and services
-      // have their own id sequences, so their name travels in the message.
-      offeringId: card.kind === 'offering' ? card.refId : null,
       offeringName: card.name,
     });
+    if (result.error) this.snackBar.open(result.error, 'Close', ENQUIRY_ERROR_SNACKBAR);
+  }
+
+  /**
+   * What an enquiry from a card is about, with the card's loaded record; the
+   * record's own id (offering, product or service id) becomes offeringId.
+   * See resolveEnquiryOfferingId.
+   */
+  private enquirySubject(card: OfferingCard): EnquirySubject {
+    if (card.kind === 'offering') {
+      return {
+        kind: 'offering',
+        record: this.offerings.find((o) => o.id === card.refId) ?? null,
+      };
+    }
+    return {
+      kind: card.kind,
+      record:
+        card.kind === 'product'
+          ? this.rawProducts.find((p) => p.id === card.refId) ?? null
+          : this.rawServices.find((s) => s.id === card.refId) ?? null,
+    };
   }
 
   closeAnalytics(): void {

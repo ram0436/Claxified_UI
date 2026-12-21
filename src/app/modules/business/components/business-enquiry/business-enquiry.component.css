@@ -310,6 +310,112 @@
   }
 }
 
+/* ---------- logged-in customer (read-only) ---------- */
+.lead-locked {
+  position: relative;
+}
+.lead-input-readonly,
+.lead-input-readonly:focus {
+  padding-right: 34px;
+  background: #f6f7fb;
+  color: var(--lead-ink);
+  font-weight: 600;
+  cursor: default;
+}
+.lead-input-readonly:focus-visible {
+  outline: 2px solid var(--lead-accent);
+  outline-offset: 1px;
+}
+.lead-phone.lead-locked {
+  background: #f6f7fb;
+}
+.lead-phone.lead-locked .lead-input-readonly {
+  background: transparent;
+}
+.lead-input-readonly.is-missing,
+.lead-phone.is-missing .lead-input-readonly {
+  color: var(--lead-error);
+  font-weight: 500;
+  font-style: italic;
+}
+.lead-lock {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: #9aa5b1;
+  pointer-events: none;
+}
+.lead-hint {
+  margin: -6px 0 14px;
+  color: var(--lead-muted);
+  font-size: 12px;
+}
+.lead-profile-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f6f7fb;
+  color: var(--lead-muted);
+  font-size: 13px;
+}
+.lead-spinner-dark {
+  border-color: rgba(109, 61, 246, 0.2);
+  border-top-color: var(--lead-accent);
+}
+.lead-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #ffd8a8;
+  border-radius: 10px;
+  background: #fff8ec;
+  color: #7a4a00;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.lead-notice-error {
+  border-color: #f5c2c2;
+  background: #fdf1f1;
+  color: var(--lead-error);
+}
+.lead-notice > .material-icons-outlined {
+  flex: none;
+  font-size: 20px;
+}
+.lead-notice p {
+  margin: 0 0 6px;
+}
+.lead-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lead-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lead-link .material-icons-outlined {
+  font-size: 16px;
+}
+.lead-link:hover {
+  text-decoration: underline;
+}
+.lead-link:focus-visible {
+  outline: 2px solid var(--lead-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* ---------- success ---------- */
 .lead-success {
   display: flex;

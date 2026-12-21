@@ -1,11 +1,31 @@
-import { Component } from '@angular/core';
+import { Component, Inject, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { UserService } from '../../service/user.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NgForm } from '@angular/forms';
 import { AnalyticsService } from '../../../../services/analytics.service';
+
+/**
+ * Optional data for the login popup. Without it the popup behaves as before:
+ * after a successful login it navigates to My Claxified.
+ */
+export interface LoginDialogData {
+  /**
+   * Stay on the current page after login (no redirect) so the caller can
+   * continue what the user started, e.g. open the Enquiry form.
+   */
+  stayOnPage?: boolean;
+  /** Short line shown under the heading, e.g. why login is needed. */
+  reason?: string;
+}
+
+/** What the popup closes with after a successful login. */
+export interface LoginDialogResult {
+  loggedIn: true;
+  userId: number;
+}
 
 @Component({
   selector: 'app-login',
@@ -43,10 +63,27 @@ export class LoginComponent {
     private httpClient: HttpClient,
     private userService: UserService,
     private router: Router,
-    private dialogRef: MatDialogRef<LoginComponent>,
+    private dialogRef: MatDialogRef<LoginComponent, LoginDialogResult>,
     private snackBar: MatSnackBar,
     private analytics: AnalyticsService,
+    @Optional()
+    @Inject(MAT_DIALOG_DATA)
+    public dialogData: LoginDialogData | null,
   ) {}
+
+  get loginReason(): string {
+    return (this.dialogData?.reason || '').trim();
+  }
+
+  /**
+   * Closes the popup after the session was stored. With `stayOnPage` the
+   * caller decides what happens next; otherwise the usual redirect runs.
+   */
+  private finishLogin(data: any, redirect: () => void): void {
+    this.dialogRef.close({ loggedIn: true, userId: Number(data?.id) || 0 });
+    this.userService.setData('login');
+    if (!this.dialogData?.stayOnPage) redirect();
+  }
 
   validatePhoneNumber(): boolean {
     if (this.otpSent) {
@@ -101,11 +138,11 @@ export class LoginComponent {
       localStorage.setItem('authToken', data.authToken);
       localStorage.setItem('id', data.id);
       this.analytics.identify(String(data.id), { role: data.role });
-      this.dialogRef.close();
-      this.userService.setData('login');
-      if (data.role == 'Admin')
-        this.router.navigate(['/my-claxidied/dashboard']);
-      else this.router.navigate(['/my-claxidied/dashboard']);
+      this.finishLogin(data, () => {
+        if (data.role == 'Admin')
+          this.router.navigate(['/my-claxidied/dashboard']);
+        else this.router.navigate(['/my-claxidied/dashboard']);
+      });
     });
   }
 
@@ -201,11 +238,11 @@ export class LoginComponent {
             localStorage.setItem('id', data.id);
             localStorage.setItem('firstName', data.firstName);
             this.analytics.identify(String(data.id), { role: data.role });
-            this.dialogRef.close();
-            this.userService.setData('login');
-            if (data.role == 'Admin')
-              this.router.navigate(['/my-claxified/admin-overview']);
-            else this.router.navigate(['/my-claxified/settings']);
+            this.finishLogin(data, () => {
+              if (data.role == 'Admin')
+                this.router.navigate(['/my-claxified/admin-overview']);
+              else this.router.navigate(['/my-claxified/settings']);
+            });
           },
           (error) => {
             this.unauthorizedUser = true;
