@@ -42,6 +42,13 @@ import {
 
 type SectionId = 'type' | 'basic' | 'details' | 'image';
 
+interface SectionDef {
+  id: SectionId;
+  label: string;
+  icon: string;
+  required?: boolean;
+}
+
 @Component({
   selector: 'app-add-business-offering',
   templateUrl: './add-business-offering.component.html',
@@ -229,40 +236,50 @@ export class AddBusinessOfferingComponent implements OnInit {
     }
   }
 
-  get sections(): {
-    id: SectionId;
-    label: string;
-    icon: string;
-    required?: boolean;
-  }[] {
-    const rest: {
-      id: SectionId;
-      label: string;
-      icon: string;
-      required?: boolean;
-    }[] = [
+  private sectionsCache: SectionDef[] = [];
+  private sectionsCacheKey = '';
+
+  /**
+   * Section nav items. Memoized so the template's *ngFor always receives the
+   * same array (and the same objects) until the inputs it depends on change.
+   * Returning a fresh array on every change-detection pass made *ngFor destroy
+   * and re-create every nav item on each keystroke/blur/mousedown, so a click
+   * on a nav item landed on a detached element and never fired.
+   */
+  get sections(): SectionDef[] {
+    const showTypeStep = !this.isEditMode && !this.presetType;
+    const detailsLabel = this.detailsSectionLabel;
+    const key = `${showTypeStep}|${detailsLabel}`;
+    if (key === this.sectionsCacheKey) return this.sectionsCache;
+
+    const rest: SectionDef[] = [
       {
         id: 'basic',
         label: 'Basic Details',
         icon: 'storefront',
         required: true,
       },
-      { id: 'details', label: this.detailsSectionLabel, icon: 'tune' },
+      { id: 'details', label: detailsLabel, icon: 'tune' },
       { id: 'image', label: 'Image', icon: 'photo_library', required: true },
     ];
 
-    if (!this.isEditMode && !this.presetType) {
-      return [
-        {
-          id: 'type',
-          label: 'Offering Type',
-          icon: 'category',
-          required: true,
-        },
-        ...rest,
-      ];
-    }
-    return rest;
+    this.sectionsCache = showTypeStep
+      ? [
+          {
+            id: 'type',
+            label: 'Offering Type',
+            icon: 'category',
+            required: true,
+          },
+          ...rest,
+        ]
+      : rest;
+    this.sectionsCacheKey = key;
+    return this.sectionsCache;
+  }
+
+  trackBySection(_index: number, s: SectionDef): SectionId {
+    return s.id;
   }
 
   constructor(
