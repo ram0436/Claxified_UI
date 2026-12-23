@@ -553,7 +553,7 @@
 
         <ul class="trust-list">
           <li
-            *ngFor="let item of verificationItems"
+            *ngFor="let item of verificationItems; trackBy: trackByLabel"
             [class.is-verified]="item.verified"
           >
             <span class="material-icons-outlined">{{
@@ -595,7 +595,7 @@
 
       <div class="side-card highlights-card" *ngIf="highlights.length > 0">
         <ul class="highlight-list">
-          <li *ngFor="let h of highlights">
+          <li *ngFor="let h of highlights; trackBy: trackByLabel">
             <span class="highlight-icon">
               <span class="material-icons-outlined">{{ h.icon }}</span>
             </span>
@@ -907,7 +907,7 @@
             <div class="offering-type-tabs">
               <span
                 class="offering-tab-item"
-                *ngFor="let tab of visibleOfferingTypeTabs"
+                *ngFor="let tab of visibleOfferingTypeTabs; trackBy: trackByTabValue"
                 [class.active]="isOfferingTypeActive(tab.value)"
                 (click)="selectOfferingFilter(tab.value)"
               >
@@ -945,7 +945,7 @@
                 >
                   <div
                     class="offering-more-menu-item"
-                    *ngFor="let tab of overflowOfferingTypeTabs"
+                    *ngFor="let tab of overflowOfferingTypeTabs; trackBy: trackByTabValue"
                     [class.active]="isOfferingTypeActive(tab.value)"
                     (click)="selectOfferingFilter(tab.value, $event)"
                   >

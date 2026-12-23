@@ -155,6 +155,19 @@ export class BusinessProfileComponent implements OnInit {
     return sc.id;
   }
 
+  /** These lists come from getters that build new objects on every
+   * change-detection pass; track by a stable key so the DOM is reused. */
+  trackByLabel(_index: number, item: { label: string }): string {
+    return item.label;
+  }
+
+  trackByTabValue(
+    _index: number,
+    tab: { value: OfferingType | 'all' },
+  ): OfferingType | 'all' {
+    return tab.value;
+  }
+
   private loadSubCategoryNames(): void {
     const categoryId = this.business?.businessCategoryId;
     if (!categoryId) return;

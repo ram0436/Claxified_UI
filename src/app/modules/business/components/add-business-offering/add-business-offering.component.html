@@ -15,7 +15,7 @@
     <nav class="edit-tabs-nav">
       <div
         class="edit-tab-item"
-        *ngFor="let s of sections"
+        *ngFor="let s of sections; trackBy: trackBySection"
         [class.active]="activeSection === s.id"
         (click)="setSection(s.id)"
       >
