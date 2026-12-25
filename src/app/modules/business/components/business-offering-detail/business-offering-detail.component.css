@@ -172,6 +172,8 @@
 .attr-value {
   color: #3c3241;
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
   text-align: right;
 }
 

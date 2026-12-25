@@ -137,6 +137,7 @@
 
 .byline-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -537,7 +538,7 @@
 /* Responsive */
 @media (max-width: 1100px) {
   .article-detail-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -22,13 +22,20 @@ import {
   SeoMetadataDto,
 } from '../model/SeoMetadata';
 import { PostUrlSource, buildPostPath } from '../utils/post-url.util';
+import {
+  chooseCanonicalUrl,
+  staticPageCanonicalUrl,
+  toCanonicalUrl,
+} from '../utils/canonical-url.util';
 
-/** Site-wide head values from index.html, restored on every page change. */
+/**
+ * Site-wide head values from index.html, restored on every page change.
+ * There is no default canonical: each page has its own, or none.
+ */
 interface HeadDefaults {
   title: string;
   description: string | null;
   robots: string | null;
-  canonical: string | null;
 }
 
 interface CacheEntry {
@@ -49,7 +56,11 @@ const ROBOTS_NOINDEX = 'noindex, nofollow';
  * - applyEntitySeo(): what pages call. Sets <title>, meta description,
  *   meta robots and the single <link rel="canonical"> from the record,
  *   falling back to page-supplied values / site defaults.
- * - On every route change the head is reset to the index.html defaults and
+ * - setPageCanonical(): for search and category pages, whose canonical is only
+ *   known once the location / category has been resolved.
+ * - applyNotFound(): for pages without content (missing record, unknown URL).
+ * - On every route change the head is reset to the index.html defaults, the
+ *   canonical becomes the new page's own URL (listing / static pages), and
  *   any pending SEO request is cancelled, so one page's metadata can never
  *   survive onto the next.
  *
@@ -81,7 +92,7 @@ export class SeoService {
         const path = e.urlAfterRedirects.split(/[?#]/)[0];
         if (path === this.lastPath) return;
         this.lastPath = path;
-        this.resetToDefaults();
+        this.resetToDefaults(path);
       });
   }
 
@@ -142,6 +153,8 @@ export class SeoService {
    * @param key      full entity key, or null when the page has no SEO entity
    *                 (only the fallback is applied).
    * @param fallback page-known values for a missing record / blank fields.
+   *                 Its canonicalUrl is the page's own URL, which also
+   *                 replaces a record canonical that opens another page.
    * @param route    the calling page's route: if that page is no longer
    *                 active (late async callback) the call is ignored.
    */
@@ -153,8 +166,7 @@ export class SeoService {
     if (route && !this.isRouteActive(route)) return;
 
     this.pageSub?.unsubscribe();
-    // While the record loads, never leave the site-wide (homepage) canonical
-    // on a detail page.
+    // No canonical while the record loads.
     this.setCanonical(null);
 
     if (!key) {
@@ -193,21 +205,44 @@ export class SeoService {
     );
   }
 
-  /** Absolute URL on the current origin for an app path ('' -> null). */
+  /** Public https://claxified.com URL for an app path ('' -> null). */
   siteUrl(path: string | null | undefined): string | null {
     if (!path) return null;
-    return `${this.document.location.origin}${path.startsWith('/') ? '' : '/'}${path}`;
+    return toCanonicalUrl(path.startsWith('/') ? path : `/${path}`);
   }
 
-  /** Restores the index.html title, description, robots and canonical. */
-  resetToDefaults(): void {
+  /** Sets the canonical of a page without SEO entity; null removes it. */
+  setPageCanonical(path: string | null, route?: ActivatedRoute): void {
+    if (route && !this.isRouteActive(route)) return;
+    this.setCanonical(this.siteUrl(path));
+  }
+
+  /**
+   * Head of a page that has no content: not indexable and no canonical.
+   * (The web server answers 200 for every app URL, so robots is what tells
+   * search engines.) Do not use it for failed requests.
+   */
+  applyNotFound(title: string): void {
+    this.pageSub?.unsubscribe();
+    this.pageSub = undefined;
+    this.title.setTitle(`${title} | Claxified`);
+    this.setMetaName('description', this.defaults.description);
+    this.setMetaName('robots', ROBOTS_NOINDEX);
+    this.setCanonical(null);
+  }
+
+  /**
+   * Restores the index.html title, description and robots, and sets the
+   * canonical of the page at `path` (none unless the path alone defines it).
+   */
+  private resetToDefaults(path: string): void {
     this.pageSub?.unsubscribe();
     this.pageSub = undefined;
     const d = this.defaults;
     this.title.setTitle(d.title);
     this.setMetaName('description', d.description);
     this.setMetaName('robots', d.robots);
-    this.setCanonical(d.canonical);
+    this.setCanonical(staticPageCanonicalUrl(path));
   }
 
   // ------------------------------------------------------------- internals
@@ -229,15 +264,7 @@ export class SeoService {
           : ROBOTS_NOINDEX
         : d.robots,
     );
-    // No site-wide canonical here: on a detail page it would point at the homepage.
-    this.setCanonical(seo?.canonicalUrl || this.fallbackUrl(fallback.canonicalUrl));
-  }
-
-  /** Fallback canonical: absolute http(s) URL, or an app path on this origin. */
-  private fallbackUrl(value: string | null | undefined): string | null {
-    const v = clean(value);
-    if (v && v.startsWith('/') && !v.startsWith('//')) return this.siteUrl(v);
-    return absoluteUrl(v);
+    this.setCanonical(chooseCanonicalUrl(seo?.canonicalUrl, fallback.canonicalUrl));
   }
 
   /** Validates and normalises an API response for the requested key. */
@@ -342,10 +369,6 @@ export class SeoService {
       title: this.title.getTitle().trim(),
       description: this.meta.getTag("name='description'")?.content ?? null,
       robots: this.meta.getTag("name='robots'")?.content ?? null,
-      canonical:
-        this.document.head
-          .querySelector<HTMLLinkElement>('link[rel="canonical"]')
-          ?.getAttribute('href') ?? null,
     };
   }
 

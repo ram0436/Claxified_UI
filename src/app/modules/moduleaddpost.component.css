@@ -644,7 +644,7 @@ button.selected {
 
 @media (max-width: 600px) {
   .include-details {
-    width: 90%;
+    width: auto;
   }
 }
 
@@ -671,7 +671,9 @@ button.selected {
   }
 
   .wd-300 {
-    width: 100%;
+    flex: none;
+    align-self: stretch;
+    width: auto;
     margin-left: 30px;
   }
 }

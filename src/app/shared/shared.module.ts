@@ -23,6 +23,7 @@ import { VacancyOpeningComponent } from "./component/vacancy-opening/vacancy-ope
 import { GetHelpComponent } from "./component/get-help/get-help.component";
 import { ScrollSentinelDirective } from "./directive/scroll-sentinel.directive";
 import { LocationModule } from "./location/location.module";
+import { RecordUnavailableComponent } from "./component/record-unavailable/record-unavailable.component";
 
 @NgModule({
   declarations: [
@@ -52,6 +53,7 @@ import { LocationModule } from "./location/location.module";
     MatOptionModule,
     MatSelectModule,
     LocationModule,
+    RecordUnavailableComponent,
   ],
   exports: [
     PostCardComponent,
@@ -60,6 +62,7 @@ import { LocationModule } from "./location/location.module";
     LocationsComponent,
     ScrollSentinelDirective,
     LocationModule,
+    RecordUnavailableComponent,
   ],
 })
 export class SharedModule {}

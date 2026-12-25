@@ -43,6 +43,7 @@
 
 /* Hamburger */
 .hamburger {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -52,6 +53,12 @@
   border: none;
   cursor: pointer;
   padding: 0;
+}
+/* Larger touch area around the icon */
+.hamburger::after {
+  content: "";
+  position: absolute;
+  inset: -14px -11px;
 }
 .hamburger span {
   display: block;
@@ -278,6 +285,7 @@
     left: -300px;
     top: 65px;
     height: calc(100vh - 65px);
+    height: calc(100dvh - 65px);
     z-index: 60;
     transition: left 0.25s ease;
     box-shadow: 4px 0 18px rgba(0, 0, 0, 0.08);

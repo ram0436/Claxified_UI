@@ -24,6 +24,12 @@ import { AdminDashboardService } from './../../../admin/service/admin-dashboard.
 import { CategoryNavigationService } from 'src/app/shared/service/category-navigation.service';
 import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 import { formatLocation } from 'src/app/shared/location/location-format.util';
+import { map } from 'rxjs/operators';
+import {
+  RecordIssue,
+  firstRecord,
+  recordIssueFromError,
+} from 'src/app/shared/utils/record-issue.util';
 
 @Component({
   selector: 'app-post-details',
@@ -38,6 +44,8 @@ export class PostDetailsComponent {
   post: any;
   imagesList: any = [];
   isLoading: boolean = true;
+  /** Set when there is no ad to show: it does not exist, or loading failed. */
+  loadIssue: RecordIssue | null = null;
   currentDate: Date = new Date();
   imageIndex: number = 0;
   relatedPosts: any = [
@@ -324,6 +332,11 @@ export class PostDetailsComponent {
     });
     if (tableRefGuid != null) {
       this.getPropertyPost(tableRefGuid);
+    } else {
+      // The link names no known ad ('') or it could not be looked up (null).
+      this.showLoadIssue(
+        this.route.snapshot.data['postGuid'] === null ? 'error' : 'missing',
+      );
     }
   }
 
@@ -523,48 +536,61 @@ export class PostDetailsComponent {
     // });
     this.location.back();
   }
+
+  private showLoadIssue(issue: RecordIssue): void {
+    this.isLoading = false;
+    this.loadIssue = issue;
+  }
+
   getPropertyPost(guid: any) {
-    this.propertyService.getPropertyPostById(guid).subscribe((data: any) => {
-      this.postDetails = data[0];
-      this.seo.applyClassifiedAdSeo(SeoEntityModule.Properties, this.postDetails, this.route, guid);
-      this.getSubCategory(this.postDetails.categoryId);
-      this.isLoading = false;
-      this.imagesList = this.postDetails.propertyImageList;
-      this.houeseType = this.houseTypes.filter(
-        (houseType) => houseType.id == this.postDetails.houseType,
-      );
-      if (this.houeseType.length > 0)
-        this.postDetails.houseType = this.houeseType[0].label;
-      this.furnishing = this.furnishingStatus.filter(
-        (furnishing) => furnishing.id == this.postDetails.furnishingStatus,
-      );
-      if (this.furnishing.length > 0)
-        this.postDetails.furnishingStatus = this.furnishing[0].label;
-      this.listed_By = this.listedBy.filter(
-        (listedBy) => listedBy.id == this.postDetails.listedBy,
-      );
-      if (this.listed_By.length > 0)
-        this.postDetails.listedBy = this.listed_By[0].label;
-      this.facingType = this.facingTypes.filter(
-        (facingType) => facingType.id == this.postDetails.facingType,
-      );
-      if (this.facingType.length > 0)
-        this.postDetails.facingType = this.facingType[0].label;
-      this.serviceType = this.serviceTypes.filter(
-        (serviceType) => serviceType.id == this.postDetails.serviceType,
-      );
-      if (this.serviceType.length > 0)
-        this.postDetails.serviceType = this.serviceType[0].label;
-      this.pgType = this.pgTypes.filter(
-        (pgType) => pgType.id == this.postDetails.pgType,
-      );
-      if (this.pgType.length > 0)
-        this.postDetails.pgType = this.pgType[0].label;
-      this.construction_status = this.constructionStatus.filter(
-        (status) => status.id == this.postDetails.constructionStatus,
-      );
-      if (this.construction_status.length > 0)
-        this.postDetails.constructionStatus = this.construction_status[0].label;
+    this.propertyService.getPropertyPostById(guid).pipe(map((data) => firstRecord<any>(data))).subscribe({
+      next: (post) => {
+        if (!post) {
+          this.showLoadIssue('missing');
+          return;
+        }
+        this.postDetails = post;
+        this.seo.applyClassifiedAdSeo(SeoEntityModule.Properties, this.postDetails, this.route, guid);
+        this.getSubCategory(this.postDetails.categoryId);
+        this.isLoading = false;
+        this.imagesList = this.postDetails.propertyImageList;
+        this.houeseType = this.houseTypes.filter(
+          (houseType) => houseType.id == this.postDetails.houseType,
+        );
+        if (this.houeseType.length > 0)
+          this.postDetails.houseType = this.houeseType[0].label;
+        this.furnishing = this.furnishingStatus.filter(
+          (furnishing) => furnishing.id == this.postDetails.furnishingStatus,
+        );
+        if (this.furnishing.length > 0)
+          this.postDetails.furnishingStatus = this.furnishing[0].label;
+        this.listed_By = this.listedBy.filter(
+          (listedBy) => listedBy.id == this.postDetails.listedBy,
+        );
+        if (this.listed_By.length > 0)
+          this.postDetails.listedBy = this.listed_By[0].label;
+        this.facingType = this.facingTypes.filter(
+          (facingType) => facingType.id == this.postDetails.facingType,
+        );
+        if (this.facingType.length > 0)
+          this.postDetails.facingType = this.facingType[0].label;
+        this.serviceType = this.serviceTypes.filter(
+          (serviceType) => serviceType.id == this.postDetails.serviceType,
+        );
+        if (this.serviceType.length > 0)
+          this.postDetails.serviceType = this.serviceType[0].label;
+        this.pgType = this.pgTypes.filter(
+          (pgType) => pgType.id == this.postDetails.pgType,
+        );
+        if (this.pgType.length > 0)
+          this.postDetails.pgType = this.pgType[0].label;
+        this.construction_status = this.constructionStatus.filter(
+          (status) => status.id == this.postDetails.constructionStatus,
+        );
+        if (this.construction_status.length > 0)
+          this.postDetails.constructionStatus = this.construction_status[0].label;
+      },
+      error: (error) => this.showLoadIssue(recordIssueFromError(error)),
     });
   }
   /** Posted time, e.g. "5 minutes ago" (server UTC timestamp, see date-time.util). */

@@ -1,0 +1,19 @@
+<section class="nf">
+  <div class="nf-card">
+    <p class="nf-code" aria-hidden="true">404</p>
+    <h1>Page not found</h1>
+    <p class="nf-text">
+      The page you're looking for doesn't exist or may have moved.
+    </p>
+    <a class="nf-home" routerLink="/">Go to homepage</a>
+
+    <nav class="nf-links" aria-label="Popular sections">
+      <a *ngFor="let link of links" [routerLink]="link.path">
+        <span class="material-icons-outlined" aria-hidden="true">{{
+          link.icon
+        }}</span>
+        {{ link.label }}
+      </a>
+    </nav>
+  </div>
+</section>

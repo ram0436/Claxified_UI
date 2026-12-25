@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { SeoService } from 'src/app/shared/service/seo.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { NewsService } from '../../service/news.service';
@@ -38,7 +39,8 @@ export class NewsCategoryDetailComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private newsService: NewsService
+    private newsService: NewsService,
+    private seo: SeoService
   ) {}
 
   ngOnInit(): void {
@@ -71,6 +73,12 @@ export class NewsCategoryDetailComponent implements OnInit {
 
         this.currentCategory =
           this.allCategories.find((c) => c.slug === slug) || this.allCategories[0];
+
+        // An unknown slug shows the first category, so use the one on screen.
+        this.seo.setPageCanonical(
+          this.currentCategory ? `/news/categories/${this.currentCategory.slug}` : null,
+          this.route
+        );
 
         this.subCategories = subCategories.filter(
           (sc) => sc.newsCategoryId === this.currentCategory?.id

@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://claxified.com/sitemap.xml

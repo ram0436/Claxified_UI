@@ -347,7 +347,7 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 10px;
@@ -402,7 +402,7 @@
 }
 
 .date-month {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   color: #7c3aed;
 }
@@ -679,7 +679,7 @@
   }
 
   .three-col-wrapper {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -714,4 +714,19 @@ a.category-icon-card {
 
 .book-btn {
   display: inline-block;
+}
+
+/* Side gutters once the page is no wider than its content */
+@media (max-width: 1440px) {
+  .event-home-wrapper {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .event-home-wrapper {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }

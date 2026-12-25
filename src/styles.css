@@ -57,6 +57,7 @@ h5 {
   overflow: hidden;
   border-radius: 12px;
   max-height: 90vh;
+  max-height: 90dvh;
 }
 
 /* Enquiry / Request a Quote dialog: the component draws its own rounded card. */
@@ -901,6 +902,7 @@ textarea[disabled] {
 .cdk-overlay-pane {
   max-width: 95vw !important;
   max-height: 95vh !important;
+  max-height: 95dvh !important;
   display: flex !important;
   align-items: center;
   justify-content: center;
@@ -911,6 +913,7 @@ textarea[disabled] {
   overflow: hidden;
   border-radius: 12px;
   max-height: 90vh;
+  max-height: 90dvh;
 }
 
 /* Remove any leftover margin hacks */
@@ -950,4 +953,30 @@ textarea[disabled] {
   height: 100%;
   object-fit: contain;
   display: block;
+}
+
+/* =========================================================
+   Phones and tablets
+   ========================================================= */
+
+/* Let fields shrink inside flex rows (search bars) instead of overflowing. */
+input {
+  min-width: 0;
+}
+
+/* iOS Safari zooms the page in when a focused field is smaller than 16px.
+   !important is needed to win over the component-scoped field styles. */
+@media (max-width: 1024px) and (pointer: coarse) {
+  input:not(.otp-box):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Keep the title below the breadcrumb instead of beside it. */
+@media (max-width: 760px) {
+  .page-head .breadcrumb + h1 {
+    flex-basis: 100%;
+  }
 }

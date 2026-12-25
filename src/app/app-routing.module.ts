@@ -6,6 +6,7 @@ import { AuthGuard } from './modules/auth/authguard/authguard';
 import { VacancyOpeningComponent } from './shared/component/vacancy-opening/vacancy-opening.component';
 import { HelpComponent } from './modules/user/component/help/help.component';
 import { PageComponent } from './pages/page/page.component';
+import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { MarketplaceComponent } from './modules/marketplace/marketplace.component';
 
 const routes: Routes = [
@@ -57,6 +58,8 @@ const routes: Routes = [
   { path: 'vacancy-opening', component: VacancyOpeningComponent },
   { path: 'help', component: HelpComponent },
   { path: 'page/:slug', component: PageComponent },
+  // Keep last: also reached when a lazy module above has no matching child.
+  { path: '**', component: NotFoundComponent },
 ];
 
 @NgModule({

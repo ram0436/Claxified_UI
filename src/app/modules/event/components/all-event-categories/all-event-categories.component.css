@@ -374,3 +374,18 @@
     height: 140px;
   }
 }
+
+/* Side gutters once the page is no wider than its content */
+@media (max-width: 1440px) {
+  .event-categories-wrapper {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .event-categories-wrapper {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

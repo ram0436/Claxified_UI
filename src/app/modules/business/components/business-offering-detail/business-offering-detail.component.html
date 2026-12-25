@@ -6,15 +6,13 @@
   </div>
 </div>
 
-<div class="pd-wrapper" *ngIf="!loading && notFound">
-  <button class="back-link" (click)="goBack()">
-    <span class="material-icons-outlined">arrow_back</span> Back
-  </button>
-  <div class="content-card">
-    <h3>Offering not found</h3>
-    <p>This offering may have been removed. Go back and try another one.</p>
-  </div>
-</div>
+<app-record-unavailable
+  *ngIf="loadIssue"
+  [issue]="loadIssue"
+  record="offering"
+  listLink="/business"
+  listLabel="Browse businesses"
+></app-record-unavailable>
 
 <div class="pd-wrapper" *ngIf="!loading && offering">
   <button class="back-link" (click)="goBack()">

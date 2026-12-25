@@ -6,6 +6,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
+import { SeoService } from 'src/app/shared/service/seo.service';
 import { ActivatedRoute, Router, Scroll } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
@@ -284,6 +285,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     private snackBar: MatSnackBar,
     private route: ActivatedRoute,
     private searchUrl: BusinessSearchUrlService,
+    private seo: SeoService,
   ) {}
 
   ngOnInit(): void {
@@ -1309,6 +1311,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private applyResolvedSearch(r: ResolvedBusinessSearch): void {
     const wasSearchMode = this.isSearchMode;
+    this.setCanonical(r);
 
     this.searchQuery = r.query;
     this.appliedQuery = r.query;
@@ -1331,6 +1334,21 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadBusinesses(true);
     }
     setTimeout(() => this.setupInfiniteScroll());
+  }
+
+  /** The search path without ?q= etc.; none if part of it was not recognised. */
+  private setCanonical(r: ResolvedBusinessSearch): void {
+    const { commands } = buildBusinessSearchUrl({
+      query: '',
+      cityName: r.location?.cityName || null,
+      nearbyName: r.location?.kind === 'nearby' ? r.location.nearbyName : null,
+      category: r.category,
+      subCategory: r.subCategory,
+    });
+    this.seo.setPageCanonical(
+      r.unresolved.length ? null : commands.join('/'),
+      this.route,
+    );
   }
 
   private loadSubCategoryOptions(categoryId: number | null): void {

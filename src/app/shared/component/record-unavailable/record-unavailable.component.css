@@ -1,0 +1,90 @@
+.record-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 72px 20px 88px;
+  text-align: center;
+}
+
+.record-state-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  background: #efe9fc;
+  color: #6c4ce0;
+  font-size: 36px;
+}
+
+.is-error .record-state-icon {
+  background: #fdecee;
+  color: #e75462;
+}
+
+.record-state h1 {
+  margin: 0 0 8px;
+  color: #1c1533;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.record-state p {
+  margin: 0;
+  color: #635b76;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.record-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.record-state-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid #ece4fb;
+  border-radius: 50px;
+  background: #fff;
+  color: #1c1533;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.record-state-btn:hover {
+  border-color: #e75462;
+}
+
+.record-state-btn.primary {
+  border-color: #e75462;
+  background: #e75462;
+  color: #fff;
+}
+
+.record-state-btn.primary:hover {
+  background: #d8434f;
+}
+
+@media (max-width: 480px) {
+  .record-state {
+    padding: 48px 16px 64px;
+  }
+
+  .record-state h1 {
+    font-size: 21px;
+  }
+}

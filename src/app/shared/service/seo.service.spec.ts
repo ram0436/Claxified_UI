@@ -22,7 +22,7 @@ import {
 } from '../enum/SeoEntity';
 
 const ENDPOINT = `${environment.baseUrl}Seo/GetByEntity`;
-const SITE_CANONICAL = 'https://www.claxified.com/';
+const SITE = 'https://claxified.com';
 const DEFAULT_TITLE = 'Claxified - Default';
 
 /** Minimal Router double: the service only reads events and routerState.root. */
@@ -92,7 +92,7 @@ describe('SeoService', () => {
     doc.head.appendChild(robots);
     const canonical = doc.createElement('link');
     canonical.setAttribute('rel', 'canonical');
-    canonical.setAttribute('href', SITE_CANONICAL);
+    canonical.setAttribute('href', 'https://www.claxified.com/');
     doc.head.appendChild(canonical);
 
     router = new RouterStub();
@@ -263,7 +263,7 @@ describe('SeoService', () => {
       expect(h.title).toBe('Fallback title');
       expect(h.description).toBe('Fallback description');
       expect(h.robots).toBe('index, follow'); // index.html default, not an assumed per-entity value
-      expect(h.canonicals).toEqual([`${doc.location.origin}/news/article/x`]);
+      expect(h.canonicals).toEqual([`${SITE}/news/article/x`]);
     });
 
     it('missing record without fallback: site title, no canonical at all', () => {
@@ -310,7 +310,8 @@ describe('SeoService', () => {
       const oldRoute = {} as ActivatedRoute;
       service.applyEntitySeo(eventSeoKey(28), {}, oldRoute);
       http.expectNone(ENDPOINT);
-      expect(head().canonicals).toEqual([SITE_CANONICAL]);
+      expect(head().title).toBe(DEFAULT_TITLE);
+      expect(head().canonicals).toEqual([]);
     });
 
     it('applies only the fallback when the page has no SEO entity key', () => {
@@ -336,7 +337,7 @@ describe('SeoService', () => {
       expect(h.title).toBe(DEFAULT_TITLE);
       expect(h.description).toBeNull();
       expect(h.robots).toBe('index, follow');
-      expect(h.canonicals).toEqual([SITE_CANONICAL]);
+      expect(h.canonicals).toEqual([`${SITE}/business`]);
     });
 
     it('a cancelled request is re-sent on the next visit (no empty cache entry)', () => {
@@ -368,6 +369,62 @@ describe('SeoService', () => {
     });
   });
 
+  // ------------------------------------------------------------ canonical
+
+  describe('canonical', () => {
+    it('listing pages declare themselves, without query parameters', () => {
+      for (const path of ['/news', '/events', '/classified-ads', '/business']) {
+        router.navigate(`${path}?sub=3&utm_source=x#top`);
+        expect(head().canonicals).toEqual([SITE + path]);
+      }
+      router.navigate('/');
+      expect(head().canonicals).toEqual([`${SITE}/`]);
+    });
+
+    it('has none on pages the path does not define (detail, private, unknown)', () => {
+      for (const path of ['/news/article/x', '/my-claxified/dashboard', '/no-such-page']) {
+        router.navigate(path);
+        expect(head().canonicals).toEqual([]);
+      }
+    });
+
+    it('replaces a record canonical that opens another page, keeping the other fields', () => {
+      service.applyEntitySeo(eventSeoKey(28), { canonicalUrl: '/events/event/founder-pitches' }, route);
+      expectSeo('entityType=3&entityId=28').flush(
+        dto({ entityType: 3, entityModule: null, entityId: 28, seoTitle: 'Founder Pitches',
+          canonicalUrl: `${SITE}/events/founder-pitches`, isIndexable: false }),
+      );
+      const h = head();
+      expect(h.canonicals).toEqual([`${SITE}/events/event/founder-pitches`]);
+      expect(h.title).toBe('Founder Pitches');
+      expect(h.robots).toBe('noindex, nofollow');
+    });
+
+    it('setPageCanonical sets, clears, and ignores pages that are no longer active', () => {
+      service.setPageCanonical('/business/bangalore/whitefield?q=x', route);
+      expect(head().canonicals).toEqual([`${SITE}/business/bangalore/whitefield`]);
+      service.setPageCanonical('/business/mysore', {} as ActivatedRoute);
+      expect(head().canonicals).toEqual([`${SITE}/business/bangalore/whitefield`]);
+      service.setPageCanonical(null, route);
+      expect(head().canonicals).toEqual([]);
+    });
+
+    it('applyNotFound: noindex, no canonical, cancels pending SEO; undone by the next page', () => {
+      service.applyEntitySeo(eventSeoKey(28), { canonicalUrl: '/events/event/x' }, route);
+      const pending = expectSeo('entityType=3&entityId=28');
+      service.applyNotFound('Event not found');
+      expect(pending.cancelled).toBeTrue();
+      expect(head().title).toBe('Event not found | Claxified');
+      expect(head().robots).toBe('noindex, nofollow');
+      expect(head().canonicals).toEqual([]);
+
+      router.navigate('/events');
+      expect(head().title).toBe(DEFAULT_TITLE);
+      expect(head().robots).toBe('index, follow');
+      expect(head().canonicals).toEqual([`${SITE}/events`]);
+    });
+  });
+
   // ------------------------------------------------------------ classified helper
 
   it('applyClassifiedAdSeo uses the ad primary key + module, and its SEO route as fallback canonical', () => {
@@ -379,7 +436,7 @@ describe('SeoService', () => {
     );
     notFound(expectSeo('entityType=1&entityId=50&entityModule=7'));
     expect(head().canonicals).toEqual([
-      `${doc.location.origin}/classified-ads/books/varanasi/selling-old-books-4744fe1d-0671-4cf8-bae8-e1102666af8f`,
+      `${SITE}/classified-ads/books/varanasi/selling-old-books-4744fe1d-0671-4cf8-bae8-e1102666af8f`,
     ]);
   });
 });

@@ -18,6 +18,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { AdminDashboardService } from 'src/app/modules/admin/service/admin-dashboard.service';
 import { formatRelativeTime } from '../../../../shared/utils/date-time.util';
 import { formatLocation } from 'src/app/shared/location/location-format.util';
+import { map } from 'rxjs/operators';
+import {
+  RecordIssue,
+  firstRecord,
+  recordIssueFromError,
+} from 'src/app/shared/utils/record-issue.util';
 
 @Component({
   selector: 'app-post-detail',
@@ -32,6 +38,8 @@ export class PostDetailComponent {
   post: any;
   imagesList: any = [];
   isLoading: boolean = true;
+  /** Set when there is no ad to show: it does not exist, or loading failed. */
+  loadIssue: RecordIssue | null = null;
   currentDate: Date = new Date();
   imageIndex: number = 0;
   fuelTypes = Object.keys(FuelType).map((key: any) => ({
@@ -178,6 +186,11 @@ export class PostDetailComponent {
     });
     if (tableRefGuid != null) {
       this.getVehiclePost(tableRefGuid);
+    } else {
+      // The link names no known ad ('') or it could not be looked up (null).
+      this.showLoadIssue(
+        this.route.snapshot.data['postGuid'] === null ? 'error' : 'missing',
+      );
     }
   }
 
@@ -372,19 +385,31 @@ export class PostDetailComponent {
     this.location.back();
   }
 
+  private showLoadIssue(issue: RecordIssue): void {
+    this.isLoading = false;
+    this.loadIssue = issue;
+  }
+
   getVehiclePost(guid: any) {
-    this.vehicleService.getVehiclePostById(guid).subscribe((data: any) => {
-      this.postDetails = data[0];
-      this.seo.applyClassifiedAdSeo(SeoEntityModule.Vehicles, this.postDetails, this.route, guid);
-      this.getSubCategory(this.postDetails.categoryId);
-      this.imagesList = this.postDetails.vehicleImageList;
-      this.fuelType = this.fuelTypes.filter(
-        (fuel) => fuel.id == this.postDetails.fuelType,
-      );
-      this.transmissionType = this.transmissionTypes.filter(
-        (transmission) => transmission.id == this.postDetails.transmissionType,
-      );
-      this.isLoading = false;
+    this.vehicleService.getVehiclePostById(guid).pipe(map((data) => firstRecord<any>(data))).subscribe({
+      next: (post) => {
+        if (!post) {
+          this.showLoadIssue('missing');
+          return;
+        }
+        this.postDetails = post;
+        this.seo.applyClassifiedAdSeo(SeoEntityModule.Vehicles, this.postDetails, this.route, guid);
+        this.getSubCategory(this.postDetails.categoryId);
+        this.imagesList = this.postDetails.vehicleImageList;
+        this.fuelType = this.fuelTypes.filter(
+          (fuel) => fuel.id == this.postDetails.fuelType,
+        );
+        this.transmissionType = this.transmissionTypes.filter(
+          (transmission) => transmission.id == this.postDetails.transmissionType,
+        );
+        this.isLoading = false;
+      },
+      error: (error) => this.showLoadIssue(recordIssueFromError(error)),
     });
   }
   /** Posted time, e.g. "5 minutes ago" (server UTC timestamp, see date-time.util). */

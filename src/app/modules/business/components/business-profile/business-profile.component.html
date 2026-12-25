@@ -63,6 +63,14 @@
 </div>
 
 <!-- ============ DETAIL MODE ============ -->
+<app-record-unavailable
+  *ngIf="mode === 'detail' && loadIssue"
+  [issue]="loadIssue"
+  record="business"
+  listLink="/business"
+  listLabel="Browse businesses"
+></app-record-unavailable>
+
 <div class="profile-wrapper" *ngIf="mode === 'detail' && !loading && business">
   <div
     class="hero-wrap"

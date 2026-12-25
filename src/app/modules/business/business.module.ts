@@ -1,3 +1,5 @@
+import { NotFoundComponent } from 'src/app/pages/not-found/not-found.component';
+import { RecordUnavailableComponent } from 'src/app/shared/component/record-unavailable/record-unavailable.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -107,6 +109,8 @@ import { SearchableSelectComponent } from 'src/app/shared/component/searchable-s
     BusinessAnalyticsModule,
     LocationModule,
     SearchableSelectComponent,
+    RecordUnavailableComponent,
+    NotFoundComponent,
   ],
   providers: [{ provide: MAT_DATE_LOCALE, useValue: 'en-IN' }],
 })
