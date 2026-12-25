@@ -657,7 +657,7 @@
 
 @media (max-width: 1200px) {
   .headlines-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .category-tile-row {
@@ -679,7 +679,7 @@
   }
 
   .headlines-main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .top-story-card {
@@ -900,6 +900,7 @@ a.editor-pick-card {
 }
 
 .top-story-dot {
+  position: relative;
   width: 8px;
   height: 8px;
   padding: 0;
@@ -910,6 +911,13 @@ a.editor-pick-card {
   transition:
     width 0.25s ease,
     background 0.25s ease;
+}
+
+/* Larger touch area around the small dot */
+.top-story-dot::after {
+  content: "";
+  position: absolute;
+  inset: -14px -3px;
 }
 
 .top-story-dot.active {

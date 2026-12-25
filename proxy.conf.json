@@ -4,5 +4,41 @@
     "secure": true,
     "changeOrigin": true,
     "logLevel": "warn"
+  },
+  "/sitemap.xml": {
+    "target": "https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/sitemaps/businesses.xml": {
+    "target": "https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/sitemaps/business-locations.xml": {
+    "target": "https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/sitemaps/classified-ads.xml": {
+    "target": "https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/sitemaps/news.xml": {
+    "target": "https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/sitemaps/events.xml": {
+    "target": "https://claxified-api-czb6bderbcayayfq.southindia-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
   }
 }

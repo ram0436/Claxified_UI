@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { OfferingPageService } from './offering-page.service';
@@ -84,5 +85,41 @@ describe('OfferingPageService.findOfferingById', () => {
     // Legacy /business/offering/:id has no business in the URL.
     expect(result(248, convertToParamMap({ id: '248' }))).toBeNull();
     expect(result(0)).toBeNull();
+  });
+
+  describe('failed requests are errors, not "not found"', () => {
+    const outcome = (params = seoParams) => {
+      let value = 'pending';
+      service.findOfferingById(248, params).subscribe({
+        next: (v) => (value = v ? 'found' : 'missing'),
+        error: () => (value = 'error'),
+      });
+      return value;
+    };
+    const http = (status: number) => throwError(() => new HttpErrorResponse({ status }));
+
+    beforeEach(() => api.getBusinessOfferingById.and.returnValue(of([] as any)));
+
+    it('business lookup: 500 / network -> error, 404 -> missing', () => {
+      api.getBusinessBySlug.and.returnValue(http(500));
+      expect(outcome()).toBe('error');
+      api.getBusinessBySlug.and.returnValue(http(0));
+      expect(outcome()).toBe('error');
+      api.getBusinessBySlug.and.returnValue(http(404));
+      expect(outcome()).toBe('missing');
+    });
+
+    it('an offering list that fails leaves the answer open', () => {
+      api.getBusinessBySlug.and.returnValue(of({ id: 160, businessSubCategoryIds: [701] } as any));
+      api.getBusinessOfferingsByBusinessId.and.callFake((_b: number, sc?: number | null) =>
+        sc === 701 ? http(503) : of([]),
+      );
+      expect(outcome()).toBe('error');
+    });
+
+    it('legacy URL without a business: the by-id failure decides', () => {
+      api.getBusinessOfferingById.and.returnValue(http(500));
+      expect(outcome(convertToParamMap({ id: '248' }))).toBe('error');
+    });
   });
 });

@@ -1,0 +1,38 @@
+<section class="record-state" [class.is-error]="issue === 'error'">
+  <span class="material-icons-outlined record-state-icon" aria-hidden="true">{{
+    issue === "missing" ? "search_off" : "wifi_off"
+  }}</span>
+
+  <ng-container *ngIf="issue === 'missing'; else failed">
+    <h1>{{ recordTitle }} not found</h1>
+    <p>
+      This {{ record }} may have been removed, or the link may be incomplete.
+    </p>
+  </ng-container>
+  <ng-template #failed>
+    <h1>We couldn't load this {{ record }}</h1>
+    <p>
+      This looks like a temporary problem. Check your connection and try again.
+    </p>
+  </ng-template>
+
+  <div class="record-state-actions">
+    <button
+      *ngIf="issue === 'error'"
+      type="button"
+      class="record-state-btn primary"
+      (click)="retry()"
+    >
+      Try again
+    </button>
+    <a
+      class="record-state-btn"
+      [class.primary]="issue === 'missing'"
+      [routerLink]="listLink"
+      >{{ listLabel }}</a
+    >
+    <a *ngIf="listLink !== '/'" class="record-state-btn" routerLink="/"
+      >Go to homepage</a
+    >
+  </div>
+</section>

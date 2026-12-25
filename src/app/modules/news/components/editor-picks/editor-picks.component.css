@@ -149,6 +149,8 @@
 /* Main */
 .picks-main-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 18px;
@@ -341,6 +343,7 @@
 
 .pagination-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -388,7 +391,7 @@
 /* Responsive */
 @media (max-width: 1100px) {
   .picks-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .picks-grid {

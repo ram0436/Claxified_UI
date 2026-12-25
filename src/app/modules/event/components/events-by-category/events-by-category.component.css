@@ -392,7 +392,7 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 10px;
@@ -443,7 +443,7 @@
 }
 
 .date-month {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   color: #7c3aed;
 }
@@ -601,5 +601,20 @@
 
   .cat-hero-tagline {
     text-align: left;
+  }
+}
+
+/* Side gutters once the page is no wider than its content */
+@media (max-width: 1440px) {
+  .events-cat-wrapper {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .events-cat-wrapper {
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }

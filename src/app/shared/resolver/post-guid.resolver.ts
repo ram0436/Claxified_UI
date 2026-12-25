@@ -24,17 +24,19 @@ import { isFullGuid } from 'src/app/modules/business/utils/business-url.util';
  *  2. fallback: ads of the route's category (+ the user's own ads), matched by GUID prefix
  *
  * Route needs  data: { categoryId: <number> }
- * Resolves to the full GUID, or to '' if not found (the page then shows its normal "not found" state).
+ * Resolves to the full GUID, to '' if no ad matches (the page shows "not found"),
+ * or to null if a list could not be loaded, which does not prove anything
+ * (the page shows "couldn't load").
  */
 @Injectable({ providedIn: 'root' })
-export class PostGuidResolver implements Resolve<string> {
+export class PostGuidResolver implements Resolve<string | null> {
   constructor(
     private adminService: AdminDashboardService,
     private commonService: CommonService,
     private router: Router,
   ) {}
 
-  resolve(route: ActivatedRouteSnapshot): Observable<string> | string {
+  resolve(route: ActivatedRouteSnapshot): Observable<string | null> | string {
     const slug = extractPostUniqueSlug(route.paramMap.get('postSlug'));
     if (!slug) return '';
 
@@ -51,17 +53,23 @@ export class PostGuidResolver implements Resolve<string> {
     const categoryId = Number(route.data['categoryId']);
     const userId = Number(localStorage.getItem('id'));
 
+    let failed = false;
+    const onError = () => {
+      failed = true;
+      return of([] as string[]);
+    };
+
     const byCategory$: Observable<string[]> = categoryId
       ? (this.adminService.getAdsByCategory(categoryId) as Observable<any>).pipe(
           map((list: any) => this.guidsOf(list)),
-          catchError(() => of([] as string[])),
+          catchError(onError),
         )
       : of([]);
 
     const own$: Observable<string[]> = userId
       ? (this.commonService.getAllAdsByUserId(userId) as Observable<any>).pipe(
           map((list: any) => this.guidsOf(list)),
-          catchError(() => of([] as string[])),
+          catchError(onError),
         )
       : of([]);
 
@@ -69,7 +77,7 @@ export class PostGuidResolver implements Resolve<string> {
       map(([a, b]) => {
         const all = [...a, ...b];
         rememberPostGuids(all);
-        return all.find((g) => matches(g)) || '';
+        return all.find((g) => matches(g)) || (failed ? null : '');
       }),
     );
   }

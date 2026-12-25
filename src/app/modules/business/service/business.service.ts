@@ -76,6 +76,10 @@ import {
   readReceivedEnquiries,
   readReceivedQuotes,
 } from '../model/business-lead-inbox';
+import {
+  RecordNotFoundError,
+  firstRecord,
+} from 'src/app/shared/utils/record-issue.util';
 
 /**
  * Encodes query values with encodeURIComponent. Angular's default codec leaves
@@ -444,18 +448,25 @@ export class BusinessService {
     const matches = (guid?: string | null) =>
       !!guid && guid.toLowerCase().startsWith(prefix);
 
+    // A failed list does not prove that the business does not exist.
+    let listError: unknown = null;
+    const onError = (error: unknown) => {
+      listError = error;
+      return of([] as string[]);
+    };
+
     const userId = Number(localStorage.getItem('id'));
     const publicGuids$ = this.getBusinessList({
       pageIndex: 1,
       pageSize: 1000,
     }).pipe(
       map((res) => (res.items || []).map((b) => b.tabRefGUID)),
-      catchError(() => of([] as string[])),
+      catchError(onError),
     );
     const ownGuids$ = userId
       ? this.getUserBusinesses(userId).pipe(
           map((list) => (list || []).map((b) => b.businessId)),
-          catchError(() => of([] as string[])),
+          catchError(onError),
         )
       : of([] as string[]);
 
@@ -468,7 +479,9 @@ export class BusinessService {
       switchMap((guid) =>
         guid
           ? this.getBusinessByGuid(guid)
-          : throwError(() => new Error('Business not found')),
+          : throwError(
+              () => listError ?? new RecordNotFoundError('Business not found'),
+            ),
       ),
     );
   }
@@ -539,10 +552,11 @@ export class BusinessService {
     this.businessUpdatedSource.next({ businessId, businessName, logoUrl });
   }
 
+  /** Emits null when the product does not exist (the API answers []). */
   getBusinessProductDetails(productId: number): Observable<BusinessProductDto> {
     return this.http
       .get<BusinessProductDto[]>(`${this.baseUrl}Business/product/${productId}`)
-      .pipe(map((res) => res[0]));
+      .pipe(map((res) => firstRecord(res) as BusinessProductDto));
   }
 
   // ---------- Offers ----------
@@ -577,12 +591,13 @@ export class BusinessService {
     );
   }
 
+  /** Emits null when the service does not exist (the API answers []). */
   getBusinessServiceDetails(serviceId: number): Observable<BusinessServiceDto> {
     return this.http
       .get<
         BusinessServiceDto[]
       >(`${this.baseUrl}Business/services/${serviceId}`)
-      .pipe(map((res) => res[0]));
+      .pipe(map((res) => firstRecord(res) as BusinessServiceDto));
   }
 
   saveService(payload: BusinessServicePayload) {

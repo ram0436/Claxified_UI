@@ -1,4 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  RecordIssue,
+  recordIssueFromError,
+} from 'src/app/shared/utils/record-issue.util';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
@@ -32,6 +36,8 @@ import {
 })
 export class BusinessProductDetailComponent implements OnInit, OnDestroy {
   loading = true;
+  /** Set when there is nothing to show: no such record, or loading failed. */
+  loadIssue: RecordIssue | null = null;
   product: BusinessProductDto | null = null;
   isOwner = false;
   contactMobile = '';
@@ -68,6 +74,7 @@ export class BusinessProductDetailComponent implements OnInit, OnDestroy {
         this.params = params;
         const id = Number(params.get('productId'));
         if (id) this.loadProduct(id);
+        else this.showLoadIssue('missing');
       }),
     );
     this.wishlist.load();
@@ -83,15 +90,26 @@ export class BusinessProductDetailComponent implements OnInit, OnDestroy {
     if (this.product) this.wishlist.toggle(this.product.id, 'Product');
   }
 
+  private showLoadIssue(issue: RecordIssue): void {
+    this.product = null;
+    this.loading = false;
+    this.loadIssue = issue;
+  }
+
   loadProduct(id: number): void {
     this.loading = true;
+    this.loadIssue = null;
     this.businessService.getBusinessProductDetails(id).subscribe({
       next: (product) => {
+        if (!product) {
+          this.showLoadIssue('missing');
+          return;
+        }
         this.product = product;
         this.loading = false;
         this.resolveBusiness(product);
       },
-      error: () => (this.loading = false),
+      error: (error) => this.showLoadIssue(recordIssueFromError(error)),
     });
   }
 

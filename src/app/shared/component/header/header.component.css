@@ -742,7 +742,7 @@
 }
 
 /* Mobile & Small Tablets */
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .header-container {
     padding: 0 16px;
   }
@@ -1281,7 +1281,7 @@
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .business-btn .btn-text,
   .post-ad-btn .btn-text {
     display: none;
@@ -1431,7 +1431,7 @@
 }
 
 /* Mobile & Small Tablets */
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .header-actions {
     gap: 6px;
   }
@@ -1641,7 +1641,7 @@
 }
 
 /* Responsive */
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .mct-label {
     display: none;
   }
@@ -1657,7 +1657,7 @@
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .header-actions {
     display: none;
   }

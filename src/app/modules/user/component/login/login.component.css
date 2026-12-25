@@ -13,6 +13,7 @@
   display: flex;
   width: min(1000px, 94vw);
   height: min(720px, 90vh);
+  height: min(720px, 90dvh);
   border-radius: 20px;
   position: relative;
   overflow: hidden;
@@ -419,7 +420,8 @@
   .auth-wrapper {
     flex-direction: column;
     width: 95vw;
-    height: 95vh;
+    height: 90vh;
+    height: 90dvh;
   }
   .brand-panel {
     width: 100%;

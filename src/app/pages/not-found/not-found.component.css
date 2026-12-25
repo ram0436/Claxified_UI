@@ -1,0 +1,115 @@
+.nf {
+  max-width: 1280px;
+  margin: 24px auto 56px;
+  padding: 0 24px;
+}
+
+.nf-card {
+  padding: 64px 24px;
+  border-radius: 24px;
+  background: linear-gradient(120deg, #efe9fc 0%, #f6ecf6 45%, #ffffff 100%);
+  text-align: center;
+}
+
+.nf-code {
+  margin: 0;
+  background: linear-gradient(90deg, #6c4ce0, #e75462);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 88px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.nf h1 {
+  margin: 8px 0;
+  color: #1c1533;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.nf-text {
+  margin: 0 0 24px;
+  color: #635b76;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.nf-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 28px;
+  border-radius: 50px;
+  background: #e75462;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nf-home:hover {
+  background: #d8434f;
+}
+
+.nf-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.nf-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #ece4fb;
+  border-radius: 14px;
+  background: #fff;
+  color: #1c1533;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nf-links a:hover {
+  border-color: #6c4ce0;
+}
+
+.nf-links .material-icons-outlined {
+  color: #6c4ce0;
+  font-size: 20px;
+}
+
+@media (max-width: 480px) {
+  .nf {
+    margin-top: 16px;
+    padding: 0 12px;
+  }
+
+  .nf-card {
+    padding: 40px 16px;
+  }
+
+  .nf-code {
+    font-size: 68px;
+  }
+
+  .nf h1 {
+    font-size: 23px;
+  }
+
+  .nf-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nf-links a {
+    justify-content: center;
+    padding: 0 8px;
+  }
+}

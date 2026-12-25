@@ -6,7 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:server": "node --test server/server.test.js",
+    "test:build": "node --test server/build-output.test.js"
   },
   "private": true,
   "dependencies": {

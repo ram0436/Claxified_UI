@@ -6,6 +6,10 @@ import {
   OnInit,
 } from '@angular/core';
 import { DOCUMENT, Location } from '@angular/common';
+import {
+  RecordIssue,
+  recordIssueFromError,
+} from 'src/app/shared/utils/record-issue.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BusinessService } from '../../service/business.service';
 import {
@@ -659,12 +663,14 @@ export class BusinessProfileComponent implements OnInit {
    * one (and its claim status).
    */
   private businessLoadSub?: Subscription;
+  /** Set when there is no business to show: it does not exist, or loading failed. */
+  loadIssue: RecordIssue | null = null;
 
   loadBusinessBySlug(slug: string) {
     this.startBusinessLoad();
     this.businessLoadSub = this.businessService.getBusinessBySlug(slug).subscribe(
       (data) => this.onBusinessLoaded(data),
-      () => this.onBusinessLoadFailed(),
+      (error) => this.onBusinessLoadFailed(recordIssueFromError(error)),
     );
   }
 
@@ -674,25 +680,31 @@ export class BusinessProfileComponent implements OnInit {
       .getBusinessByGuid(tabRefGuid)
       .subscribe(
         (data) => this.onBusinessLoaded(data),
-        () => this.onBusinessLoadFailed(),
+        (error) => this.onBusinessLoadFailed(recordIssueFromError(error)),
       );
   }
 
   private startBusinessLoad(): void {
     this.businessLoadSub?.unsubscribe();
     this.loading = true;
+    this.loadIssue = null;
   }
 
   /**
    * A failed load must not leave the previous business (and its claim
    * status) on screen under the new URL.
    */
-  private onBusinessLoadFailed(): void {
+  private onBusinessLoadFailed(issue: RecordIssue): void {
     this.business = null;
     this.loading = false;
+    this.loadIssue = issue;
   }
 
-  private onBusinessLoaded(data: BusinessViewDto) {
+  private onBusinessLoaded(data: BusinessViewDto | null) {
+    if (!data) {
+      this.onBusinessLoadFailed('missing'); // empty response
+      return;
+    }
     this.business = data;
     this.loading = false;
     this.tabRefGuid = data?.tabRefGUID || this.tabRefGuid;

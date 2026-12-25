@@ -66,6 +66,7 @@ export class NewsArticleDetailComponent implements OnInit, OnDestroy {
         if (!match) {
           this.loading = false;
           this.error = true;
+          this.seo.applyNotFound('Article not found');
           return;
         }
 
@@ -119,9 +120,7 @@ export class NewsArticleDetailComponent implements OnInit, OnDestroy {
       {
         title: legacy?.metaTitle,
         description: legacy?.metaDescription,
-        canonicalUrl:
-          legacy?.canonicalUrl ||
-          `/news/article/${encodeURIComponent(article.slug)}`,
+        canonicalUrl: `/news/article/${encodeURIComponent(article.slug)}`,
       },
       this.route
     );

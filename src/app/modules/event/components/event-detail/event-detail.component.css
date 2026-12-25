@@ -725,7 +725,7 @@
 }
 
 .date-month {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   color: #7c3aed;
 }
@@ -887,4 +887,19 @@
 .event-description ::ng-deep strong {
   font-weight: 700;
   color: #1c1533;
+}
+
+/* Side gutters once the page is no wider than its content */
+@media (max-width: 1440px) {
+  .event-detail-wrapper {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .event-detail-wrapper {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }

@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { SeoService } from 'src/app/shared/service/seo.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { EventService } from '../../service/event.service';
@@ -58,7 +59,8 @@ export class EventsByCategoryComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private eventService: EventService
+    private eventService: EventService,
+    private seo: SeoService
   ) {}
 
   ngOnInit(): void {
@@ -80,6 +82,11 @@ export class EventsByCategoryComponent implements OnInit {
     }).subscribe({
       next: ({ categories, subCategories, events }) => {
         this.category = categories.find((c) => c.slug === slug) || categories[0];
+        // An unknown slug shows the first category, so use the one on screen.
+        this.seo.setPageCanonical(
+          this.category ? `/events/categories/${this.category.slug}` : null,
+          this.route
+        );
         this.subCategories = subCategories.filter(
           (sc) => sc.eventCategoryId === this.category?.id
         );

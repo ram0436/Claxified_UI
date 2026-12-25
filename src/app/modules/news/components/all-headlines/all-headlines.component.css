@@ -579,7 +579,7 @@
 /* Responsive */
 @media (max-width: 1200px) {
   .headlines-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .headlines-side-nav {

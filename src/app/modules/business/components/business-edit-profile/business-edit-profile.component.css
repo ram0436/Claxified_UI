@@ -881,8 +881,28 @@ mat-form-field {
   .business-name-preview {
     font-size: 16px;
   }
+  .field-row {
+    flex-direction: column;
+    gap: 0;
+  }
+  .edit-panel-header {
+    padding: 10px 16px;
+  }
+  .edit-panel-header .page-title {
+    font-size: 20px;
+  }
   .edit-panel-footer {
-    padding: 12px 20px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 16px;
+  }
+  .edit-panel-footer .danger-link-btn {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .edit-panel-footer .save-button {
+    flex: 1;
+    min-width: 0;
   }
 }
 

@@ -914,6 +914,13 @@
   z-index: 3;
 }
 
+/* Larger touch area around the icon */
+.business-card-favorite::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
 .business-card-favorite:hover {
   transform: scale(1.1);
 }
@@ -1405,7 +1412,7 @@
 
 @media (max-width: 480px) {
   .offers-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .business-card-footer {
@@ -1414,12 +1421,12 @@
 
   .business-card-footer .view-details-btn {
     padding: 0 4px;
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .business-card-footer .pill-btn {
     padding: 0 4px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .business-card-footer .pill-btn .material-icons-outlined {
@@ -1961,17 +1968,17 @@
   }
 
   .business-rating {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .business-desc {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .view-details-btn,
   .pill-btn {
     height: 27px;
-    font-size: 8.5px;
+    font-size: 10px;
   }
 }
 
@@ -2000,17 +2007,17 @@
   }
 
   .business-desc {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .business-tag {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .view-details-btn,
   .pill-btn {
     height: 29px;
-    font-size: 9px;
+    font-size: 10px;
   }
 }
 
@@ -2040,7 +2047,7 @@
 
   .view-details-btn,
   .pill-btn {
-    font-size: 9.5px;
+    font-size: 10px;
     padding: 8px 4px;
   }
 }

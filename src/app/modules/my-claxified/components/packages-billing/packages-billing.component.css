@@ -292,3 +292,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 600px) {
+  .help-banner {
+    flex-wrap: wrap;
+  }
+  .hb-body {
+    flex: 1 1 60%;
+  }
+}

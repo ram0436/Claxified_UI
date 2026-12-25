@@ -367,7 +367,7 @@
 }
 
 .article-card-tags .tag {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 10px;
@@ -553,7 +553,7 @@
 /* Responsive */
 @media (max-width: 1200px) {
   .cat-detail-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cat-side-nav {

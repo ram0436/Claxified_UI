@@ -1,5 +1,9 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
+import {
+  RecordIssue,
+  recordIssueFromError,
+} from 'src/app/shared/utils/record-issue.util';
 import { ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, Subscription, of } from 'rxjs';
@@ -42,7 +46,8 @@ import {
 export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
   loading = true;
   detailLoading = false;
-  notFound = false;
+  /** Set when there is nothing to show: no such record, or loading failed. */
+  loadIssue: RecordIssue | null = null;
 
   offering: BusinessOfferingDto | null = null;
   view: OfferingDetailView = EMPTY_DETAIL_VIEW;
@@ -90,7 +95,7 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
       (offering) => {
         if (!offering) {
           this.loading = false;
-          this.notFound = true;
+          this.loadIssue = 'missing';
           return;
         }
         this.offering = offering;
@@ -98,9 +103,9 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
         this.loadDetail(offering);
         this.resolveBusiness(offering);
       },
-      () => {
+      (error) => {
         this.loading = false;
-        this.notFound = true;
+        this.loadIssue = recordIssueFromError(error);
       },
     );
     this.subs.add(sub);

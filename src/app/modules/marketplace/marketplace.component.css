@@ -47,6 +47,7 @@
 }
 
 .hero-text {
+  min-width: 0;
   max-width: 640px;
 }
 
@@ -1098,6 +1099,7 @@
 
   .hero-action-row {
     flex-direction: column;
+    flex-wrap: nowrap;
   }
 
   .quick-actions {
@@ -2152,6 +2154,13 @@ a.event-card {
   transition:
     color 0.15s ease,
     transform 0.15s ease;
+}
+
+/* Larger touch area around the icon */
+.bz-favorite::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 
 .bz-favorite:hover {

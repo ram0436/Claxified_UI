@@ -2,7 +2,16 @@ import { Inject, Injectable } from '@angular/core';
 import { DOCUMENT, Location } from '@angular/common';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, ParamMap } from '@angular/router';
-import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  throwError,
+} from 'rxjs';
+import { recordIssueFromError } from 'src/app/shared/utils/record-issue.util';
 import { BusinessService } from './business.service';
 import { BusinessOfferingDto, BusinessViewDto } from '../model/Business';
 import {
@@ -81,7 +90,8 @@ export class OfferingPageService {
    * back. A row is therefore accepted only when its id equals the URL id;
    * otherwise the business from the URL ({...}-{tabRefGUID}) is loaded and
    * its own offerings are searched (no sub category, then each of its sub
-   * categories - the calls the Analytics page makes). null when not found.
+   * categories - the calls the Analytics page makes). null when not found;
+   * errors when a failed request leaves that open.
    */
   findOfferingById(id: number, params: ParamMap): Observable<BusinessOfferingDto | null> {
     if (!Number.isInteger(id) || id <= 0) return of(null);
@@ -90,18 +100,34 @@ export class OfferingPageService {
         (o) => !!o && Number(o.id) === id,
       ) ?? null;
 
+    let byIdError: unknown = null;
     return this.businessService.getBusinessOfferingById(id).pipe(
       map((res) => exact(res)),
-      catchError(() => of(null)),
-      switchMap((found) => (found ? of(found) : this.findInUrlBusiness(id, params))),
+      catchError((error) => {
+        byIdError = error;
+        return of(null);
+      }),
+      switchMap((found) => {
+        if (found) return of(found);
+        // Legacy /business/offering/:id has no business to search.
+        if (!params.get('businessSlug')) return this.nullOrError(byIdError);
+        return this.findInUrlBusiness(id, params);
+      }),
     );
+  }
+
+  /** null for "not found"; a failed request is rethrown, as it proves nothing. */
+  private nullOrError(error: unknown): Observable<null> {
+    return error && recordIssueFromError(error) === 'error'
+      ? throwError(() => error)
+      : of(null);
   }
 
   private findInUrlBusiness(id: number, params: ParamMap): Observable<BusinessOfferingDto | null> {
     const businessSlug = params.get('businessSlug');
-    if (!businessSlug) return of(null); // legacy /business/offering/:id
+    let listError: unknown = null;
     return this.businessService.getBusinessBySlug(extractUniqueSlug(businessSlug)).pipe(
-      catchError(() => of(null)),
+      catchError((error) => this.nullOrError(error)),
       switchMap((biz) => {
         const businessId = Number(biz?.id);
         if (!biz || !businessId) return of(null);
@@ -112,7 +138,12 @@ export class OfferingPageService {
           [null, ...subCategoryIds].map((subCategoryId) =>
             this.businessService
               .getBusinessOfferingsByBusinessId(businessId, subCategoryId, null)
-              .pipe(catchError(() => of([] as BusinessOfferingDto[]))),
+              .pipe(
+                catchError((error) => {
+                  listError = error;
+                  return of([] as BusinessOfferingDto[]);
+                }),
+              ),
           ),
         ).pipe(
           map(
@@ -122,6 +153,7 @@ export class OfferingPageService {
                 .find((o) => !!o && Number(o.id) === id && Number(o.businessId) === businessId) ??
               null,
           ),
+          switchMap((found) => (found ? of(found) : this.nullOrError(listError))),
         );
       }),
     );

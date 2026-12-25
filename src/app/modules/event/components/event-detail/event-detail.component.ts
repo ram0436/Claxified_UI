@@ -95,6 +95,7 @@ export class EventDetailComponent implements OnInit, OnDestroy {
           if (!match) {
             this.loading = false;
             this.error = true;
+            this.seo.applyNotFound('Event not found');
             return;
           }
           this.event = match;
@@ -153,9 +154,7 @@ export class EventDetailComponent implements OnInit, OnDestroy {
       {
         title: legacy?.metaTitle,
         description: legacy?.metaDescription,
-        canonicalUrl:
-          legacy?.canonicalUrl ||
-          `/events/event/${encodeURIComponent(event.slug)}`,
+        canonicalUrl: `/events/event/${encodeURIComponent(event.slug)}`,
       },
       this.route,
     );

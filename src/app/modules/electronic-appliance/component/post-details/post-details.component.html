@@ -5,7 +5,15 @@
     </div>
   </div>
 
-  <div class="pd-content" *ngIf="!isLoading">
+  <app-record-unavailable
+    *ngIf="loadIssue"
+    [issue]="loadIssue"
+    record="ad"
+    listLink="/classified-ads/electronics/view-posts"
+    listLabel="Browse other ads"
+  ></app-record-unavailable>
+
+  <div class="pd-content" *ngIf="!isLoading && !loadIssue">
     <!-- ============ TOP BAR ============ -->
     <div class="pd-topbar">
       <button class="back-btn" (click)="goBack()">

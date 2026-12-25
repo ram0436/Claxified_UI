@@ -76,6 +76,7 @@
 }
 
 .loc-ac-clear {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,6 +89,13 @@
   background: #ece4fb;
   color: #8b8299;
   cursor: pointer;
+}
+
+/* Larger touch area around the icon */
+.loc-ac-clear::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
 }
 
 .loc-ac-clear .material-icons-outlined {
