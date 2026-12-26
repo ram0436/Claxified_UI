@@ -1,5 +1,6 @@
 import { BusinessProfileComponent } from './business-profile.component';
 import { OfferingType } from '../../enum/business-offering.enum';
+import { OFFERING_TYPE_OPTIONS } from '../../model/Business';
 
 /**
  * The "Add Offering" menu routing and the list trackBy helpers, run against
@@ -70,6 +71,52 @@ describe('BusinessProfileComponent add offering menu', () => {
     expect(p.addOfferingPanelOpen).toBeFalse();
     expect(p.addOfferingPresetType).toBeNull();
     expect(p.editingOffering).toBeNull();
+  });
+
+  describe('offering type badge', () => {
+    // Healthcare (category 12) as returned by GET Business/offeringType
+    const withHealthcareTypes = () =>
+      Object.assign(make(), {
+        availableOfferingTypes: [
+          { value: 1, name: 'Product' },
+          { value: 2, name: 'Service' },
+          { value: 4, name: 'MedicalService' },
+          { value: 9, name: 'Event' },
+        ],
+      });
+
+    it('keeps the API name for types configured for the category', () => {
+      const p = withHealthcareTypes();
+      expect(p.getOfferingTypeLabel(4)).toBe('MedicalService');
+      expect(p.getOfferingTypeLabel(9)).toBe('Event');
+    });
+
+    it('resolves types that are not configured for the category', () => {
+      const p = withHealthcareTypes();
+      expect(p.getOfferingTypeLabel(OfferingType.Course)).toBe('Course');
+      expect(p.getOfferingTypeLabel(OfferingType.MembershipPlan)).toBe('Membership / Plan');
+    });
+
+    it('never falls back to "Offering" for any known type, number or numeric string', () => {
+      const p = Object.assign(make(), { availableOfferingTypes: [] });
+      [...generic, OfferingType.Product, OfferingType.Service].forEach((t) => {
+        expect(p.getOfferingTypeLabel(t)).withContext(OfferingType[t]).not.toBe('Offering');
+        expect(p.getOfferingTypeLabel(String(t) as any)).toBe(p.getOfferingTypeLabel(t));
+      });
+    });
+
+    it('only knows the types in the backend OfferingType enum (Swagger: 1-11)', () => {
+      expect(OFFERING_TYPE_OPTIONS.map((o) => Number(o.value)).sort((a, b) => a - b)).toEqual([
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+      ]);
+    });
+
+    it('stays generic when the type is missing or unknown', () => {
+      const p = withHealthcareTypes();
+      [null, undefined, 0, 99].forEach((t) =>
+        expect(p.getOfferingTypeLabel(t as any)).toBe('Offering'),
+      );
+    });
   });
 
   it('tracks getter-built lists by a stable key', () => {

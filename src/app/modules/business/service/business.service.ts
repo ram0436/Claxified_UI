@@ -104,6 +104,25 @@ const OFFERING_DETAIL_ENDPOINT: Partial<Record<number, string>> = {
   [OfferingType.MembershipPlan]: 'offering-membership-plan',
 };
 
+/**
+ * PUT Business/{endpoint}/{offeringId}: every update endpoint in the API
+ * contract. The POST endpoints above are documented as create only, so a type
+ * missing here cannot be updated until the API provides an endpoint for it.
+ */
+const OFFERING_UPDATE_ENDPOINT: Partial<Record<number, string>> = {
+  [OfferingType.Course]: 'UpdateOfferingCourse',
+  [OfferingType.MedicalService]: 'UpdateOfferingMedicalService',
+  [OfferingType.MenuItem]: 'UpdateOfferingMenuItem',
+  [OfferingType.RoomAccommodation]: 'UpdateOfferingAccommodation',
+  [OfferingType.Property]: 'UpdateOfferingProperty',
+};
+
+export function hasOfferingUpdateEndpoint(
+  type: OfferingType | number | null,
+): boolean {
+  return !!OFFERING_UPDATE_ENDPOINT[Number(type)];
+}
+
 /** Query parameters accepted by the paginated Business/List endpoint. */
 export interface BusinessListQuery {
   pageIndex: number;
@@ -733,6 +752,27 @@ export class BusinessService {
       return throwError(() => new Error('Unsupported offering type'));
     }
     return this.http.post<any>(`${this.baseUrl}Business/${endpoint}`, payload);
+  }
+
+  /** Same body as saveOfferingDetail(), sent to the type's update endpoint. */
+  updateOfferingDetail(
+    type: OfferingType | number,
+    offeringId: number,
+    payload: OfferingCombinedSavePayload,
+  ): Observable<any> {
+    const endpoint = OFFERING_UPDATE_ENDPOINT[Number(type)];
+    if (!endpoint) {
+      return throwError(
+        () => new Error('No update endpoint for this offering type'),
+      );
+    }
+    // Swagger documents "200 Success" without a response schema, so read text:
+    // an empty or plain-text 200 must not surface as a JSON parse failure.
+    return this.http.put(
+      `${this.baseUrl}Business/${endpoint}/${offeringId}`,
+      payload,
+      { responseType: 'text' },
+    );
   }
 
   // ---------- Saved Business ----------

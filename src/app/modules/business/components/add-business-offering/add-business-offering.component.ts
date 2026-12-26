@@ -15,7 +15,10 @@ import {
 } from '@angular/forms';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { BusinessService } from '../../service/business.service';
+import {
+  BusinessService,
+  hasOfferingUpdateEndpoint,
+} from '../../service/business.service';
 import {
   BusinessOfferingDto,
   OfferingCombinedSavePayload,
@@ -48,6 +51,9 @@ interface SectionDef {
   icon: string;
   required?: boolean;
 }
+
+const DETAIL_LOAD_ERROR =
+  'Could not load the existing details. Please close and try again.';
 
 @Component({
   selector: 'app-add-business-offering',
@@ -100,6 +106,8 @@ export class AddBusinessOfferingComponent implements OnInit {
 
   loading = false;
   saving = false;
+  /** Edit mode only: saving now would overwrite the stored details with blanks. */
+  private detailLoadFailed = false;
   errorMessage = '';
 
   activeSection: SectionId = 'type';
@@ -118,6 +126,13 @@ export class AddBusinessOfferingComponent implements OnInit {
 
   get isEditMode(): boolean {
     return !!this.offering?.id;
+  }
+
+  /** The API has no update endpoint for this type; POSTing would create a new record. */
+  get updateUnsupported(): boolean {
+    return (
+      this.isEditMode && !hasOfferingUpdateEndpoint(this.selectedOfferingType)
+    );
   }
 
   get selectedOfferingType(): OfferingType | null {
@@ -662,6 +677,7 @@ export class AddBusinessOfferingComponent implements OnInit {
     if (form && wrapperKey) {
       this.businessService.getOfferingDetail(o.offeringType, o.id).subscribe(
         (res) => {
+          this.loading = false;
           const detail = unwrapDetail(res, wrapperKey);
           if (!detail) return;
 
@@ -669,11 +685,19 @@ export class AddBusinessOfferingComponent implements OnInit {
           form.patchValue(this.normalizeDatesForInput(aligned));
           this.syncSuggestValuesFromForms();
         },
-        (err) => this.logError('Failed to load detail', err),
+        (err) => {
+          this.loading = false;
+          this.logError('Failed to load detail', err);
+          // 404 = no detail record stored yet, so there is nothing to lose.
+          if (err?.status !== 404) {
+            this.detailLoadFailed = true;
+            this.errorMessage = DETAIL_LOAD_ERROR;
+          }
+        },
       );
+    } else {
+      this.loading = false;
     }
-
-    this.loading = false;
   }
 
   /** Normalizes dates to Date objects (for mat-datepicker) and times to "HH:mm". */
@@ -731,6 +755,13 @@ export class AddBusinessOfferingComponent implements OnInit {
   // ---------- Save ----------
 
   async onSave(): Promise<void> {
+    if (this.updateUnsupported) return;
+
+    if (this.detailLoadFailed) {
+      this.errorMessage = DETAIL_LOAD_ERROR;
+      return;
+    }
+
     this.errorMessage = '';
 
     if (this.form.invalid) {
@@ -787,7 +818,15 @@ export class AddBusinessOfferingComponent implements OnInit {
       [wrapperKey]: this.buildDetailInner(form, offeringPayload.id),
     };
 
-    this.businessService.saveOfferingDetail(type, payload).subscribe(
+    const save$ = this.isEditMode
+      ? this.businessService.updateOfferingDetail(
+          type,
+          offeringPayload.id,
+          payload,
+        )
+      : this.businessService.saveOfferingDetail(type, payload);
+
+    save$.subscribe(
       () => this.finishSave(),
       () => {
         this.saving = false;
