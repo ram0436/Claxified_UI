@@ -4,8 +4,9 @@ import {
   HttpTestingController,
 } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
-import { BusinessService } from './business.service';
+import { BusinessService, hasOfferingUpdateEndpoint } from './business.service';
 import { BusinessDirectoryItem } from '../model/Business';
+import { OfferingType } from '../enum/business-offering.enum';
 
 const LIST = `${environment.baseUrl}Business/List`;
 const biz = (id: number) => ({ id, businessName: `B${id}`, tabRefGUID: `guid-${id}` }) as any;
@@ -190,5 +191,86 @@ describe('BusinessService.claimBusiness() (POST Business/business-claim)', () =>
     expect(req.request.urlWithParams).toContain('name=A%2BB%20%26%20Sons');
     expect(req.request.urlWithParams).toContain('otp=0042');
     req.flush({ success: true });
+  });
+});
+
+describe('BusinessService offering create / update endpoints', () => {
+  let service: BusinessService;
+  let http: HttpTestingController;
+  const base = `${environment.baseUrl}Business/`;
+  const payload = { businessOffering: { id: 31 } } as any;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    service = TestBed.inject(BusinessService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const updates: [OfferingType, string][] = [
+    [OfferingType.Course, 'UpdateOfferingCourse'],
+    [OfferingType.MedicalService, 'UpdateOfferingMedicalService'],
+    [OfferingType.MenuItem, 'UpdateOfferingMenuItem'],
+    [OfferingType.RoomAccommodation, 'UpdateOfferingAccommodation'],
+    [OfferingType.Property, 'UpdateOfferingProperty'],
+  ];
+  updates.forEach(([type, endpoint]) => {
+    it(`updates ${OfferingType[type]} with PUT ${endpoint}/{id} and accepts a plain-text 200`, () => {
+      const done = jasmine.createSpy('done');
+      service.updateOfferingDetail(type, 31, payload).subscribe(done);
+      const req = http.expectOne(`${base}${endpoint}/31`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toBe(payload);
+      req.flush('Updated');
+      expect(done).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  const creates: [OfferingType, string][] = [
+    [OfferingType.Course, 'offering-course'],
+    [OfferingType.MedicalService, 'offering-medical-service'],
+    [OfferingType.RoomAccommodation, 'offering-accommodation'],
+    [OfferingType.MenuItem, 'offering-menu-item'],
+    [OfferingType.Property, 'offering-property'],
+    [OfferingType.RentalVehicle, 'offering-rental-vehicle'],
+    [OfferingType.Event, 'offering-event'],
+    [OfferingType.TourPackage, 'offering-tour-package'],
+    [OfferingType.MembershipPlan, 'offering-membership-plan'],
+  ];
+  creates.forEach(([type, endpoint]) => {
+    it(`creates ${OfferingType[type]} with POST ${endpoint}`, () => {
+      service.saveOfferingDetail(type, payload).subscribe();
+      const req = http.expectOne(`${base}${endpoint}`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBe(payload);
+      req.flush({});
+    });
+  });
+
+  [
+    OfferingType.RentalVehicle,
+    OfferingType.Event,
+    OfferingType.TourPackage,
+    OfferingType.MembershipPlan,
+  ].forEach((type) => {
+    it(`sends nothing when updating ${OfferingType[type]}, which has no update endpoint`, () => {
+      const failed = jasmine.createSpy('failed');
+      service.updateOfferingDetail(type, 31, payload).subscribe({ error: failed });
+      expect(failed).toHaveBeenCalledTimes(1);
+      expect(hasOfferingUpdateEndpoint(type)).toBeFalse();
+      // afterEach http.verify() proves no POST/PUT went out
+    });
+  });
+
+  it('keeps saving products and services through their POST endpoints', () => {
+    service.saveProduct({ id: 5 } as any).subscribe();
+    service.saveService({ id: 6 } as any).subscribe();
+    const product = http.expectOne(`${base}Product`);
+    const svc = http.expectOne(`${base}service`);
+    expect(product.request.method).toBe('POST');
+    expect(svc.request.method).toBe('POST');
+    product.flush({});
+    svc.flush({});
   });
 });

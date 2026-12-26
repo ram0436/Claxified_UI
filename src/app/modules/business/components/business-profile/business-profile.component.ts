@@ -1878,11 +1878,21 @@ export class BusinessProfileComponent implements OnInit {
     return match?.name || 'Offerings';
   }
 
+  /**
+   * availableOfferingTypes only lists the types configured for the business
+   * category, but a business can hold offerings of other types, so those are
+   * resolved from the full type list.
+   */
   getOfferingTypeLabel(type: OfferingType): string {
     const match = this.availableOfferingTypes.find(
       (t) => Number(t.value) === Number(type),
     );
-    return match?.name || 'Offering';
+    return (
+      match?.name ||
+      OFFERING_TYPE_OPTIONS.find((o) => Number(o.value) === Number(type))
+        ?.label ||
+      'Offering'
+    );
   }
 
   private resetFilterIfEmpty(): void {

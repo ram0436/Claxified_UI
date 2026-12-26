@@ -12,7 +12,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { AddBusinessOfferingComponent } from './add-business-offering.component';
 import { BusinessService } from '../../service/business.service';
@@ -44,6 +44,7 @@ describe('AddBusinessOfferingComponent', () => {
       'getOfferingTypesByBusinessCategory',
       'getOfferingDetail',
       'saveOfferingDetail',
+      'updateOfferingDetail',
       'uploadProductImages',
     ]);
     service.getOfferingTypesByBusinessCategory.and.returnValue(
@@ -56,6 +57,7 @@ describe('AddBusinessOfferingComponent', () => {
     );
     service.getOfferingDetail.and.returnValue(of(null));
     service.saveOfferingDetail.and.returnValue(of({}));
+    service.updateOfferingDetail.and.returnValue(of(''));
     service.uploadProductImages.and.returnValue(of(['https://cdn.example/test.jpg']));
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
 
@@ -397,6 +399,246 @@ describe('AddBusinessOfferingComponent', () => {
       expect(payload.businessOfferingEvent.eventDate).toBe('2026-12-31T00:00:00Z');
       expect(payload.businessOfferingEvent.registrationDeadline).toBe('2026-12-30T23:59:59Z');
       expect(payload.businessOfferingEvent.startTime).toBe('09:30:00');
+    }));
+  });
+
+  // ---------------------------------------------------------------------------
+  // Editing an existing offering
+  // ---------------------------------------------------------------------------
+
+  describe('editing an existing offering', () => {
+    const CASES = [
+      {
+        type: OfferingType.Course,
+        wrapper: 'businessOfferingCourse',
+        detail: {
+          id: 10,
+          businessOfferingId: 31,
+          businessId: 83,
+          courseType: 'Nursing Training',
+          courseLevel: 'Certificate',
+          feeFrequency: 'Annual',
+          duration: 1,
+          startDate: '2026-06-01T00:00:00',
+          examIncluded: true,
+        },
+        dropdown: 'courseLevel',
+        picked: 'Beginner',
+      },
+      {
+        type: OfferingType.MedicalService,
+        wrapper: 'businessOfferingMedicalService',
+        detail: {
+          id: 3,
+          businessOfferingId: 31,
+          businessId: 83,
+          serviceType: 'Consultation',
+          department: 'OPD',
+          gender: '',
+          experience: 0,
+        },
+        dropdown: 'department',
+        picked: 'Radiology',
+      },
+      {
+        type: OfferingType.MenuItem,
+        wrapper: 'businessOfferingMenuItem',
+        detail: {
+          id: 5,
+          businessOfferingId: 31,
+          businessId: 83,
+          itemName: 'Chole Poori Meal',
+          itemCategory: 'Main Course',
+          cuisine: 'North Indian',
+          foodType: 'Vegetarian',
+          mealType: 'Lunch',
+          servingSize: '1 Person',
+          currency: 'INR',
+          spiceLevel: 'Mild',
+          price: 222,
+          vegetarian: true,
+        },
+        dropdown: 'spiceLevel',
+        picked: 'Medium',
+      },
+      {
+        type: OfferingType.RoomAccommodation,
+        wrapper: 'businessOfferingAccommodation',
+        detail: {
+          id: 3,
+          businessOfferingId: 31,
+          businessId: 83,
+          propertyName: 'Sea-View Villas',
+          accommodationType: 'Hotel',
+          roomType: 'Deluxe Room',
+          roomSizeUnit: 'Sq Ft',
+          bedType: 'Single Bed',
+          bathroomType: 'Attached Bathroom',
+          checkInTime: '09:00:00',
+          checkOutTime: '12:00:00',
+          wiFi: true,
+          tv: true,
+        },
+        dropdown: 'bedType',
+        picked: 'King Bed',
+      },
+      {
+        type: OfferingType.Property,
+        wrapper: 'businessOfferingProperty',
+        detail: {
+          id: 4,
+          businessOfferingId: 31,
+          businessId: 83,
+          propertyType: 'Apartment',
+          listingType: 'Residential',
+          transactionType: 'Sale',
+          propertyStatus: 'Ready to Move',
+          areaUnit: 'Sq Ft',
+          facing: 'West',
+          currency: 'INR',
+          furnishedStatus: 'Unfurnished',
+          roadWidthUnit: 'Feet',
+          ownershipType: 'Freehold',
+          price: 6000000,
+          possessionDate: '2026-12-05T00:00:00',
+          negotiable: true,
+        },
+        dropdown: 'facing',
+        picked: 'North',
+      },
+    ];
+
+    function edit(type: OfferingType): void {
+      fixture = TestBed.createComponent(AddBusinessOfferingComponent);
+      component = fixture.componentInstance;
+      component.businessId = 83;
+      component.businessCategoryId = 12;
+      component.offering = {
+        id: 31,
+        businessId: 83,
+        subCategoryId: 391,
+        offeringType: type,
+        name: 'Existing',
+        description: 'd',
+        price: 100,
+        imageUrl: 'https://cdn.example/existing.jpg',
+        isActive: true,
+        displayOrder: 0,
+      };
+      fixture.detectChanges();
+    }
+
+    /** The "Select or type" input rendered for a dropdown field. */
+    function dropdownInput(type: OfferingType, key: string): HTMLInputElement {
+      const label = DETAIL_CONFIG[type]!.fields.find((f) => f.key === key)!.label;
+      const labelEl = Array.from(el().querySelectorAll('.field-label')).find(
+        (l) => l.textContent!.trim() === label,
+      )!;
+      return labelEl.nextElementSibling!.querySelector('input')!;
+    }
+
+    CASES.forEach(({ type, wrapper, detail, dropdown, picked }) => {
+      it(`${OfferingType[type]}: prefills dropdowns and sends the picked option as a string`, fakeAsync(() => {
+        service.getOfferingDetail.and.returnValue(of(detail));
+        edit(type);
+        component.setSection('details');
+        fixture.detectChanges();
+
+        const input = dropdownInput(type, dropdown);
+        expect(input.value).toBe((detail as any)[dropdown]);
+
+        // Pick an option through the real autocomplete panel.
+        input.dispatchEvent(new Event('focusin'));
+        input.value = picked;
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        tick();
+        const option = Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find(
+          (o) => o.textContent!.trim() === picked,
+        )!;
+        option.click();
+        fixture.detectChanges();
+        tick();
+
+        component.onSave();
+        tick();
+
+        expect(service.saveOfferingDetail).not.toHaveBeenCalled();
+        const [sentType, id, payload] = service.updateOfferingDetail.calls.mostRecent().args;
+        expect(sentType).toBe(type);
+        expect(id).toBe(31);
+        expect(payload.businessOffering.id).toBe(31);
+
+        const sent = payload[wrapper];
+        expect(sent.id).toBe(detail.id);
+        expect(sent.businessOfferingId).toBe(31);
+        expect(sent[dropdown]).toBe(picked);
+        DETAIL_CONFIG[type]!.fields
+          .filter((f) => f.type === 'select')
+          .forEach((f) => {
+            expect(typeof sent[f.key]).withContext(f.key).toBe('string');
+            if (f.key !== dropdown) {
+              expect(sent[f.key]).withContext(f.key).toBe((detail as any)[f.key] ?? f.def ?? '');
+            }
+          });
+        // Every other stored value survives; dates only gain the "Z" suffix.
+        Object.entries(detail)
+          .filter(([k]) => k !== dropdown && k !== 'businessId')
+          .forEach(([k, v]) => {
+            const want = /Date$/.test(k) ? `${v}Z` : v;
+            expect(sent[k]).withContext(k).toBe(want);
+          });
+      }));
+    });
+
+    [
+      OfferingType.RentalVehicle,
+      OfferingType.Event,
+      OfferingType.TourPackage,
+      OfferingType.MembershipPlan,
+    ].forEach((type) => {
+      it(`${OfferingType[type]}: explains that editing is unsupported and never calls the API`, fakeAsync(() => {
+        edit(type);
+        expect(el().textContent).toContain("Editing this offering type isn't supported yet");
+        component.setSection('image');
+        fixture.detectChanges();
+        expect(footerButton().disabled).toBeTrue();
+
+        component.onSave();
+        tick();
+        expect(service.saveOfferingDetail).not.toHaveBeenCalled();
+        expect(service.updateOfferingDetail).not.toHaveBeenCalled();
+      }));
+    });
+
+    it('does not show the form until the stored details have loaded', () => {
+      const pending = new Subject<any>();
+      service.getOfferingDetail.and.returnValue(pending);
+      edit(OfferingType.Course);
+      expect(component.loading).toBeTrue();
+      expect(nameInput()).toBeNull();
+
+      pending.next(CASES[0].detail);
+      fixture.detectChanges();
+      expect(component.loading).toBeFalse();
+      expect(nameInput().value).toBe('Existing');
+    });
+
+    it('refuses to save when the stored details failed to load', fakeAsync(() => {
+      service.getOfferingDetail.and.returnValue(throwError(() => ({ status: 500 })));
+      edit(OfferingType.Course);
+      component.onSave();
+      tick();
+      expect(component.errorMessage).toContain('Could not load the existing details');
+      expect(service.updateOfferingDetail).not.toHaveBeenCalled();
+    }));
+
+    it('still saves when no detail record exists yet (404)', fakeAsync(() => {
+      service.getOfferingDetail.and.returnValue(throwError(() => ({ status: 404 })));
+      edit(OfferingType.Course);
+      component.onSave();
+      tick();
+      expect(service.updateOfferingDetail).toHaveBeenCalledTimes(1);
     }));
   });
 });
