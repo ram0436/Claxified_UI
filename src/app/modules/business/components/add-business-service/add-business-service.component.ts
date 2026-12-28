@@ -11,7 +11,11 @@ import {
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
-import { BusinessService } from '../../service/business.service';
+import {
+  BusinessService,
+  hasOfferingUpdateEndpoint,
+} from '../../service/business.service';
+import { OfferingType } from '../../enum/business-offering.enum';
 import {
   BusinessServiceDto,
   ServicePricingType,
@@ -139,6 +143,11 @@ export class AddBusinessServiceComponent implements OnInit, AfterViewInit {
 
   get isEditMode(): boolean {
     return !!this.service?.id;
+  }
+
+  /** The API has no service update endpoint; POSTing would create a duplicate. */
+  get updateUnsupported(): boolean {
+    return this.isEditMode && !hasOfferingUpdateEndpoint(OfferingType.Service);
   }
 
   get attributesArray(): FormArray {
@@ -402,7 +411,7 @@ export class AddBusinessServiceComponent implements OnInit, AfterViewInit {
       this.attributesArray.push(
         this.fb.group({
           id: [0],
-          serviceAttributeMasterId: [def.attributeMasterId],
+          attributeMasterId: [def.attributeMasterId],
           value: [existingValue],
         }),
       );
@@ -543,7 +552,7 @@ export class AddBusinessServiceComponent implements OnInit, AfterViewInit {
     this.form
       .get('pricingType')!
       .setValue(
-        this.pricingTypeOptions.find((o) => o.label === s.pricingType)?.value ||
+        ServicePricingType[s.pricingType as keyof typeof ServicePricingType] ||
           ServicePricingType.FixedPrice,
       );
 
@@ -675,6 +684,8 @@ export class AddBusinessServiceComponent implements OnInit, AfterViewInit {
   // ---------- Save ----------
 
   async onSave(): Promise<void> {
+    if (this.updateUnsupported) return;
+
     this.errorMessage = '';
 
     /**
@@ -769,8 +780,8 @@ export class AddBusinessServiceComponent implements OnInit, AfterViewInit {
       attributes: raw.attributes.map((a: any) => ({
         id: a.id,
         businessServiceId: raw.id,
-        serviceAttributeMasterId: a.serviceAttributeMasterId,
-        value: a.value,
+        attributeMasterId: a.attributeMasterId,
+        value: String(a.value ?? ''),
       })),
 
       images: this.images.map((img) => ({

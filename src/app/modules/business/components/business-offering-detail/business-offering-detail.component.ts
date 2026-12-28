@@ -6,7 +6,7 @@ import {
 } from 'src/app/shared/utils/record-issue.util';
 import { ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Observable, Subscription, of } from 'rxjs';
+import { Observable, Subscription, catchError, map, of } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
 import {
   BusinessOfferingDto,
@@ -88,7 +88,7 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
     // Without router state, load the record whose id is exactly the URL :id
     // (the by-id API call alone can return unrelated rows).
     const parent$: Observable<BusinessOfferingDto | null> = fromState
-      ? of(fromState)
+      ? this.refresh(fromState)
       : this.offeringPage.findOfferingById(id, this.route.snapshot.paramMap);
 
     const sub = parent$.subscribe(
@@ -110,6 +110,23 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
     );
     this.subs.add(sub);
     this.wishlist.load();
+  }
+
+  /**
+   * Router state survives reloads and back / forward, so it can predate an
+   * edit: prefer the stored record, and keep the state if it cannot be read.
+   */
+  private refresh(known: BusinessOfferingDto): Observable<BusinessOfferingDto> {
+    return this.businessService
+      .getBusinessOfferingsByBusinessId(
+        known.businessId,
+        known.subCategoryId,
+        known.offeringType,
+      )
+      .pipe(
+        map((rows) => rows.find((o) => Number(o.id) === Number(known.id)) ?? known),
+        catchError(() => of(known)),
+      );
   }
 
   ngOnDestroy(): void {

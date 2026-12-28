@@ -96,11 +96,64 @@
               matInput
               placeholder="Enter your business name"
               name="businessName"
-              [(ngModel)]="businessName"
-              (input)="validBusinessNameMessage = !validateBusinessName()"
+              [ngModel]="businessName"
+              (ngModelChange)="onBusinessNameChange($event)"
+              [matAutocomplete]="placesPanel"
             />
-            <mat-icon matSuffix>storefront</mat-icon>
+            <span
+              matSuffix
+              class="place-spinner"
+              *ngIf="placeSearchState === 'loading'; else nameIcon"
+              aria-hidden="true"
+            ></span>
+            <ng-template #nameIcon
+              ><mat-icon matSuffix>storefront</mat-icon></ng-template
+            >
+            <mat-autocomplete
+              #placesPanel="matAutocomplete"
+              [displayWith]="placeDisplayName"
+              aria-label="Businesses found on Google"
+            >
+              <mat-option
+                *ngFor="let place of placeOptions; trackBy: trackByPlaceId"
+                [value]="place"
+                class="place-option"
+              >
+                <span class="place-name">{{ place.name }}</span>
+                <span class="place-address" *ngIf="place.address">{{
+                  place.address
+                }}</span>
+              </mat-option>
+              <mat-option
+                *ngIf="placeSearchState === 'loading' && !placeOptions.length"
+                disabled
+                >Searching Google…</mat-option
+              >
+              <mat-option *ngIf="placeSearchState === 'empty'" disabled
+                >No Google businesses found. You can continue with the name you
+                typed.</mat-option
+              >
+              <mat-option *ngIf="placeSearchState === 'error'" disabled
+                >Couldn’t search Google right now. You can continue with the
+                name you typed.</mat-option
+              >
+              <div
+                class="place-attribution"
+                *ngIf="placeOptions.length"
+                (mousedown)="$event.preventDefault()"
+              >
+                <img src="assets/google-g.svg" alt="" width="14" height="14" />
+                <span translate="no">Google Maps</span>
+              </div>
+            </mat-autocomplete>
           </mat-form-field>
+          <span class="place-sr" aria-live="polite">{{
+            placeSearchStatus
+          }}</span>
+          <p class="place-linked" *ngIf="googlePlaceId">
+            <span class="material-icons-outlined">check_circle</span>
+            Linked to your Google business
+          </p>
           <p class="otp-failure-message" *ngIf="validBusinessNameMessage">
             <span class="material-icons-outlined">report</span>
             Business name looks invalid*

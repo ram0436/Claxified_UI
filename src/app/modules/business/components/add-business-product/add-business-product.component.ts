@@ -11,7 +11,11 @@ import {
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
-import { BusinessService } from '../../service/business.service';
+import {
+  BusinessService,
+  hasOfferingUpdateEndpoint,
+} from '../../service/business.service';
+import { OfferingType } from '../../enum/business-offering.enum';
 import { BusinessProductDto, AttributeMasterDto } from '../../model/Business';
 import {
   PRICE_UNIT_OPTIONS,
@@ -132,6 +136,11 @@ export class AddBusinessProductComponent implements OnInit, AfterViewInit {
 
   get isEditMode(): boolean {
     return !!this.product?.id;
+  }
+
+  /** The API has no product update endpoint; POSTing would create a duplicate. */
+  get updateUnsupported(): boolean {
+    return this.isEditMode && !hasOfferingUpdateEndpoint(OfferingType.Product);
   }
 
   get attributesArray(): FormArray {
@@ -402,7 +411,7 @@ export class AddBusinessProductComponent implements OnInit, AfterViewInit {
       this.attributesArray.push(
         this.fb.group({
           id: [0],
-          productAttributeMasterId: [def.attributeMasterId],
+          attributeMasterId: [def.attributeMasterId],
           value: [existingValue],
         }),
       );
@@ -534,8 +543,7 @@ export class AddBusinessProductComponent implements OnInit, AfterViewInit {
     this.form
       .get('priceUnit')!
       .setValue(
-        this.priceUnitOptions.find((o) => o.label === p.priceUnit)?.value ||
-          PriceUnit.Piece,
+        PriceUnit[p.priceUnit as keyof typeof PriceUnit] || PriceUnit.Piece,
       );
 
     this.form
@@ -548,9 +556,9 @@ export class AddBusinessProductComponent implements OnInit, AfterViewInit {
     this.form
       .get('availabilityStatus')!
       .setValue(
-        this.availabilityOptions.find(
-          (o) => o.label.replace(/\s/g, '') === p.availabilityStatus,
-        )?.value || ProductAvailabilityStatus.InStock,
+        ProductAvailabilityStatus[
+          p.availabilityStatus as keyof typeof ProductAvailabilityStatus
+        ] || ProductAvailabilityStatus.InStock,
       );
 
     this.form
@@ -657,6 +665,8 @@ export class AddBusinessProductComponent implements OnInit, AfterViewInit {
   }
 
   async onSave(): Promise<void> {
+    if (this.updateUnsupported) return;
+
     this.errorMessage = '';
 
     /**
@@ -751,8 +761,8 @@ export class AddBusinessProductComponent implements OnInit, AfterViewInit {
       attributes: raw.attributes.map((a: any) => ({
         id: a.id,
         businessProductId: raw.id,
-        productAttributeMasterId: a.productAttributeMasterId,
-        value: a.value,
+        attributeMasterId: a.attributeMasterId,
+        value: String(a.value ?? ''),
       })),
 
       images: this.images.map((img) => ({

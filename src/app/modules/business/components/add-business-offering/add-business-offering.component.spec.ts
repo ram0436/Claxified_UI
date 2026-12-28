@@ -18,7 +18,10 @@ import { AddBusinessOfferingComponent } from './add-business-offering.component'
 import { BusinessService } from '../../service/business.service';
 import { OfferingType } from '../../enum/business-offering.enum';
 import { DETAIL_CONFIG } from '../../model/offering-detail-field';
-import { DETAIL_WRAPPER_KEY } from '../../utils/offering-detail-view.util';
+import {
+  DETAIL_WRAPPER_KEY,
+  buildOfferingDetailView,
+} from '../../utils/offering-detail-view.util';
 
 /** Every offering type handled by this component (Product and Service have their own panels). */
 const GENERIC_TYPES: { type: OfferingType; label: string; wrapper: string }[] = [
@@ -506,6 +509,102 @@ describe('AddBusinessOfferingComponent', () => {
         dropdown: 'facing',
         picked: 'North',
       },
+      {
+        type: OfferingType.RentalVehicle,
+        wrapper: 'businessOfferingRentalVehicle',
+        detail: {
+          id: 1,
+          businessOfferingId: 31,
+          businessId: 83,
+          vehicleName: 'Innova Crysta',
+          vehicleType: 'Car',
+          vehicleCategory: 'MUV',
+          brand: 'Toyota',
+          fuelType: 'Diesel',
+          transmission: 'Manual',
+          vehicleCondition: 'Good',
+          rentalType: 'Daily',
+          rentalDurationUnit: 'Day',
+          minimumRentalDurationUnit: 'Day',
+          maximumRentalDurationUnit: 'Week',
+          currency: 'INR',
+          extraKMCharge: 12.5,
+          availability: false,
+          driverIncluded: true,
+        },
+        dropdown: 'transmission',
+        picked: 'Automatic',
+      },
+      {
+        type: OfferingType.Event,
+        wrapper: 'businessOfferingEvent',
+        detail: {
+          id: 7,
+          businessOfferingId: 31,
+          businessId: 83,
+          eventName: 'Free Health Checkup Camp',
+          eventType: 'Health Camp',
+          eventCategory: 'Business',
+          venueType: '',
+          currency: 'INR',
+          eventDate: '2026-10-06T00:00:00',
+          eventEndDate: '2026-10-07T00:00:00',
+          startTime: '09:00:00',
+          endTime: '17:00:00',
+          registrationDeadline: null,
+          registrationURL: 'https://example.com/r',
+          registrationRequired: true,
+        },
+        dropdown: 'eventType',
+        picked: 'Seminar',
+      },
+      {
+        type: OfferingType.TourPackage,
+        wrapper: 'businessOfferingTourPackage',
+        detail: {
+          id: 9,
+          businessOfferingId: 31,
+          businessId: 83,
+          packageName: 'Goa Getaway',
+          packageType: 'Family',
+          durationUnit: 'Days',
+          travelMode: null,
+          currency: 'USD',
+          hotelCategory: '3 Star',
+          roomType: '',
+          departureDate: '2026-10-09T00:00:00',
+          bookingDeadline: '2026-09-24T23:59:59',
+          pricePerPerson: 24999,
+          childPrice: null,
+          guideIncluded: true,
+        },
+        dropdown: 'packageType',
+        picked: 'Adventure',
+      },
+      {
+        type: OfferingType.MembershipPlan,
+        wrapper: 'businessOfferingMembershipPlan',
+        detail: {
+          id: 12,
+          businessOfferingId: 31,
+          businessId: 83,
+          planName: 'Family Health Membership',
+          planType: 'Family Plan',
+          fitnessCategory: null,
+          membershipType: '',
+          durationUnit: 'Months',
+          currency: null,
+          fitnessLevel: 'Beginner',
+          gender: 'Any',
+          accessType: '',
+          availableTime: '6-8am',
+          price: 1500,
+          gymAccess: null,
+          freeTrial: true,
+        },
+        dropdown: 'fitnessLevel',
+        picked: 'Advanced',
+      },
     ];
 
     function edit(type: OfferingType): void {
@@ -576,40 +675,175 @@ describe('AddBusinessOfferingComponent', () => {
         DETAIL_CONFIG[type]!.fields
           .filter((f) => f.type === 'select')
           .forEach((f) => {
-            expect(typeof sent[f.key]).withContext(f.key).toBe('string');
-            if (f.key !== dropdown) {
-              expect(sent[f.key]).withContext(f.key).toBe((detail as any)[f.key] ?? f.def ?? '');
+            const stored = (detail as any)[f.key];
+            if (stored !== null) expect(typeof sent[f.key]).withContext(f.key).toBe('string');
+            if (f.key !== dropdown && stored !== null) {
+              expect(sent[f.key]).withContext(f.key).toBe(stored ?? f.def ?? '');
             }
           });
         // Every other stored value survives; dates only gain the "Z" suffix.
         Object.entries(detail)
           .filter(([k]) => k !== dropdown && k !== 'businessId')
           .forEach(([k, v]) => {
-            const want = /Date$/.test(k) ? `${v}Z` : v;
+            const want = v && /(Date|Deadline)$/.test(k) ? `${v}Z` : v;
             expect(sent[k]).withContext(k).toBe(want);
           });
       }));
     });
 
-    [
-      OfferingType.RentalVehicle,
-      OfferingType.Event,
-      OfferingType.TourPackage,
-      OfferingType.MembershipPlan,
-    ].forEach((type) => {
-      it(`${OfferingType[type]}: explains that editing is unsupported and never calls the API`, fakeAsync(() => {
+    /** A stored record with a distinct value in every field of the type. */
+    function fullRecord(type: OfferingType): any {
+      const record: any = { id: 77, businessOfferingId: 31, businessId: 83 };
+      DETAIL_CONFIG[type]!.fields.forEach((f, i) => {
+        record[f.key] = {
+          select: f.options?.[1],
+          number: i + 1,
+          checkbox: i % 2 === 0,
+          date: '2026-10-09T00:00:00',
+          time: '09:30:00',
+          text: `text ${i}`,
+          textarea: `long text ${i}`,
+        }[f.type];
+      });
+      return record;
+    }
+
+    const sentDetail = (wrapper: string): any =>
+      service.updateOfferingDetail.calls.mostRecent().args[2][wrapper];
+
+    GENERIC_TYPES.forEach(({ type, wrapper }) => {
+      const dropdowns = DETAIL_CONFIG[type]!.fields.filter((f) => f.type === 'select');
+
+      it(`${OfferingType[type]}: every dropdown shows its stored value, and changing all of them touches nothing else`, fakeAsync(() => {
+        const stored = fullRecord(type);
+        service.getOfferingDetail.and.returnValue(of(stored));
         edit(type);
-        expect(el().textContent).toContain("Editing this offering type isn't supported yet");
-        component.setSection('image');
+        component.setSection('details');
         fixture.detectChanges();
-        expect(footerButton().disabled).toBeTrue();
+
+        dropdowns.forEach((f) => {
+          expect(dropdownInput(type, f.key).value).withContext(f.key).toBe(f.options![1]);
+          component.onSuggestSelected(component.genericPath(f.key), f.options![0]);
+        });
+        component.onSave();
+        tick();
+
+        const sent = sentDetail(wrapper);
+        expect(Object.keys(sent).sort()).toEqual(Object.keys(stored).sort());
+        DETAIL_CONFIG[type]!.fields.forEach((f) => {
+          let want = f.type === 'select' ? f.options![0] : stored[f.key];
+          if (f.type === 'date') want = `2026-10-09T${/Deadline$/.test(f.key) ? '23:59:59' : '00:00:00'}Z`;
+          expect(sent[f.key]).withContext(f.key).toBe(want);
+        });
+        expect(sent.id).toBe(77);
+        expect(sent.businessOfferingId).toBe(31);
+        expect(service.saveOfferingDetail).not.toHaveBeenCalled();
+      }));
+
+      it(`${OfferingType[type]}: stored nulls stay null instead of turning into form defaults`, fakeAsync(() => {
+        const stored: any = { id: 77, businessOfferingId: 31, businessId: 83 };
+        DETAIL_CONFIG[type]!.fields.forEach((f) => (stored[f.key] = null));
+        service.getOfferingDetail.and.returnValue(of(stored));
+        edit(type);
+        component.setSection('details');
+        fixture.detectChanges();
+        dropdowns.forEach((f) =>
+          expect(dropdownInput(type, f.key).value).withContext(f.key).toBe(''),
+        );
+
+        component.onSuggestSelected(component.genericPath(dropdowns[0].key), dropdowns[0].options![0]);
+        component.onSave();
+        tick();
+
+        expect(sentDetail(wrapper)).toEqual({ ...stored, [dropdowns[0].key]: dropdowns[0].options![0] });
+      }));
+
+      it(`${OfferingType[type]}: a cleared dropdown is sent as an empty string`, fakeAsync(() => {
+        service.getOfferingDetail.and.returnValue(of(fullRecord(type)));
+        edit(type);
+        component.setSection('details');
+        fixture.detectChanges();
+        const input = dropdownInput(type, dropdowns[0].key);
+        input.value = '';
+        input.dispatchEvent(new Event('input'));
 
         component.onSave();
         tick();
-        expect(service.saveOfferingDetail).not.toHaveBeenCalled();
+        const sent = sentDetail(wrapper);
+        expect(sent[dropdowns[0].key]).toBe('');
+        expect(sent[dropdowns[1].key]).toBe(dropdowns[1].options![1]);
+      }));
+
+      it(`${OfferingType[type]}: reopening after an update shows the saved values in the form and on the detail view`, fakeAsync(() => {
+        // Stands in for the API: GET returns whatever the last PUT stored.
+        let stored = fullRecord(type);
+        service.getOfferingDetail.and.callFake(() => of(stored));
+        service.updateOfferingDetail.and.callFake((_t, _id, body) => {
+          stored = body[wrapper];
+          return of('');
+        });
+        const chip = buildOfferingDetailView(type, stored).chips[0];
+        const field = dropdowns.find((f) => f.options![1] === chip)!;
+
+        edit(type);
+        component.onSuggestSelected(component.genericPath(field.key), field.options![2] ?? field.options![0]);
+        component.onSave();
+        tick();
+        fixture.destroy();
+
+        edit(type);
+        component.setSection('details');
+        fixture.detectChanges();
+        const saved = field.options![2] ?? field.options![0];
+        expect(dropdownInput(type, field.key).value).toBe(saved);
+        expect(buildOfferingDetailView(type, stored).chips).toContain(saved);
+      }));
+
+      it(`${OfferingType[type]}: a failed detail load blocks the update`, fakeAsync(() => {
+        service.getOfferingDetail.and.returnValue(throwError(() => ({ status: 500 })));
+        edit(type);
+        component.onSave();
+        tick();
+        expect(component.errorMessage).toContain('Could not load the existing details');
         expect(service.updateOfferingDetail).not.toHaveBeenCalled();
+        expect(service.saveOfferingDetail).not.toHaveBeenCalled();
       }));
     });
+
+    it('lists every option for a stored value (even free text), and filters while typing', () => {
+      service.getOfferingDetail.and.returnValue(of({ ...CASES[2].detail, spiceLevel: 'Extra mild' }));
+      edit(OfferingType.MenuItem);
+      const levels = component.opts.menuItem.spiceLevel;
+      const path = 'menuItemForm.spiceLevel';
+      expect(component.getFilteredOptions(path, levels)).toEqual([...levels]);
+      component.onSuggestInput(path, 'spi');
+      expect(component.getFilteredOptions(path, levels)).toEqual(['Spicy', 'Extra Spicy']);
+      component.onSuggestSelected(path, 'Spicy');
+      expect(component.getFilteredOptions(path, levels)).toEqual([...levels]);
+    });
+
+    it('hands the stored creation date back on update', fakeAsync(() => {
+      service.getOfferingDetail.and.returnValue(of(CASES[0].detail));
+      edit(OfferingType.Course);
+      component.offering!.createdAt = '2026-09-13T06:33:20.753174';
+      component.onSave();
+      tick();
+      const sent = service.updateOfferingDetail.calls.mostRecent().args[2].businessOffering;
+      expect(sent.createdAt).toBe('2026-09-13T06:33:20.753174');
+    }));
+
+    it('explains that a type without an update endpoint cannot be saved and never calls the API', fakeAsync(() => {
+      edit(OfferingType.Product);
+      expect(el().textContent).toContain("Editing this offering type isn't supported yet");
+      component.setSection('image');
+      fixture.detectChanges();
+      expect(footerButton().disabled).toBeTrue();
+
+      component.onSave();
+      tick();
+      expect(service.saveOfferingDetail).not.toHaveBeenCalled();
+      expect(service.updateOfferingDetail).not.toHaveBeenCalled();
+    }));
 
     it('does not show the form until the stored details have loaded', () => {
       const pending = new Subject<any>();
@@ -639,6 +873,27 @@ describe('AddBusinessOfferingComponent', () => {
       component.onSave();
       tick();
       expect(service.updateOfferingDetail).toHaveBeenCalledTimes(1);
+    }));
+
+    it('Membership Plan without a detail record: sends the real offering id and reports a failed update', fakeAsync(() => {
+      service.getOfferingDetail.and.returnValue(throwError(() => ({ status: 404 })));
+      service.updateOfferingDetail.and.returnValue(throwError(() => ({ status: 500 })));
+      const saved = spyOn(component.saved, 'emit');
+      edit(OfferingType.MembershipPlan);
+      component.onSave();
+      tick();
+
+      const [type, id, body] = service.updateOfferingDetail.calls.mostRecent().args;
+      expect(type).toBe(OfferingType.MembershipPlan);
+      expect(id).toBe(component.offering!.id);
+      expect(body.businessOffering.id).toBe(id);
+      expect(body['businessOfferingMembershipPlan'].businessOfferingId).toBe(id);
+      // No stored record, so there is no detail id to send.
+      expect(body['businessOfferingMembershipPlan'].id).toBe(0);
+      expect(service.saveOfferingDetail).not.toHaveBeenCalled();
+      expect(component.errorMessage).toContain('Failed to save offering');
+      expect(component.saving).toBeFalse();
+      expect(saved).not.toHaveBeenCalled();
     }));
   });
 });

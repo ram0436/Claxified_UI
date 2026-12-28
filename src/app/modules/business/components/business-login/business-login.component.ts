@@ -19,7 +19,35 @@ import {
 } from 'src/app/shared/location/location.model';
 import { Overlay } from '@angular/cdk/overlay';
 import { MAT_SELECT_SCROLL_STRATEGY } from '@angular/material/select';
-import { Subscription } from 'rxjs';
+import { Observable, of, Subject, Subscription } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  map,
+  startWith,
+  switchMap,
+} from 'rxjs/operators';
+import { GooglePlaceSuggestion, splitPlaceText } from '../../model/google-place';
+
+/** Fewest characters that trigger a Google business search. */
+export const GOOGLE_PLACES_MIN_CHARS = 2;
+/** Wait after the last keystroke before searching. */
+export const GOOGLE_PLACES_DEBOUNCE_MS = 300;
+
+/** A dropdown row: Google's text split into name and address. */
+export interface GooglePlaceOption {
+  googlePlaceId: string;
+  name: string;
+  address: string;
+}
+
+type PlaceSearchState = 'idle' | 'loading' | 'results' | 'empty' | 'error';
+
+interface PlaceSearchOutcome {
+  term: string;
+  state: PlaceSearchState;
+  options: GooglePlaceOption[];
+}
 
 export function selectRepositionScrollStrategy(overlay: Overlay) {
   return () => overlay.scrollStrategies.reposition();
@@ -46,6 +74,18 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
   // ===================== BASIC DETAILS =====================
 
   businessName: string = '';
+  /**
+   * Set only by picking a Google result, and cleared as soon as the name is
+   * edited. Not the Claxified business ID.
+   */
+  googlePlaceId: string | null = null;
+  placeOptions: GooglePlaceOption[] = [];
+  placeSearchState: PlaceSearchState = 'idle';
+  private placeTerms$ = new Subject<string>();
+  private placeSearchSub?: Subscription;
+  private placeSessionToken = this.generateGuid();
+  /** Text that `placeOptions` belongs to. */
+  private searchedTerm = '';
   phoneNumber: string = '';
   userName: string = '';
   loggedInUserId: number = 0;
@@ -136,6 +176,14 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
     this.userName = localStorage.getItem('firstName') || '';
     this.loggedInUserId = Number(localStorage.getItem('id')) || 0;
     this.loadDropdownData();
+    this.placeSearchSub = this.placeTerms$
+      .pipe(
+        debounceTime(GOOGLE_PLACES_DEBOUNCE_MS),
+        // switchMap cancels the previous request, so an older response can
+        // never replace newer results.
+        switchMap((term) => this.searchPlaces(term)),
+      )
+      .subscribe((outcome) => this.applyPlaceOutcome(outcome));
   }
 
   loadDropdownData() {
@@ -192,6 +240,119 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     clearInterval(this.resendTimer);
     this.subCategoriesSub?.unsubscribe();
+    this.placeSearchSub?.unsubscribe();
+  }
+
+  // ===================== GOOGLE PLACES SEARCH =====================
+
+  /** The text typed into Business Name, or the Google result picked for it. */
+  onBusinessNameChange(value: string | GooglePlaceOption): void {
+    if (typeof value === 'string') {
+      this.onBusinessNameTyped(value);
+    } else {
+      this.selectGooglePlace(value);
+    }
+  }
+
+  /** Text shown in the box for a picked option. */
+  placeDisplayName = (value: string | GooglePlaceOption | null): string =>
+    typeof value === 'string' ? value : value?.name || '';
+
+  trackByPlaceId(_: number, option: GooglePlaceOption): string {
+    return option.googlePlaceId;
+  }
+
+  /** Screen-reader announcement for the dropdown state. */
+  get placeSearchStatus(): string {
+    switch (this.placeSearchState) {
+      case 'loading':
+        return 'Searching Google';
+      case 'empty':
+        return 'No Google businesses found';
+      case 'error':
+        return 'Could not search Google';
+      case 'results':
+        return `${this.placeOptions.length} Google business${this.placeOptions.length === 1 ? '' : 'es'} found`;
+      default:
+        return '';
+    }
+  }
+
+  private onBusinessNameTyped(name: string): void {
+    const sameName = name.trim() === this.businessName.trim();
+    this.businessName = name;
+    if (this.googlePlaceId) {
+      if (sameName) return; // e.g. a trailing space: still the picked business
+      this.googlePlaceId = null;
+    }
+    this.validBusinessNameMessage = !this.validateBusinessName();
+
+    const term = name.trim();
+    if (term.length < GOOGLE_PLACES_MIN_CHARS) {
+      this.resetPlaceSearch();
+    } else if (term !== this.searchedTerm || this.placeSearchState === 'error') {
+      this.placeSearchState = 'loading';
+    }
+    this.placeTerms$.next(term); // also drops a pending search
+  }
+
+  private selectGooglePlace(place: GooglePlaceOption): void {
+    this.businessName = place.name;
+    this.googlePlaceId = place.googlePlaceId;
+    this.validBusinessNameMessage = false;
+    this.businessNameErrorMessage = false;
+    this.resetPlaceSearch();
+    this.placeTerms$.next(''); // drops a pending search
+    this.placeSessionToken = this.generateGuid(); // a pick ends the session
+  }
+
+  private searchPlaces(term: string): Observable<PlaceSearchOutcome> {
+    if (this.googlePlaceId || term.length < GOOGLE_PLACES_MIN_CHARS) {
+      return of({ term, state: 'idle' as PlaceSearchState, options: [] });
+    }
+    if (term === this.searchedTerm && this.placeSearchState !== 'error') {
+      return of({
+        term,
+        state: (this.placeOptions.length ? 'results' : 'empty') as PlaceSearchState,
+        options: this.placeOptions,
+      });
+    }
+    return this.businessService
+      .searchGooglePlaces(term, this.placeSessionToken)
+      .pipe(
+        map((rows) => ({
+          term,
+          state: (rows.length ? 'results' : 'empty') as PlaceSearchState,
+          options: rows.map((row) => ({
+            googlePlaceId: row.googlePlaceId,
+            ...splitPlaceText(row.businessName, term),
+          })),
+        })),
+        catchError(() =>
+          of({ term, state: 'error' as PlaceSearchState, options: [] }),
+        ),
+        startWith({
+          term,
+          state: 'loading' as PlaceSearchState,
+          options: this.placeOptions,
+        }),
+      );
+  }
+
+  private applyPlaceOutcome(outcome: PlaceSearchOutcome): void {
+    // Only results for the text currently in the box are shown.
+    if (this.googlePlaceId || outcome.term !== this.businessName.trim()) return;
+    this.placeSearchState = outcome.state;
+    this.placeOptions = outcome.options;
+    if (outcome.state !== 'loading') {
+      this.searchedTerm = outcome.state === 'idle' ? '' : outcome.term;
+    }
+  }
+
+  private resetPlaceSearch(): void {
+    this.placeSearchState = 'idle';
+    this.placeOptions = [];
+    this.searchedTerm = '';
   }
 
   // ===================== VALIDATORS =====================
@@ -204,6 +365,9 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
   // }
 
   validateBusinessName(): boolean {
+    // A name picked from Google may hold characters the manual rule rejects
+    // ("Empire Restaurant | Kammanahalli"); editing it would drop the Place ID.
+    if (this.googlePlaceId) return true;
     const regex = /^[a-zA-Z0-9][a-zA-Z0-9 &.'-]*$/;
     return regex.test(this.businessName);
   }
@@ -537,6 +701,9 @@ export class BusinessLoginComponent implements OnInit, OnDestroy {
     payload.users.otp = Number(this.otp);
     payload.users.mobileNo = this.phoneNumber;
     payload.users.name = this.userName || this.businessName;
+
+    // ----- GOOGLE PLACE (null unless a Google result was picked) -----
+    payload.googlePlaceId = this.googlePlaceId;
 
     // ----- BUSINESS -----
     payload.business.businessName = this.businessName;

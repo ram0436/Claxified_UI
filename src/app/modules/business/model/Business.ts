@@ -122,6 +122,11 @@ export class BusinessRegisterUser {
 export class BusinessRegisterRequest {
   users: BusinessRegisterUser = new BusinessRegisterUser();
   business: Business = new Business();
+  /**
+   * Google Place ID (RegisterBusinessRequestDto.googlePlaceId, nullable),
+   * next to `business`, not inside it. Null for a manual registration.
+   */
+  googlePlaceId: string | null = null;
 }
 
 // ---------- "My Businesses" list (GET /Business/businesses?userId=) ----------
@@ -327,7 +332,7 @@ export interface BusinessDirectoryItem {
 export class BusinessProductAttribute {
   id: number = 0;
   businessProductId: number = 0;
-  productSubCategoryAttributeId: number = 0;
+  attributeMasterId: number = 0;
   value: string = '';
 }
 
@@ -599,7 +604,7 @@ export const SERVICE_DURATION_UNIT_OPTIONS: {
 export class BusinessServiceAttribute {
   id: number = 0;
   businessServiceId: number = 0;
-  serviceAttributeMasterId: number = 0;
+  attributeMasterId: number = 0;
   value: string = '';
 }
 
