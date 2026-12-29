@@ -117,6 +117,8 @@ export class AddBusinessOfferingComponent implements OnInit {
   opts: OfferingFieldOptions = OFFERING_FIELD_OPTIONS;
 
   suggestValues: Record<string, string> = {};
+  /** Suggest input being typed in; only its options are filtered. */
+  private typingPath: string | null = null;
 
   private readonly DEBUG = true;
 
@@ -363,17 +365,25 @@ export class AddBusinessOfferingComponent implements OnInit {
     return control?.value ?? '';
   }
 
-  /** Filters preset options based on the current typed text. */
+  /**
+   * Filters preset options by the text being typed. A stored or picked value
+   * (which may be free text matching no preset) does not filter, so the
+   * selection can be changed without clearing it first.
+   */
   getFilteredOptions(
     path: string,
     options: readonly string[] | null | undefined,
   ): string[] {
     const v = (this.getSuggestValue(path) || '').toLowerCase();
-    return (options || []).filter((o) => o.toLowerCase().includes(v));
+    const all = [...(options || [])];
+    return this.typingPath === path
+      ? all.filter((o) => o.toLowerCase().includes(v))
+      : all;
   }
 
   /** Called on every keystroke in a suggest input. Saves typed text to the form control. */
   onSuggestInput(path: string, value: string): void {
+    this.typingPath = path;
     this.suggestValues[path] = value;
     const control = this.getControlByPath(path);
     if (control) {
@@ -385,6 +395,7 @@ export class AddBusinessOfferingComponent implements OnInit {
 
   /** Called when a preset option is selected from the dropdown. */
   onSuggestSelected(path: string, value: string): void {
+    this.typingPath = null;
     this.suggestValues[path] = value;
     const control = this.getControlByPath(path);
     if (control) {
@@ -399,6 +410,7 @@ export class AddBusinessOfferingComponent implements OnInit {
     if (trigger.panelOpen) {
       trigger.closePanel();
     } else {
+      this.typingPath = null;
       trigger.openPanel();
     }
   }
@@ -421,8 +433,8 @@ export class AddBusinessOfferingComponent implements OnInit {
       if (!form) return;
       Object.keys(form.controls).forEach((key) => {
         const val = form.get(key)?.value;
-        if (typeof val === 'string') {
-          this.suggestValues[`${cfg!.formName}.${key}`] = val;
+        if (typeof val === 'string' || val === null) {
+          this.suggestValues[`${cfg!.formName}.${key}`] = val ?? '';
         }
       });
     });
@@ -801,6 +813,10 @@ export class AddBusinessOfferingComponent implements OnInit {
       imageUrl: uploadedImageUrl,
       isActive: raw.isActive,
       displayOrder: raw.displayOrder,
+      // Returned unchanged, so an update cannot reset the creation date.
+      ...(this.isEditMode && this.offering?.createdAt
+        ? { createdAt: this.offering.createdAt }
+        : {}),
     };
 
     const type = Number(raw.offeringType);
@@ -901,7 +917,11 @@ export class AddBusinessOfferingComponent implements OnInit {
     return this.fb.group(controls);
   }
 
-  /** Matches API keys to form control names case-insensitively and drops nulls */
+  /**
+   * Matches API keys to form control names case-insensitively. Stored nulls are
+   * kept, otherwise the form defaults (0, false, 'INR', available) would
+   * replace them on the next save.
+   */
   private alignKeys(detail: any, form: FormGroup): any {
     const controlNames = new Map(
       Object.keys(form.controls).map((k) => [k.toLowerCase(), k]),
@@ -909,7 +929,7 @@ export class AddBusinessOfferingComponent implements OnInit {
     const out: any = {};
     Object.entries(detail).forEach(([k, v]) => {
       const target = controlNames.get(k.toLowerCase());
-      if (target && v !== null && v !== undefined) out[target] = v;
+      if (target && v !== undefined) out[target] = v;
     });
     return out;
   }

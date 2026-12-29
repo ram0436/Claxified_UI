@@ -464,8 +464,51 @@ select:focus-visible {
   font-size: 16px;
 }
 
-.hero-meta-item .star-gold {
-  color: #ffb400;
+/* Google's rating: a white chip, so it reads as Google data, not ours. */
+.google-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 7px;
+  border-radius: 50px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  color: #1f1f1f;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.google-rating img {
+  flex-shrink: 0;
+}
+
+.google-rating strong {
+  font-weight: 500;
+}
+
+.google-rating-source,
+.google-rating-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: #5e5e5e;
+}
+
+.google-stars {
+  position: relative;
+  display: inline-block;
+  font-size: 14px;
+  letter-spacing: 0;
+  color: #dadce0;
+}
+
+.google-stars-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  color: #fbbc04;
 }
 
 /* ---------- Hero gallery strip  ---------- */
@@ -2308,6 +2351,20 @@ select:focus-visible {
   font-weight: 600;
 }
 
+.reviews-average {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.reviews-average .material-icons-outlined {
+  color: #ffb400;
+  font-size: 18px;
+}
+
 .offers-header-right,
 .reviews-header-right {
   display: flex;
@@ -3288,9 +3345,16 @@ select:focus-visible {
   .hero-meta-item {
     font-size: 11px;
   }
-  .hero-meta-item:nth-child(3) {
+  .hero-years {
     display: none;
-  } /* "In business for…" */
+  }
+  .google-rating {
+    gap: 4px;
+    padding: 2px 8px 2px 6px;
+  }
+  .google-rating-unit {
+    display: none;
+  }
 
   .act-btn .material-icons-outlined {
     font-size: 17px;

@@ -3,6 +3,7 @@ import {
   ElementRef,
   HostListener,
   Inject,
+  OnDestroy,
   OnInit,
 } from '@angular/core';
 import { DOCUMENT, Location } from '@angular/common';
@@ -25,6 +26,7 @@ import {
   BusinessReview,
   BusinessDirectoryItem,
 } from '../../model/Business';
+import { GoogleRating } from '../../model/google-place';
 import { OfferingType } from '../../enum/business-offering.enum';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { BusinessLoginComponent } from '../business-login/business-login.component';
@@ -105,7 +107,7 @@ type SortOption = 'latest' | 'priceLow' | 'priceHigh' | 'name';
   templateUrl: './business-profile.component.html',
   styleUrls: ['./business-profile.component.css'],
 })
-export class BusinessProfileComponent implements OnInit {
+export class BusinessProfileComponent implements OnInit, OnDestroy {
   dialogRef!: MatDialogRef<BusinessLoginComponent>;
   mode: 'list' | 'detail' = 'list';
   loading: boolean = true;
@@ -448,6 +450,10 @@ export class BusinessProfileComponent implements OnInit {
     return Math.max(1, new Date().getFullYear() - establishedYear);
   }
 
+  ngOnDestroy(): void {
+    this.googleRatingSub?.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const guid = params.get('tabRefGuid');
@@ -735,6 +741,7 @@ export class BusinessProfileComponent implements OnInit {
     this.loadOfferingTypes();
     this.loadOffers();
     this.loadReviews();
+    this.loadGoogleRating();
     this.loadUserFlags();
     this.trackBusiness(BusinessAnalyticsEventType.ProfileView, true);
   }
@@ -2222,6 +2229,39 @@ export class BusinessProfileComponent implements OnInit {
     const diffTime = endDate.getTime() - now.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return Math.max(0, diffDays);
+  }
+
+  // ================== Google rating ==================
+
+  /** Google's rating of this business; null hides it. Not Claxified reviews. */
+  googleRating: GoogleRating | null = null;
+  /** Business whose answer (a rating, or "none") `googleRating` holds. */
+  private googleRatingFor: number | null = null;
+  private googleRatingSub?: Subscription;
+
+  private loadGoogleRating(): void {
+    const businessId = Number(this.business?.id) || null;
+    // Same business loaded again (e.g. after editing it): keep the answer.
+    if (businessId && businessId === this.googleRatingFor) return;
+
+    // Cancels the previous business's request and drops its rating.
+    this.googleRatingSub?.unsubscribe();
+    this.googleRating = null;
+    this.googleRatingFor = null;
+    if (!businessId) return;
+
+    this.googleRatingSub = this.businessService
+      .getGoogleRating(businessId)
+      .subscribe({
+        next: (rating) => {
+          this.googleRating = rating;
+          this.googleRatingFor = businessId;
+        },
+        // A real failure, not "no Google rating": the profile stays usable
+        // and the next load of this business asks again.
+        error: (error) =>
+          console.error('Google rating could not be loaded:', error?.status),
+      });
   }
 
   // ================== Reviews ==================

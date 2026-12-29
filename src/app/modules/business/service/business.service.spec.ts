@@ -209,18 +209,24 @@ describe('BusinessService offering create / update endpoints', () => {
   afterEach(() => http.verify());
 
   const updates: [OfferingType, string][] = [
-    [OfferingType.Course, 'UpdateOfferingCourse'],
-    [OfferingType.MedicalService, 'UpdateOfferingMedicalService'],
-    [OfferingType.MenuItem, 'UpdateOfferingMenuItem'],
-    [OfferingType.RoomAccommodation, 'UpdateOfferingAccommodation'],
-    [OfferingType.Property, 'UpdateOfferingProperty'],
+    [OfferingType.Course, 'UpdateOfferingCourse/31'],
+    [OfferingType.MedicalService, 'UpdateOfferingMedicalService/31'],
+    [OfferingType.MenuItem, 'UpdateOfferingMenuItem/31'],
+    [OfferingType.RoomAccommodation, 'UpdateOfferingAccommodation/31'],
+    [OfferingType.Property, 'UpdateOfferingProperty/31'],
+    // No id in the URL (Swagger): the body's businessOffering.id identifies it.
+    [OfferingType.RentalVehicle, 'offering-rental-vehicle'],
+    [OfferingType.Event, 'offering-event'],
+    [OfferingType.TourPackage, 'offering-tour-package'],
+    [OfferingType.MembershipPlan, 'offering-membership-plan'],
   ];
-  updates.forEach(([type, endpoint]) => {
-    it(`updates ${OfferingType[type]} with PUT ${endpoint}/{id} and accepts a plain-text 200`, () => {
+  updates.forEach(([type, path]) => {
+    it(`updates ${OfferingType[type]} with PUT ${path} and accepts a plain-text 200`, () => {
       const done = jasmine.createSpy('done');
       service.updateOfferingDetail(type, 31, payload).subscribe(done);
-      const req = http.expectOne(`${base}${endpoint}/31`);
+      const req = http.expectOne(`${base}${path}`);
       expect(req.request.method).toBe('PUT');
+      expect(req.request.body.businessOffering.id).toBe(31);
       expect(req.request.body).toBe(payload);
       req.flush('Updated');
       expect(done).toHaveBeenCalledTimes(1);
@@ -248,12 +254,7 @@ describe('BusinessService offering create / update endpoints', () => {
     });
   });
 
-  [
-    OfferingType.RentalVehicle,
-    OfferingType.Event,
-    OfferingType.TourPackage,
-    OfferingType.MembershipPlan,
-  ].forEach((type) => {
+  [OfferingType.Product, OfferingType.Service].forEach((type) => {
     it(`sends nothing when updating ${OfferingType[type]}, which has no update endpoint`, () => {
       const failed = jasmine.createSpy('failed');
       service.updateOfferingDetail(type, 31, payload).subscribe({ error: failed });

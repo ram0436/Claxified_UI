@@ -52,6 +52,12 @@ import {
   WishlistBusiness,
   SavedBusiness,
 } from '../model/Business';
+import {
+  GooglePlaceSuggestion,
+  GoogleRating,
+  GoogleRatingResponse,
+  readGoogleRating,
+} from '../model/google-place';
 import { EntityType } from '../enum/business-product.enum';
 import { OfferingType } from '../enum/business-offering.enum';
 import {
@@ -105,22 +111,28 @@ const OFFERING_DETAIL_ENDPOINT: Partial<Record<number, string>> = {
 };
 
 /**
- * PUT Business/{endpoint}/{offeringId}: every update endpoint in the API
- * contract. The POST endpoints above are documented as create only, so a type
- * missing here cannot be updated until the API provides an endpoint for it.
+ * PUT Business/{path}: every update endpoint in the API contract. The API uses
+ * two styles: the offering id in the URL, or (last four) the create URL with
+ * the PUT method and the offering id only in the body (businessOffering.id).
+ * The POST endpoints are create only, so a type missing here (Product,
+ * Service) cannot be updated until the API provides an endpoint for it.
  */
-const OFFERING_UPDATE_ENDPOINT: Partial<Record<number, string>> = {
-  [OfferingType.Course]: 'UpdateOfferingCourse',
-  [OfferingType.MedicalService]: 'UpdateOfferingMedicalService',
-  [OfferingType.MenuItem]: 'UpdateOfferingMenuItem',
-  [OfferingType.RoomAccommodation]: 'UpdateOfferingAccommodation',
-  [OfferingType.Property]: 'UpdateOfferingProperty',
+const OFFERING_UPDATE_PATH: Partial<Record<number, (id: number) => string>> = {
+  [OfferingType.Course]: (id) => `UpdateOfferingCourse/${id}`,
+  [OfferingType.MedicalService]: (id) => `UpdateOfferingMedicalService/${id}`,
+  [OfferingType.MenuItem]: (id) => `UpdateOfferingMenuItem/${id}`,
+  [OfferingType.RoomAccommodation]: (id) => `UpdateOfferingAccommodation/${id}`,
+  [OfferingType.Property]: (id) => `UpdateOfferingProperty/${id}`,
+  [OfferingType.RentalVehicle]: () => 'offering-rental-vehicle',
+  [OfferingType.Event]: () => 'offering-event',
+  [OfferingType.TourPackage]: () => 'offering-tour-package',
+  [OfferingType.MembershipPlan]: () => 'offering-membership-plan',
 };
 
 export function hasOfferingUpdateEndpoint(
   type: OfferingType | number | null,
 ): boolean {
-  return !!OFFERING_UPDATE_ENDPOINT[Number(type)];
+  return !!OFFERING_UPDATE_PATH[Number(type)];
 }
 
 /** Query parameters accepted by the paginated Business/List endpoint. */
@@ -543,6 +555,48 @@ export class BusinessService {
     return this.http.post(`${this.baseUrl}Business/Register`, payload);
   }
 
+  // ---------- Google ----------
+
+  /**
+   * POST Business/google-places/search: Google businesses matching a typed
+   * name. `sessionToken` groups the calls of one search for Google.
+   */
+  searchGooglePlaces(
+    businessName: string,
+    sessionToken: string | null = null,
+  ): Observable<GooglePlaceSuggestion[]> {
+    return this.http
+      .post<GooglePlaceSuggestion[]>(
+        `${this.baseUrl}Business/google-places/search`,
+        { businessName, sessionToken },
+      )
+      .pipe(
+        map((rows) =>
+          (Array.isArray(rows) ? rows : []).filter(
+            (p) => !!p?.googlePlaceId && !!p.businessName,
+          ),
+        ),
+      );
+  }
+
+  /**
+   * GET Business/{businessId}/google-rating (internal Claxified ID). Emits
+   * null when there is no Google rating: the API answers 404 for a business
+   * without a Google Place. Any other failure is passed on as an error.
+   */
+  getGoogleRating(businessId: number): Observable<GoogleRating | null> {
+    return this.http
+      .get<GoogleRatingResponse | null>(
+        `${this.baseUrl}Business/${businessId}/google-rating`,
+      )
+      .pipe(
+        map((body) => readGoogleRating(body)),
+        catchError((error: HttpErrorResponse) =>
+          error?.status === 404 ? of(null) : throwError(() => error),
+        ),
+      );
+  }
+
   updateBusiness(payload: any) {
     return this.http.put(`${this.baseUrl}Business/Edit`, payload);
   }
@@ -760,8 +814,8 @@ export class BusinessService {
     offeringId: number,
     payload: OfferingCombinedSavePayload,
   ): Observable<any> {
-    const endpoint = OFFERING_UPDATE_ENDPOINT[Number(type)];
-    if (!endpoint) {
+    const path = OFFERING_UPDATE_PATH[Number(type)];
+    if (!path) {
       return throwError(
         () => new Error('No update endpoint for this offering type'),
       );
@@ -769,7 +823,7 @@ export class BusinessService {
     // Swagger documents "200 Success" without a response schema, so read text:
     // an empty or plain-text 200 must not surface as a JSON parse failure.
     return this.http.put(
-      `${this.baseUrl}Business/${endpoint}/${offeringId}`,
+      `${this.baseUrl}Business/${path(offeringId)}`,
       payload,
       { responseType: 'text' },
     );

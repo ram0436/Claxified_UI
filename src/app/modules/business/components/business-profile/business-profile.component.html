@@ -155,13 +155,42 @@
               <span class="material-icons-outlined">location_on</span>
               {{ shortLocation }}
             </span>
-            <span class="hero-meta-item">
-              <span class="material-icons-outlined star-gold">star</span>
-              {{ averageRating }} ({{ reviews.length }} review{{
-                reviews.length > 1 ? "s" : ""
-              }})
+            <span
+              class="google-rating"
+              *ngIf="googleRating as google"
+              role="img"
+              title="Rating from Google Maps. Google does not verify reviews."
+              [attr.aria-label]="
+                'Google Maps rating: ' +
+                (google.rating | number: '1.1-1') +
+                ' out of 5 from ' +
+                (google.ratingCount | number) +
+                (google.ratingCount === 1 ? ' rating' : ' ratings')
+              "
+            >
+              <img src="assets/google-g.svg" alt="" width="16" height="16" />
+              <span class="google-rating-source" translate="no"
+                >Google Maps</span
+              >
+              <strong>{{ google.rating | number: "1.1-1" }}</strong>
+              <span class="google-stars"
+                >★★★★★<span
+                  class="google-stars-fill"
+                  [style.width.%]="google.rating * 20"
+                  >★★★★★</span
+                ></span
+              >
+              <span class="google-rating-count"
+                >({{ google.ratingCount | number
+                }}<span class="google-rating-unit">
+                  rating{{ google.ratingCount === 1 ? "" : "s" }}</span
+                >)</span
+              >
             </span>
-            <span class="hero-meta-item" *ngIf="business.establishedYear">
+            <span
+              class="hero-meta-item hero-years"
+              *ngIf="business.establishedYear"
+            >
               <span class="material-icons-outlined">event_available</span>
               In business for
               {{ getYearsInBusiness(business.establishedYear) }} years
@@ -1395,6 +1424,10 @@
         <div class="reviews-header">
           <div class="reviews-header-left">
             <h3>Customer Reviews</h3>
+            <span class="reviews-average" *ngIf="reviews.length > 0">
+              <span class="material-icons-outlined">star</span>
+              {{ averageRating }}
+            </span>
             <span class="reviews-count" *ngIf="reviews.length > 0"
               >{{ reviews.length }} review{{
                 reviews.length > 1 ? "s" : ""

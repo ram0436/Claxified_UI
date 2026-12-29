@@ -406,6 +406,9 @@
         </mat-card>
 
         <p class="error-text" *ngIf="errorMessage">{{ errorMessage }}</p>
+        <p class="error-text" *ngIf="updateUnsupported">
+          Editing services isn't supported yet, so changes can't be saved.
+        </p>
       </form>
     </div>
   </div>
@@ -441,7 +444,7 @@
       type="button"
       *ngIf="isLastSection"
       (click)="onSave()"
-      [disabled]="saving"
+      [disabled]="saving || updateUnsupported"
     >
       {{ saving ? "Saving..." : isEditMode ? "Save Changes" : "Add Service" }}
     </button>
