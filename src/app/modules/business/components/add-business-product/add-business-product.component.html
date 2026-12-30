@@ -450,6 +450,18 @@
   </ng-template>
 
   <div class="edit-panel-footer" style="justify-content: flex-end">
+    <button
+      mat-stroked-button
+      type="button"
+      class="panel-delete-btn"
+      *ngIf="isEditMode"
+      aria-haspopup="dialog"
+      (click)="remove.emit()"
+      [disabled]="saving"
+    >
+      Delete
+    </button>
+
     <button mat-stroked-button (click)="dismiss()" [disabled]="saving">
       Cancel
     </button>

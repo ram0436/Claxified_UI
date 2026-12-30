@@ -500,3 +500,21 @@ mat-form-field {
     gap: 0;
   }
 }
+
+/* ---------- Delete (edit mode), at the left of the footer ---------- */
+
+.edit-panel-footer .panel-delete-btn {
+  height: 46px;
+  margin-right: auto;
+  color: #c62f40;
+  border-color: #e75462;
+}
+
+@media (max-width: 480px) {
+  .edit-panel-footer {
+    padding: 12px 16px;
+  }
+  .edit-panel-footer .save-button {
+    min-width: 0 !important;
+  }
+}
