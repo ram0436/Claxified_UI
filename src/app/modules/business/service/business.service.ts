@@ -57,6 +57,7 @@ import {
   GoogleRating,
   GoogleRatingResponse,
   readGoogleRating,
+  rememberListedRatings,
 } from '../model/google-place';
 import { EntityType } from '../enum/business-product.enum';
 import { OfferingType } from '../enum/business-offering.enum';
@@ -253,9 +254,10 @@ export class BusinessService {
             pageSize: anyRes.pageSize ?? query.pageSize,
           };
         }),
-        tap((res) =>
-          rememberBusinessGuids((res.items || []).map((b) => b.tabRefGUID)),
-        ),
+        tap((res) => {
+          rememberBusinessGuids((res.items || []).map((b) => b.tabRefGUID));
+          rememberListedRatings(res.items || []);
+        }),
       );
   }
 
@@ -781,6 +783,22 @@ export class BusinessService {
   ): Observable<OfferingTypeOptionDto[]> {
     return this.http.get<OfferingTypeOptionDto[]>(
       `${this.baseUrl}Business/offeringType?businessCategoryId=${businessCategoryId}`,
+    );
+  }
+
+  /**
+   * DELETE Business/offerings/{businessId}/{offeringId}. `offeringId` is the
+   * item's own id: the product id, the service id, or the BusinessOffering id
+   * for every other type. Swagger documents "200 Success" without a schema,
+   * so the body is read as text.
+   */
+  deleteBusinessOffering(
+    businessId: number,
+    offeringId: number,
+  ): Observable<unknown> {
+    return this.http.delete(
+      `${this.baseUrl}Business/offerings/${businessId}/${offeringId}`,
+      { responseType: 'text' },
     );
   }
 

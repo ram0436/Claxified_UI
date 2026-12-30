@@ -269,9 +269,18 @@
             </div>
           </div>
           <div class="card-content">
+            <p
+              class="business-subcategory"
+              *ngIf="business.businessSubCategory?.length"
+            >
+              {{ business.businessSubCategory.join(", ") }}
+            </p>
             <h3 class="business-name">
               {{ business.businessName || "Unnamed Business" }}
             </h3>
+            <app-google-rating
+              [place]="business.googlePlace"
+            ></app-google-rating>
             <p class="business-category">
               {{ business.businessCategory || "Business" }}
             </p>
@@ -639,12 +648,10 @@
                 <h3 class="bz-name">
                   {{ business.businessName || "Unnamed Business" }}
                 </h3>
+                <app-google-rating
+                  [place]="business.googlePlace"
+                ></app-google-rating>
                 <div class="bz-rating">
-                  <span class="bz-stars"
-                    ><span class="material-icons-outlined">star</span>4.5</span
-                  >
-                  <span class="bz-rating-count">({{ 10 }} reviews)</span>
-                  <span class="bz-rating-divider">•</span>
                   <span
                     class="bz-open-state"
                     [class.closed]="!isOpenNow(business)"
@@ -658,19 +665,15 @@
           </div>
 
           <div class="bz-body">
-            <p class="bz-category">
-              {{ business.businessCategory || "Business" }}
-            </p>
-            <p class="bz-desc">{{ getBusinessDescription(business) }}</p>
-
             <div class="bz-tags">
               <span
                 class="bz-tag"
                 *ngFor="
                   let tag of (business.businessSubCategory || []).slice(0, 2)
                 "
-                >{{ tag }}</span
               >
+                {{ tag }}
+              </span>
               <span
                 class="bz-tag more"
                 *ngIf="(business.businessSubCategory || []).length > 2"
@@ -678,6 +681,10 @@
                 +{{ business.businessSubCategory.length - 2 }}
               </span>
             </div>
+            <p class="bz-category">
+              {{ business.businessCategory || "Business" }}
+            </p>
+            <p class="bz-desc">{{ getBusinessDescription(business) }}</p>
 
             <div class="bz-footer">
               <a

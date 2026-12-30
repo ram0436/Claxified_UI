@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 import { BusinessService } from './business.service';
-import { readGoogleRating, splitPlaceText } from '../model/google-place';
+import { getListedRating, readGoogleRating, splitPlaceText } from '../model/google-place';
 
 const base = `${environment.baseUrl}Business/`;
 
@@ -37,8 +37,34 @@ describe('BusinessService Google endpoints', () => {
     service.getGoogleRating(188).subscribe(next);
     const req = http.expectOne(`${base}188/google-rating`);
     expect(req.request.method).toBe('GET');
-    req.flush({ googlePlaceId: 'ChIJ1', rating: 4.1, userRatingCount: 34633, reviews: [] });
-    expect(next).toHaveBeenCalledOnceWith({ rating: 4.1, ratingCount: 34633 });
+    req.flush({ googlePlaceId: 'ChIJ1', rating: 4.1, userRatingCount: 34633, googleMapsUri: 'https://maps.google.com/?cid=1', reviews: [] });
+    expect(next).toHaveBeenCalledOnceWith({
+      rating: 4.1,
+      ratingCount: 34633,
+      mapsUrl: 'https://maps.google.com/?cid=1',
+    });
+  });
+
+  it('keeps the ratings returned by Business/List for the profile', () => {
+    service.getBusinessList({ pageIndex: 1, pageSize: 2 }).subscribe();
+    http.expectOne((r) => r.url === `${base}List`).flush({
+      items: [
+        { id: 9001, googlePlace: { businessId: 9001, rating: 4.2, userRatingCount: 55338 } },
+        { id: 9002, googlePlace: null },
+      ],
+      totalCount: 2,
+    });
+    expect(getListedRating(9001)).toEqual({ rating: 4.2, ratingCount: 55338 });
+    expect(getListedRating(9002)).toBeNull();
+  });
+
+  it('deletes an offering with the business ID before the offering ID', () => {
+    const next = jasmine.createSpy('next');
+    service.deleteBusinessOffering(83, 31).subscribe(next);
+    const req = http.expectOne(`${base}offerings/83/31`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush('Deleted'); // plain text must not fail as JSON
+    expect(next).toHaveBeenCalledTimes(1);
   });
 
   it('treats 404 as "no Google rating"', () => {

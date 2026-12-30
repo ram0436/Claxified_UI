@@ -14,12 +14,26 @@ export interface GooglePlaceSuggestion {
 export interface GoogleRatingResponse {
   rating: number | null;
   userRatingCount: number | null;
+  /** Google Maps page of the place. */
+  googleMapsUri?: string | null;
+}
+
+/**
+ * `googlePlace` of a business in Business/List (Swagger: the same DTO). Null
+ * for a business that is not linked to a Google place.
+ */
+export interface BusinessGooglePlaceDto {
+  businessId: number;
+  rating: number | null;
+  userRatingCount: number | null;
 }
 
 /** A rating that can be shown: both values are real. */
 export interface GoogleRating {
   rating: number;
   ratingCount: number;
+  /** Google Maps page of the rated place, when the API returned it. */
+  mapsUrl?: string;
 }
 
 /** Null when the response holds no usable rating (never a fake 0). */
@@ -30,7 +44,25 @@ export function readGoogleRating(
   const ratingCount = body?.userRatingCount;
   if (typeof rating !== 'number' || !(rating > 0 && rating <= 5)) return null;
   if (typeof ratingCount !== 'number' || !(ratingCount > 0)) return null;
-  return { rating, ratingCount };
+  const mapsUrl = body?.googleMapsUri;
+  return mapsUrl ? { rating, ratingCount, mapsUrl } : { rating, ratingCount };
+}
+
+const listedRatings = new Map<number, GoogleRating>();
+
+/** Keeps the ratings of a Business/List page for the profile page. */
+export function rememberListedRatings(
+  items: { id: number; googlePlace?: BusinessGooglePlaceDto | null }[],
+): void {
+  items.forEach((item) => {
+    const rating = readGoogleRating(item.googlePlace);
+    if (rating) listedRatings.set(Number(item.id), rating);
+  });
+}
+
+/** Rating of a business already seen in Business/List, without a request. */
+export function getListedRating(businessId: number): GoogleRating | null {
+  return listedRatings.get(Number(businessId)) ?? null;
 }
 
 /**

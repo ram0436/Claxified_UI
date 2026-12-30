@@ -7,11 +7,13 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { IstDatePipe } from 'src/app/shared/pipes/ist-date.pipe';
 import { RelativeTimePipe } from 'src/app/shared/pipes/relative-time.pipe';
+import { GoogleStarsComponent } from 'src/app/shared/component/google-rating/google-stars.component';
 import { SeoService } from 'src/app/shared/service/seo.service';
 import { BusinessAnalyticsTracker } from '../../service/business-analytics-tracker.service';
 import { BusinessLeadDialogService } from '../../service/business-lead-dialog.service';
 import { BusinessService } from '../../service/business.service';
 import { OfferingWishlistService } from '../../service/offering-wishlist.service';
+import { rememberListedRatings } from '../../model/google-place';
 import { BusinessProfileComponent } from './business-profile.component';
 
 /** Service double: listed members, and an empty list for every other call. */
@@ -39,7 +41,7 @@ describe('BusinessProfileComponent Google rating', () => {
     getGoogleRating = jasmine.createSpy('getGoogleRating');
     TestBed.configureTestingModule({
       declarations: [BusinessProfileComponent],
-      imports: [RouterTestingModule, IstDatePipe, RelativeTimePipe],
+      imports: [RouterTestingModule, IstDatePipe, RelativeTimePipe, GoogleStarsComponent],
       providers: [
         {
           provide: BusinessService,
@@ -76,21 +78,72 @@ describe('BusinessProfileComponent Google rating', () => {
   const text = (selector: string) =>
     (el(selector)?.textContent || '').replace(/\s+/g, ' ').trim();
 
-  it('shows the actual rating and count beside the location', () => {
-    getGoogleRating.and.returnValue(of({ rating: 4.1, ratingCount: 34633 }));
+  it('shows the actual rating, count and Maps link in the header and the sidebar', () => {
+    const mapsUrl = 'https://maps.google.com/?cid=1';
+    getGoogleRating.and.returnValue(of({ rating: 4.1, ratingCount: 34633, mapsUrl }));
     fixture.detectChanges();
     expect(getGoogleRating).toHaveBeenCalledOnceWith(1);
     expect(text('.hero-meta')).toContain('Bengaluru, Karnataka');
-    expect(text('.google-rating-source')).toBe('Google Maps');
-    expect(text('.google-rating strong')).toBe('4.1');
-    expect(text('.google-rating-count')).toBe('(34,633 ratings)');
-    expect(parseFloat(el('.google-stars-fill')!.style.width)).toBeCloseTo(82, 3);
+    expect(text('.google-strip-label')).toBe('Google Rating');
+    expect(text('.google-strip strong')).toBe('4.1');
+    expect(text('.google-strip-count')).toBe('(34,633 ratings)');
+    expect(parseFloat(el('.google-strip .fill')!.style.width)).toBeCloseTo(82, 3);
+    expect(text('.google-card-title')).toBe('Google Business Rating');
+    expect(text('.google-card strong')).toBe('4.1');
+    expect(text('.google-card-count')).toContain('34,633 ratings');
+    const links = fixture.nativeElement.querySelectorAll('.google-maps-link');
+    expect(links.length).toBe(2);
+    expect(text('.action-bar')).not.toContain('Google Maps');
+    links.forEach((a: HTMLAnchorElement) => {
+      expect(a.textContent).toContain('View on Google');
+      expect(a.href).toBe(mapsUrl);
+      expect(a.target).toBe('_blank');
+    });
+  });
+
+  it('shows the Business/List rating at once and keeps it if the request fails', () => {
+    spyOn(console, 'error');
+    rememberListedRatings([
+      { id: 77, googlePlace: { businessId: 77, rating: 4.9, userRatingCount: 1 } },
+    ]);
+    const live = new Subject<any>();
+    getGoogleRating.and.returnValue(live);
+    open(77);
+    expect(text('.google-strip strong')).toBe('4.9');
+    expect(text('.google-strip-count')).toBe('(1 rating)');
+    live.error({ status: 500 });
+    fixture.detectChanges();
+    expect(text('.google-strip strong')).toBe('4.9');
+  });
+
+  it('keeps the social links in place across change detection and drops invalid ones', () => {
+    getGoogleRating.and.returnValue(of(null));
+    fixture.detectChanges();
+    fixture.componentInstance.business!.businessSocialMediaDto = {
+      facebook: 'facebook.com/shop',
+      instagram: 'https://www.instagram.com/shop',
+      linkedIn: 'LINK',
+      youTube: '',
+      twitter: 'javascript:alert(1)',
+    } as any;
+    fixture.detectChanges();
+    const links = () =>
+      Array.from<HTMLAnchorElement>(fixture.nativeElement.querySelectorAll('.follow-btn'));
+    const before = links();
+    expect(before.map((a) => a.href)).toEqual([
+      'https://facebook.com/shop',
+      'https://www.instagram.com/shop',
+    ]);
+    expect(before.every((a) => a.target === '_blank')).toBeTrue();
+    fixture.detectChanges();
+    links().forEach((a, i) => expect(a).toBe(before[i]));
   });
 
   it('hides the rating but keeps the location when Google has none', () => {
     getGoogleRating.and.returnValue(of(null));
     fixture.detectChanges();
-    expect(el('.google-rating')).toBeNull();
+    expect(el('.google-strip')).toBeNull();
+    expect(el('.google-card')).toBeNull();
     expect(text('.hero-meta')).toContain('Bengaluru, Karnataka');
   });
 
@@ -98,7 +151,7 @@ describe('BusinessProfileComponent Google rating', () => {
     const log = spyOn(console, 'error');
     getGoogleRating.and.returnValue(throwError(() => ({ status: 500 })));
     fixture.detectChanges();
-    expect(el('.google-rating')).toBeNull();
+    expect(el('.google-strip')).toBeNull();
     expect(text('.business-name-text')).toBe('Business 1');
     expect(log).toHaveBeenCalled();
     open(1);
@@ -112,7 +165,7 @@ describe('BusinessProfileComponent Google rating', () => {
     fixture.componentInstance.setTab('overview');
     open(1);
     expect(getGoogleRating).toHaveBeenCalledTimes(1);
-    expect(el('.google-rating')).not.toBeNull();
+    expect(el('.google-strip')).not.toBeNull();
   });
 
   it("never shows one business's rating on another", () => {
@@ -122,11 +175,11 @@ describe('BusinessProfileComponent Google rating', () => {
     );
     fixture.detectChanges();
     open(2);
-    expect(el('.google-rating')).toBeNull();
+    expect(el('.google-strip')).toBeNull();
     open(3);
     open(2);
     expect(slow.observed).toBeFalse(); // cancelled, cannot arrive late
-    expect(el('.google-rating')).toBeNull();
+    expect(el('.google-strip')).toBeNull();
   });
 
   it('shows Claxified reviews only in the Reviews tab', () => {

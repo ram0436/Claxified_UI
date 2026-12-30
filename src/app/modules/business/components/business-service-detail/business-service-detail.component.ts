@@ -6,7 +6,9 @@ import {
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
+import { OfferingDeleteService } from '../../service/offering-delete.service';
 import {
+  BusinessViewDto,
   BusinessServiceDto,
   BusinessServiceImageDto,
 } from '../../model/Business';
@@ -45,6 +47,9 @@ export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
   businessName = '';
   contactWhatsApp = '';
   activeImageIndex = 0;
+
+  /** Owning business, set only when the logged-in user is its owner. */
+  private ownedBusiness: BusinessViewDto | null = null;
 
   private params: ParamMap | null = null;
   private subs = new Subscription();
@@ -88,6 +93,7 @@ export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
     private offeringPage: OfferingPageService,
     private leadDialog: BusinessLeadDialogService,
     private snackBar: MatSnackBar,
+    private offeringDelete: OfferingDeleteService,
   ) {}
 
   ngOnInit(): void {
@@ -149,8 +155,10 @@ export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
     this.pageSub = this.offeringPage
       .resolveBusiness(this.params ?? this.route.snapshot.paramMap, service.businessId)
       .subscribe((business) => {
+        const owner = this.offeringPage.isOwner(business);
+        this.ownedBusiness = owner ? business : null;
         if (business) {
-          this.isOwner = this.isOwner || this.offeringPage.isOwner(business);
+          this.isOwner = this.isOwner || owner;
           this.businessName = business.businessName || '';
           this.contactMobile ||= business.businessContactDto?.mobile || '';
           this.contactWhatsApp ||= business.businessContactDto?.whatsApp || '';
@@ -272,6 +280,24 @@ export class BusinessServiceDetailComponent implements OnInit, OnDestroy {
   editService(): void {
     if (!this.service) return;
     this.router.navigate(['/business/service', this.service.id, 'edit']);
+  }
+
+  /** `isOwner` can come from stale router state; deleting needs proof. */
+  get canDelete(): boolean {
+    return (
+      !!this.service &&
+      Number(this.ownedBusiness?.id) === Number(this.service.businessId)
+    );
+  }
+
+  /** The API's offeringId is this service's own id, not its mirror offering row's. */
+  deleteService(): void {
+    if (!this.canDelete) return;
+    this.offeringDelete.open(this.ownedBusiness!, {
+      offeringId: this.service!.id,
+      name: this.service!.serviceName,
+      typeLabel: 'Service',
+    });
   }
 
   get whatsAppNumber(): string {

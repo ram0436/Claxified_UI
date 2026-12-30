@@ -10,6 +10,7 @@ import { Observable, Subscription, catchError, map, of } from 'rxjs';
 import { BusinessService } from '../../service/business.service';
 import {
   BusinessOfferingDto,
+  BusinessViewDto,
   OFFERING_TYPE_OPTIONS,
 } from '../../model/Business';
 import {
@@ -22,6 +23,8 @@ import {
 } from '../../utils/offering-detail-view.util';
 import { OfferingWishlistService } from '../../service/offering-wishlist.service';
 import { BusinessAnalyticsTracker } from '../../service/business-analytics-tracker.service';
+import { OfferingType } from '../../enum/business-offering.enum';
+import { OfferingDeleteService } from '../../service/offering-delete.service';
 import { OfferingPageService } from '../../service/offering-page.service';
 import {
   BusinessLeadDialogService,
@@ -59,6 +62,9 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
   businessName = '';
   contactWhatsApp = '';
 
+  /** Owning business, set only when the logged-in user is its owner. */
+  private ownedBusiness: BusinessViewDto | null = null;
+
   private subs = new Subscription();
 
   constructor(
@@ -70,6 +76,7 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
     private tracker: BusinessAnalyticsTracker,
     private offeringPage: OfferingPageService,
     private leadDialog: BusinessLeadDialogService,
+    private offeringDelete: OfferingDeleteService,
   ) {}
 
   ngOnInit(): void {
@@ -142,7 +149,9 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
         .resolveBusiness(this.route.snapshot.paramMap, offering.businessId)
         .subscribe((business) => {
           if (business) {
-            this.isOwner = this.isOwner || this.offeringPage.isOwner(business);
+            const owner = this.offeringPage.isOwner(business);
+            this.isOwner = this.isOwner || owner;
+            this.ownedBusiness = owner ? business : null;
           this.businessName = business.businessName || '';
             this.contactMobile ||= business.businessContactDto?.mobile || '';
             this.contactWhatsApp ||=
@@ -287,6 +296,31 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
       mode: 'quote',
       businessId: Number(this.offering.businessId),
       businessName: this.businessName,
+    });
+  }
+
+  /**
+   * `isOwner` can come from stale router state; deleting needs the ownership
+   * of the loaded business, which must also be the offering's own business.
+   * A row typed Product / Service only mirrors a product / service under
+   * another id: those are deleted from their own page, with their own id.
+   */
+  get canDelete(): boolean {
+    const type = Number(this.offering?.offeringType);
+    return (
+      !!this.offering &&
+      type !== OfferingType.Product &&
+      type !== OfferingType.Service &&
+      Number(this.ownedBusiness?.id) === Number(this.offering.businessId)
+    );
+  }
+
+  deleteOffering(): void {
+    if (!this.canDelete) return;
+    this.offeringDelete.open(this.ownedBusiness!, {
+      offeringId: this.offering!.id,
+      name: this.offering!.name,
+      typeLabel: this.typeLabel,
     });
   }
 

@@ -801,6 +801,11 @@
   color: #e75462;
 }
 
+.business-card-heading app-google-rating {
+  margin-bottom: 3px;
+  color: #fff;
+}
+
 /* Heading container inside the overlay */
 .business-card-image-overlay .business-card-heading {
   flex: 1;
@@ -3023,6 +3028,18 @@
 
 .sr-name a:hover {
   color: #6c4ce0;
+}
+
+.sr-subcategory {
+  margin: 0 0 -4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6c4ce0;
+  overflow-wrap: anywhere;
+}
+
+.sr-google {
+  color: #4a4358;
 }
 
 .sr-verified {

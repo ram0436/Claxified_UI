@@ -1086,14 +1086,9 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
         const total = list.reduce((s, r) => s + (Number(r.rating) || 0), 0);
         (b as any).reviewCount = count;
         (b as any).rating = count ? Number((total / count).toFixed(1)) : 0;
-        (b as any).reviewsLoaded = true;
         // Trigger change detection for the visible list
         this.businesses = [...this.businesses];
       });
-  }
-
-  hasReviewStats(business: BusinessDirectoryItem): boolean {
-    return !!(business as any).reviewsLoaded;
   }
 
   getRating(business: BusinessDirectoryItem): number {
