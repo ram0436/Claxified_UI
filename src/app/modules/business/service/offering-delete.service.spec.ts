@@ -7,6 +7,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { BusinessOfferingDetailComponent } from '../components/business-offering-detail/business-offering-detail.component';
+import { BusinessProfileComponent } from '../components/business-profile/business-profile.component';
 import { BusinessProductDetailComponent } from '../components/business-product-detail/business-product-detail.component';
 import { BusinessServiceDetailComponent } from '../components/business-service-detail/business-service-detail.component';
 import { OfferingType } from '../enum/business-offering.enum';
@@ -54,6 +55,25 @@ describe('Delete offering', () => {
           expect(offeringDelete.open.calls.mostRecent().args[1].offeringId).toBe(369);
         }
       }
+    });
+
+    it('is the edited item\'s own id in the profile edit panels, for the owner only', () => {
+      const page = (isOwner: boolean) => {
+        const p: any = make(BusinessProfileComponent, {
+          offeringDelete, business,
+          editingProduct: { id: 304, name: 'Sofa' },
+          editingService: { id: 274, serviceName: 'Design' },
+          editingOffering: { id: 280, name: 'Flat', offeringType: OfferingType.Property },
+        } as any);
+        Object.defineProperty(p, 'isOwner', { value: isOwner });
+        p.deleteEditedProduct();
+        p.deleteEditedService();
+        p.deleteEditedOffering();
+      };
+      page(false);
+      expect(offeringDelete.open).not.toHaveBeenCalled();
+      page(true);
+      expect(offeringDelete.open.calls.allArgs().map((a: any) => a[1].offeringId)).toEqual([304, 274, 280]);
     });
 
     it('is not sent without the ownership of the item\'s own business', () => {

@@ -9,7 +9,7 @@ import {
 import { BusinessViewDto } from '../model/Business';
 import { buildBusinessCommands } from '../utils/business-url.util';
 
-/** "Delete" of the product, service and offering detail pages (owner only). */
+/** "Delete" of the detail pages and the profile's edit panels (owner only). */
 @Injectable({ providedIn: 'root' })
 export class OfferingDeleteService {
   constructor(
@@ -18,8 +18,15 @@ export class OfferingDeleteService {
     private router: Router,
   ) {}
 
-  /** Asks, deletes, then replaces the deleted item's page by the profile. */
-  open(business: BusinessViewDto, item: Omit<DeleteOfferingData, 'businessId'>): void {
+  /**
+   * Asks, deletes, then runs `onDeleted`. Without it (detail pages), the
+   * deleted item's page is replaced by the business profile.
+   */
+  open(
+    business: BusinessViewDto,
+    item: Omit<DeleteOfferingData, 'businessId'>,
+    onDeleted?: () => void,
+  ): void {
     this.dialog
       .open<DeleteOfferingDialogComponent, DeleteOfferingData, boolean>(
         DeleteOfferingDialogComponent,
@@ -40,6 +47,10 @@ export class OfferingDeleteService {
           horizontalPosition: 'end',
           verticalPosition: 'top',
         });
+        if (onDeleted) {
+          onDeleted();
+          return;
+        }
         this.router.navigate(buildBusinessCommands(business as any) ?? ['/business'], {
           replaceUrl: true,
         });

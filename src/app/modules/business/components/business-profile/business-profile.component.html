@@ -1763,6 +1763,7 @@
     [product]="editingProduct"
     (close)="closeAddProductPanel()"
     (saved)="onProductSaved()"
+    (remove)="deleteEditedProduct()"
   ></app-add-business-product>
 
   <app-business-product-quickview
@@ -1785,6 +1786,7 @@
     [service]="editingService"
     (close)="closeAddServicePanel()"
     (saved)="onServiceSaved()"
+    (remove)="deleteEditedService()"
   ></app-add-business-service>
 
   <app-business-service-quickview
@@ -1808,6 +1810,7 @@
     [presetType]="addOfferingPresetType"
     (close)="closeAddOfferingPanel()"
     (saved)="onOfferingSaved()"
+    (remove)="deleteEditedOffering()"
   ></app-add-business-offering>
 
   <!-- Add Offer Component -->

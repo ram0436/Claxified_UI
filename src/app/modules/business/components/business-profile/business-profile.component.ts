@@ -13,6 +13,7 @@ import {
 } from 'src/app/shared/utils/record-issue.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BusinessService } from '../../service/business.service';
+import { OfferingDeleteService } from '../../service/offering-delete.service';
 import {
   BusinessListItem,
   BusinessViewDto,
@@ -451,6 +452,7 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
     private seo: SeoService,
     @Inject(DOCUMENT) private document: Document,
     private leadDialog: BusinessLeadDialogService,
+    private offeringDelete: OfferingDeleteService,
   ) {}
 
   readonly yearsInBusinessLabel = yearsInBusinessLabel;
@@ -1955,6 +1957,37 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
   onOfferingSaved(): void {
     this.closeAddOfferingPanel();
     this.loadAllOfferings();
+  }
+
+  // ---------- "Delete" in the edit panels: always the edited item's own id ----------
+
+  deleteEditedProduct(): void {
+    const p = this.editingProduct;
+    if (p) this.deleteEdited(p.id, p.name, 'Product', () => this.onProductSaved());
+  }
+
+  deleteEditedService(): void {
+    const s = this.editingService;
+    if (s) this.deleteEdited(s.id, s.serviceName, 'Service', () => this.onServiceSaved());
+  }
+
+  deleteEditedOffering(): void {
+    const o = this.editingOffering;
+    if (!o) return;
+    const type = OFFERING_TYPE_OPTIONS.find(
+      (t) => Number(t.value) === Number(o.offeringType),
+    );
+    this.deleteEdited(o.id, o.name, type?.label || 'Offering', () => this.onOfferingSaved());
+  }
+
+  private deleteEdited(
+    offeringId: number,
+    name: string,
+    typeLabel: string,
+    onDeleted: () => void,
+  ): void {
+    if (!this.business || !this.isOwner) return;
+    this.offeringDelete.open(this.business, { offeringId, name, typeLabel }, onDeleted);
   }
 
   // ================== Unified offering cards + pagination ==================

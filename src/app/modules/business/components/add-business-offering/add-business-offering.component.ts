@@ -87,6 +87,8 @@ export class AddBusinessOfferingComponent implements OnInit {
 
   @Output() close = new EventEmitter<void>();
   @Output() saved = new EventEmitter<void>();
+  /** "Delete" of the edited item; the parent confirms and deletes. */
+  @Output() remove = new EventEmitter<void>();
 
   offeringTypeOptions: OfferingTypeOptionDto[] = [];
   offeringTypesLoading = false;

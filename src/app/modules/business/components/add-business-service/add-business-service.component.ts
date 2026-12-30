@@ -67,6 +67,8 @@ export class AddBusinessServiceComponent implements OnInit, AfterViewInit {
 
   @Output() close = new EventEmitter<void>();
   @Output() saved = new EventEmitter<void>();
+  /** "Delete" of the edited item; the parent confirms and deletes. */
+  @Output() remove = new EventEmitter<void>();
 
   @ViewChild('aboutEditor')
   aboutEditorRef?: ElementRef<HTMLDivElement>;
