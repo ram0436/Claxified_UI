@@ -446,3 +446,12 @@
 .btn-outline.btn-whatsapp:hover {
   background-color: #eaf7ee;
 }
+
+.btn-outline.btn-delete {
+  color: #c62f40;
+  border-color: #e75462;
+}
+
+.btn-outline.btn-delete:hover {
+  background-color: #fdecec;
+}

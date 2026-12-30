@@ -21,6 +21,7 @@ describe('BusinessOfferingDetailComponent with router state', () => {
       { trackOffering: noop } as any,
       { resolveBusiness: () => of(null), apply: noop, reset: noop, findOfferingById: () => of(null) } as any,
       {} as any,
+      {} as any,
     );
     c.ngOnInit();
     return c;

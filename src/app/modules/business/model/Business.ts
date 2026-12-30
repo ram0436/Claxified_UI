@@ -1,5 +1,6 @@
 import { OfferingType } from '../enum/business-offering.enum';
 import { EntityType } from '../enum/business-product.enum';
+import { BusinessGooglePlaceDto } from './google-place';
 
 export class AuditFields {
   createdBy: number = 0;
@@ -231,6 +232,8 @@ export interface BusinessViewDto {
   businessSocialMediaDto?: BusinessSocialMediaDto;
   businessWorkingHoursDtoList?: BusinessWorkingHoursDto[];
   businessGalleryDtoList?: BusinessGalleryDto[];
+  /** Returned as null by GET Business/{tabRefGUID} so far; filled by the list. */
+  googlePlace?: BusinessGooglePlaceDto | null;
 }
 
 export interface BusinessDirectoryVerification {
@@ -327,6 +330,7 @@ export interface BusinessDirectoryItem {
   businessSocialMediaDto?: BusinessDirectorySocialMedia;
   businessWorkingHoursDtoList?: BusinessDirectoryWorkingHours[];
   businessGalleryDtoList?: BusinessDirectoryGallery[];
+  googlePlace?: BusinessGooglePlaceDto | null;
 }
 
 export class BusinessProductAttribute {

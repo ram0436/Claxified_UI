@@ -186,6 +186,21 @@
   flex-direction: column;
 }
 
+.card-subcategory {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #635b67;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-google {
+  margin-top: 6px;
+  color: #635b67;
+}
+
 .card-title-row {
   display: flex;
   align-items: flex-start;

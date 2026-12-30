@@ -78,6 +78,9 @@
         </div>
 
         <div class="card-body">
+          <p class="card-subcategory" *ngIf="business.businessSubCategory?.length">
+            {{ business.businessSubCategory.join(", ") }}
+          </p>
           <div class="card-title-row">
             <h3 class="card-title">
               {{ business.businessName || "Unnamed Business" }}
@@ -93,11 +96,14 @@
           </div>
 
           <p class="card-category" *ngIf="business.businessCategory">
-            {{ business.businessCategory
-            }}<ng-container *ngIf="business.businessSubCategory">
-              &middot; {{ business.businessSubCategory }}</ng-container
-            >
+            {{ business.businessCategory }}
           </p>
+
+          <app-google-rating
+            class="card-google"
+            *ngIf="business.googlePlace"
+            [place]="business.googlePlace"
+          ></app-google-rating>
 
           <p class="card-location" *ngIf="getLocationLabel(business)">
             <span class="material-icons-outlined">location_on</span>
@@ -105,8 +111,7 @@
           </p>
 
           <p class="card-established" *ngIf="business.establishedYear">
-            In business for
-            {{ getYearsInBusiness(business.establishedYear) }} years
+            {{ yearsInBusinessLabel(business.establishedYear) }}
           </p>
 
           <div class="card-actions">

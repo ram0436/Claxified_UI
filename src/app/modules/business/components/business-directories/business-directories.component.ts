@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { BusinessService } from '../../service/business.service';
 import { BusinessDirectoryItem } from './../../model/Business';
 import { buildBusinessCommands } from '../../../business/utils/business-url.util';
+import { yearsInBusinessLabel } from '../../utils/years-in-business.util';
 import { BusinessAnalyticsTracker } from '../../service/business-analytics-tracker.service';
 import { BusinessAnalyticsEventType } from '../../model/business-analytics';
 
@@ -33,9 +34,7 @@ export class BusinessDirectoriesComponent implements OnInit, OnDestroy {
     this.fetchBusinesses();
   }
 
-  getYearsInBusiness(establishedYear: number): number {
-    return Math.max(1, new Date().getFullYear() - establishedYear);
-  }
+  readonly yearsInBusinessLabel = yearsInBusinessLabel;
 
   fetchBusinesses(): void {
     this.loading = true;

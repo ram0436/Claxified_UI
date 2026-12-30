@@ -464,51 +464,183 @@ select:focus-visible {
   font-size: 16px;
 }
 
-/* Google's rating: a white chip, so it reads as Google data, not ours. */
-.google-rating {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px 3px 7px;
-  border-radius: 50px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-  color: #1f1f1f;
-  font-family: Roboto, sans-serif;
-  font-size: 13px;
-  line-height: 18px;
-  white-space: nowrap;
+/* ---------- Google Rating strip (hero) ---------- */
+.hero-wrap.has-google {
+  height: 270px;
 }
 
-.google-rating img {
+.has-google .hero-content {
+  flex-wrap: wrap;
+  row-gap: 14px;
+}
+
+/* The photo strip is beside the banner, not on it: use the full banner. */
+.has-google .hero-banner.has-gallery .hero-content {
+  right: 20px;
+}
+
+/* Fills the logo's row, so the strip always starts on the next one. */
+.has-google .hero-info {
+  flex: 1 1 calc(100% - 110px);
+}
+
+.google-strip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 9px 16px 9px 20px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #fff 60%, #f3eefe);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  color: var(--ink);
+}
+
+.google-strip-logo {
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
 }
 
-.google-rating strong {
+.google-strip-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.google-strip-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.google-strip-score {
+  --google-star: 21px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.google-strip-score strong {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.google-strip-count {
+  padding: 7px 18px;
+  border: solid var(--line);
+  border-width: 0 1px;
+  font-size: 13.5px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
-.google-rating-source,
-.google-rating-count {
-  font-size: 12px;
-  font-weight: 400;
-  color: #5e5e5e;
+.google-maps-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #c3b3f5;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
 }
 
-.google-stars {
-  position: relative;
-  display: inline-block;
-  font-size: 14px;
-  letter-spacing: 0;
-  color: #dadce0;
+.google-maps-link:hover {
+  background: var(--brand-tint);
 }
 
-.google-stars-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  color: #fbbc04;
+.google-maps-link .material-icons-outlined {
+  font-size: 17px;
+}
+
+.google-maps-link .material-icons-outlined:last-child {
+  font-size: 15px;
+}
+
+/* ---------- Google Business Rating card (right aside) ---------- */
+.google-card {
+  padding: 16px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background:
+    linear-gradient(160deg, #fff 45%, #f1ebfe) padding-box,
+    linear-gradient(135deg, #a46be8, #8f9be0 55%, #4fb98a) border-box;
+  box-shadow: var(--card-shadow);
+  color: var(--ink);
+}
+
+.google-card-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.google-card-logo {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.google-card-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.google-card-score {
+  --google-star: 21px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.google-card-score strong {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.google-card-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.google-card-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.google-card-count .material-icons-outlined {
+  font-size: 19px;
+  color: var(--brand);
+}
+
+.google-maps-link.is-green {
+  height: 32px;
+  padding: 0 12px;
+  border-color: #8fd6b4;
+  background: #f0faf5;
+  color: #14804f;
+  font-size: 12.5px;
+}
+
+.google-maps-link.is-green:hover {
+  background: var(--green-tint);
 }
 
 /* ---------- Hero gallery strip  ---------- */
@@ -3012,6 +3144,71 @@ select:focus-visible {
   }
 }
 
+/* Google Rating strip on narrower headers */
+@media (max-width: 1240px) {
+  .has-google .google-strip {
+    gap: 12px;
+    padding: 8px 12px;
+  }
+  .google-strip-logo {
+    width: 32px;
+    height: 32px;
+  }
+  .google-strip-count {
+    padding: 7px 12px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .has-google .google-strip {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .google-strip-count {
+    border-right: 0;
+  }
+  .hero-wrap.has-google.has-gallery {
+    height: 300px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-wrap.has-google,
+  .hero-wrap.has-google.has-gallery {
+    height: 300px;
+  }
+  .has-google .hero-content,
+  .has-google .hero-banner.has-gallery .hero-content {
+    right: 14px;
+    row-gap: 12px;
+  }
+  .has-google .hero-info {
+    flex-basis: calc(100% - 80px);
+  }
+  .google-strip-score {
+    --google-star: 17px;
+  }
+  .google-strip-score strong {
+    font-size: 19px;
+  }
+  .google-strip-count {
+    font-size: 12.5px;
+  }
+  .google-strip .google-maps-link {
+    height: 32px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .google-strip {
+    width: 100%;
+  }
+  .google-strip .google-maps-link {
+    flex: 1 0 100%;
+  }
+}
+
 /* =====================================================
    Share menu
    ===================================================== */
@@ -3367,5 +3564,12 @@ select:focus-visible {
   .share-wrap .act-btn {
     font-size: 12px;
     padding: 0 6px;
+  }
+}
+
+@media (max-width: 370px) {
+  .google-strip-count {
+    padding: 0;
+    border: 0;
   }
 }

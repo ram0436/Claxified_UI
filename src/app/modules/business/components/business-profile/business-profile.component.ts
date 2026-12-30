@@ -26,7 +26,14 @@ import {
   BusinessReview,
   BusinessDirectoryItem,
 } from '../../model/Business';
-import { GoogleRating } from '../../model/google-place';
+import {
+  GoogleRating,
+  getListedRating,
+  readGoogleRating,
+} from '../../model/google-place';
+import { googleMapsUrl } from '../../utils/google-maps-url.util';
+import { yearsInBusinessLabel } from '../../utils/years-in-business.util';
+import { externalUrl } from 'src/app/shared/utils/external-url.util';
 import { OfferingType } from '../../enum/business-offering.enum';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { BusinessLoginComponent } from '../business-login/business-login.component';
@@ -446,9 +453,7 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
     private leadDialog: BusinessLeadDialogService,
   ) {}
 
-  getYearsInBusiness(establishedYear: number): number {
-    return Math.max(1, new Date().getFullYear() - establishedYear);
-  }
+  readonly yearsInBusinessLabel = yearsInBusinessLabel;
 
   ngOnDestroy(): void {
     this.googleRatingSub?.unsubscribe();
@@ -1194,6 +1199,11 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
     return this.business?.businessVerificationDto?.isBusinessVerified === 1;
   }
 
+  /**
+   * New objects on every read, so the templates need trackBy: otherwise each
+   * change detection replaces the <a> elements, and one that is replaced
+   * between mouse down and mouse up never receives its click.
+   */
   get socialLinks(): {
     key: string;
     label: string;
@@ -1209,7 +1219,9 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
       { key: 'youTube', label: 'YouTube', color: '#FF0000' },
       { key: 'twitter', label: 'Twitter / X', color: '#111111' },
     ];
-    return map.filter((m) => !!s[m.key]).map((m) => ({ ...m, url: s[m.key] }));
+    return map
+      .map((m) => ({ ...m, url: externalUrl(s[m.key]) }))
+      .filter((m) => !!m.url);
   }
 
   get workingHours(): { day: string; isClosed: boolean; hours: string }[] {
@@ -1302,15 +1314,15 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
     return email ? `mailto:${email}` : '';
   }
 
-  get directionsHref(): string {
-    const url = this.business?.businessAddressDto?.googleMapURL;
-    if (url) return url;
-    if (this.fullAddress) {
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        this.fullAddress,
-      )}`;
-    }
-    return '';
+  /** "View on Google Maps" (rating strip and sidebar card). */
+  get googleMapsHref(): string {
+    const address = this.business?.businessAddressDto;
+    return googleMapsUrl({
+      placeUrl: this.googleRating?.mapsUrl,
+      savedUrl: address?.googleMapURL,
+      name: this.business?.businessName,
+      address: address?.address?.trim() || this.fullAddress,
+    });
   }
 
   // ---------- Saved / Wishlist state ----------
@@ -2250,11 +2262,18 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
     this.googleRatingFor = null;
     if (!businessId) return;
 
+    // Rating already received with the business or the listing page. The
+    // request below refreshes it and adds the Google Maps link of the place.
+    const known =
+      readGoogleRating(this.business?.googlePlace) ??
+      getListedRating(businessId);
+    this.googleRating = known;
+
     this.googleRatingSub = this.businessService
       .getGoogleRating(businessId)
       .subscribe({
         next: (rating) => {
-          this.googleRating = rating;
+          this.googleRating = rating ?? known;
           this.googleRatingFor = businessId;
         },
         // A real failure, not "no Google rating": the profile stays usable

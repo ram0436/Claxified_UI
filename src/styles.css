@@ -45,7 +45,8 @@ h5 {
 
 .cdk-global-overlay-wrapper:has(.login-dialog-container),
 .cdk-global-overlay-wrapper:has(.business-claim-dialog-container),
-.cdk-global-overlay-wrapper:has(.business-lead-dialog-container) {
+.cdk-global-overlay-wrapper:has(.business-lead-dialog-container),
+.cdk-global-overlay-wrapper:has(.delete-offering-dialog-container) {
   display: flex;
   align-items: center !important;
   justify-content: center !important;

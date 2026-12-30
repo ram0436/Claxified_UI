@@ -2047,6 +2047,22 @@ a.event-card {
   padding-bottom: 2px;
 }
 
+.bz-heading app-google-rating {
+  margin-bottom: 3px;
+  color: #fff;
+}
+
+/* Search result card */
+.card-content .business-subcategory {
+  margin: 0 0 2px;
+  overflow: hidden;
+  color: #635b67;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bz-name {
   margin: 0 0 2px;
   overflow: hidden;

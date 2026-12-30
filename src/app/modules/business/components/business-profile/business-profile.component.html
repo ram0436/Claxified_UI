@@ -75,6 +75,7 @@
   <div
     class="hero-wrap"
     [class.has-gallery]="heroGalleryTiles.length > 0"
+    [class.has-google]="!!googleRating"
     [ngClass]="'gallery-n-' + heroGalleryLayout"
   >
     <!-- ---------- HERO ---------- -->
@@ -156,46 +157,47 @@
               {{ shortLocation }}
             </span>
             <span
-              class="google-rating"
-              *ngIf="googleRating as google"
-              role="img"
-              title="Rating from Google Maps. Google does not verify reviews."
-              [attr.aria-label]="
-                'Google Maps rating: ' +
-                (google.rating | number: '1.1-1') +
-                ' out of 5 from ' +
-                (google.ratingCount | number) +
-                (google.ratingCount === 1 ? ' rating' : ' ratings')
-              "
-            >
-              <img src="assets/google-g.svg" alt="" width="16" height="16" />
-              <span class="google-rating-source" translate="no"
-                >Google Maps</span
-              >
-              <strong>{{ google.rating | number: "1.1-1" }}</strong>
-              <span class="google-stars"
-                >★★★★★<span
-                  class="google-stars-fill"
-                  [style.width.%]="google.rating * 20"
-                  >★★★★★</span
-                ></span
-              >
-              <span class="google-rating-count"
-                >({{ google.ratingCount | number
-                }}<span class="google-rating-unit">
-                  rating{{ google.ratingCount === 1 ? "" : "s" }}</span
-                >)</span
-              >
-            </span>
-            <span
               class="hero-meta-item hero-years"
               *ngIf="business.establishedYear"
             >
               <span class="material-icons-outlined">event_available</span>
-              In business for
-              {{ getYearsInBusiness(business.establishedYear) }} years
+              {{ yearsInBusinessLabel(business.establishedYear) }}
             </span>
           </div>
+        </div>
+
+        <!-- Google Rating strip: only when Google has a rating -->
+        <div class="google-strip" *ngIf="googleRating as google">
+          <img class="google-strip-logo" src="assets/google-g.svg" alt="" />
+          <div class="google-strip-main" role="img" [attr.aria-label]="
+              'Google rating: ' +
+              (google.rating | number: '1.1-1') +
+              ' out of 5 from ' +
+              (google.ratingCount | number) +
+              (google.ratingCount === 1 ? ' rating' : ' ratings')
+            ">
+            <span class="google-strip-label">Google Rating</span>
+            <span class="google-strip-score">
+              <strong>{{ google.rating | number: "1.1-1" }}</strong>
+              <app-google-stars [rating]="google.rating"></app-google-stars>
+            </span>
+          </div>
+          <span class="google-strip-count"
+            >({{ google.ratingCount | number }} rating{{
+              google.ratingCount === 1 ? "" : "s"
+            }})</span
+          >
+          <a
+            class="google-maps-link"
+            [href]="googleMapsHref"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="trackContact('directions')"
+          >
+            <span class="material-icons-outlined">location_on</span>
+            View on Google Maps
+            <span class="material-icons-outlined">open_in_new</span>
+          </a>
         </div>
       </div>
     </div>
@@ -279,16 +281,6 @@
         (click)="trackContact('website')"
       >
         <span class="material-icons-outlined">language</span> Website
-      </a>
-      <a
-        class="act-btn act-outline"
-        *ngIf="directionsHref"
-        [href]="directionsHref"
-        target="_blank"
-        rel="noopener"
-        (click)="trackContact('directions')"
-      >
-        <span class="material-icons-outlined">near_me</span> Get Directions
       </a>
       <!-- <a
         class="act-btn act-outline"
@@ -842,7 +834,7 @@
           <div class="social-links">
             <a
               class="social-chip"
-              *ngFor="let link of socialLinks"
+              *ngFor="let link of socialLinks; trackBy: trackByLabel"
               [href]="link.url"
               target="_blank"
               rel="noopener"
@@ -1531,6 +1523,44 @@
 
     <!-- ===== RIGHT ASIDE ===== -->
     <aside class="side side-right" *ngIf="activeTab !== 'overview'">
+      <div class="google-card" *ngIf="googleRating as google">
+        <div class="google-card-top">
+          <img class="google-card-logo" src="assets/google-g.svg" alt="" />
+          <div role="img" [attr.aria-label]="
+              'Google rating: ' +
+              (google.rating | number: '1.1-1') +
+              ' out of 5 from ' +
+              (google.ratingCount | number) +
+              (google.ratingCount === 1 ? ' rating' : ' ratings')
+            ">
+            <h4 class="google-card-title">Google Business Rating</h4>
+            <span class="google-card-score">
+              <strong>{{ google.rating | number: "1.1-1" }}</strong>
+              <app-google-stars [rating]="google.rating"></app-google-stars>
+            </span>
+          </div>
+        </div>
+        <div class="google-card-bottom">
+          <span class="google-card-count">
+            <span class="material-icons-outlined">groups</span>
+            {{ google.ratingCount | number }} rating{{
+              google.ratingCount === 1 ? "" : "s"
+            }}
+          </span>
+          <a
+            class="google-maps-link is-green"
+            [href]="googleMapsHref"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="trackContact('directions')"
+          >
+            <span class="material-icons-outlined">location_on</span>
+            View on Google Maps
+            <span class="material-icons-outlined">open_in_new</span>
+          </a>
+        </div>
+      </div>
+
       <div
         class="side-card"
         *ngIf="
@@ -1658,7 +1688,7 @@
         <div class="follow-row">
           <a
             class="follow-btn"
-            *ngFor="let link of socialLinks"
+            *ngFor="let link of socialLinks; trackBy: trackByLabel"
             [href]="link.url"
             target="_blank"
             rel="noopener"

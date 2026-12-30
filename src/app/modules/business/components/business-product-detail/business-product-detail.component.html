@@ -249,6 +249,16 @@
             }}</span>
             {{ wishlist.has(product.id) ? "Wishlisted" : "Add to Wishlist" }}
           </button>
+          <button
+            type="button"
+            class="btn-outline btn-block btn-delete"
+            *ngIf="canDelete"
+            aria-haspopup="dialog"
+            (click)="deleteProduct()"
+          >
+            <span class="material-icons-outlined">delete_outline</span>
+            Delete Product
+          </button>
         </div>
       </div>
     </aside>

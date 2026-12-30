@@ -13,6 +13,7 @@ import { HTTP_INTERCEPTORS } from "@angular/common/http";
 import { JwtInterceptor } from "./modules/auth/interceptor/JwtInterceptor";
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { PagesModule } from "./pages/pages.module";
+import { GoogleRatingComponent } from "src/app/shared/component/google-rating/google-rating.component";
 import { MarketplaceComponent } from "./modules/marketplace/marketplace.component";
 import { FormsModule } from "@angular/forms";
 
@@ -25,6 +26,7 @@ import { FormsModule } from "@angular/forms";
   ],
   imports: [
     BrowserModule,
+    GoogleRatingComponent,
     AppRoutingModule,
     BrowserAnimationsModule,
     MatProgressSpinnerModule,
