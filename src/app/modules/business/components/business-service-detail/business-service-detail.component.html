@@ -15,9 +15,15 @@
 ></app-record-unavailable>
 
 <div class="pd-wrapper" *ngIf="!loading && service">
-  <button class="back-link" (click)="goBack()">
-    <span class="material-icons-outlined">arrow_back</span> Back
-  </button>
+  <div class="pd-topbar">
+    <button class="back-link" (click)="goBack()">
+      <span class="material-icons-outlined">arrow_back</span> Back
+    </button>
+    <app-offering-breadcrumb
+      [business]="business"
+      [offeringName]="service.serviceName"
+    ></app-offering-breadcrumb>
+  </div>
 
   <div class="pd-layout">
     <!-- ---------- LEFT: gallery + content ---------- -->
@@ -149,6 +155,10 @@
         <p class="pd-short-desc" *ngIf="service.shortDescription">
           {{ service.shortDescription }}
         </p>
+
+        <app-offering-google-rating
+          [business]="business"
+        ></app-offering-google-rating>
 
         <div class="pd-price-block">
           <ng-container *ngIf="!isPriceOnRequest; else porTpl">

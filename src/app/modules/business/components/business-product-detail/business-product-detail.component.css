@@ -44,6 +44,18 @@
   padding: 20px 24px 60px;
 }
 
+/* Back button with the breadcrumb beside it */
+.pd-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.pd-topbar .back-link {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;

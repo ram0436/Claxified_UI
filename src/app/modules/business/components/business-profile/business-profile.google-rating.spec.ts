@@ -13,7 +13,6 @@ import { BusinessAnalyticsTracker } from '../../service/business-analytics-track
 import { BusinessLeadDialogService } from '../../service/business-lead-dialog.service';
 import { BusinessService } from '../../service/business.service';
 import { OfferingWishlistService } from '../../service/offering-wishlist.service';
-import { rememberListedRatings } from '../../model/google-place';
 import { BusinessProfileComponent } from './business-profile.component';
 
 /** Service double: listed members, and an empty list for every other call. */
@@ -34,11 +33,15 @@ const business = (id: number) => ({
 describe('BusinessProfileComponent Google rating', () => {
   let fixture: ComponentFixture<BusinessProfileComponent>;
   let params: BehaviorSubject<any>;
+  let getStoredGoogleRating: jasmine.Spy;
   let getGoogleRating: jasmine.Spy;
+  let getBusiness: (id: number) => any;
 
   beforeEach(() => {
     params = new BehaviorSubject(convertToParamMap({ tabRefGuid: '1' }));
-    getGoogleRating = jasmine.createSpy('getGoogleRating');
+    getStoredGoogleRating = jasmine.createSpy('getStoredGoogleRating');
+    getGoogleRating = jasmine.createSpy('getGoogleRating').and.returnValue(of(null));
+    getBusiness = business;
     TestBed.configureTestingModule({
       declarations: [BusinessProfileComponent],
       imports: [RouterTestingModule, IstDatePipe, RelativeTimePipe, GoogleStarsComponent],
@@ -46,12 +49,13 @@ describe('BusinessProfileComponent Google rating', () => {
         {
           provide: BusinessService,
           useValue: stub({
-            getBusinessByGuid: (guid: string) => of(business(Number(guid))),
+            getBusinessByGuid: (guid: string) => of(getBusiness(Number(guid))),
             getBusinessReviews: () =>
               of([
                 { id: 1, rating: 5, title: 'Asha', comment: 'Great work' },
                 { id: 2, rating: 4, title: 'Ravi', comment: 'Good' },
               ]),
+            getStoredGoogleRating,
             getGoogleRating,
           }),
         },
@@ -80,9 +84,9 @@ describe('BusinessProfileComponent Google rating', () => {
 
   it('shows the actual rating, count and Maps link in the header and the sidebar', () => {
     const mapsUrl = 'https://maps.google.com/?cid=1';
-    getGoogleRating.and.returnValue(of({ rating: 4.1, ratingCount: 34633, mapsUrl }));
+    getStoredGoogleRating.and.returnValue(of({ rating: 4.1, ratingCount: 34633, mapsUrl }));
     fixture.detectChanges();
-    expect(getGoogleRating).toHaveBeenCalledOnceWith(1);
+    expect(getStoredGoogleRating).toHaveBeenCalledOnceWith(1);
     expect(text('.hero-meta')).toContain('Bengaluru, Karnataka');
     expect(text('.google-strip-label')).toBe('Google Rating');
     expect(text('.google-strip strong')).toBe('4.1');
@@ -101,23 +105,26 @@ describe('BusinessProfileComponent Google rating', () => {
     });
   });
 
-  it('shows the Business/List rating at once and keeps it if the request fails', () => {
-    spyOn(console, 'error');
-    rememberListedRatings([
-      { id: 77, googlePlace: { businessId: 77, rating: 4.9, userRatingCount: 1 } },
-    ]);
-    const live = new Subject<any>();
-    getGoogleRating.and.returnValue(live);
-    open(77);
-    expect(text('.google-strip strong')).toBe('4.9');
-    expect(text('.google-strip-count')).toBe('(1 rating)');
-    live.error({ status: 500 });
+  it('uses the rating sent with the business without a request', () => {
+    getBusiness = (id) => ({
+      ...business(id),
+      googlePlace: { businessId: id, rating: 4.9, userRatingCount: 1 },
+    });
     fixture.detectChanges();
     expect(text('.google-strip strong')).toBe('4.9');
+    expect(text('.google-strip-count')).toBe('(1 rating)');
+    expect(getStoredGoogleRating).not.toHaveBeenCalled();
+  });
+
+  it('never calls the endpoint that queries Google', () => {
+    getStoredGoogleRating.and.returnValue(of(null));
+    fixture.detectChanges();
+    expect(getStoredGoogleRating).toHaveBeenCalledOnceWith(1);
+    expect(getGoogleRating).not.toHaveBeenCalled();
   });
 
   it('keeps the social links in place across change detection and drops invalid ones', () => {
-    getGoogleRating.and.returnValue(of(null));
+    getStoredGoogleRating.and.returnValue(of(null));
     fixture.detectChanges();
     fixture.componentInstance.business!.businessSocialMediaDto = {
       facebook: 'facebook.com/shop',
@@ -140,7 +147,7 @@ describe('BusinessProfileComponent Google rating', () => {
   });
 
   it('hides the rating but keeps the location when Google has none', () => {
-    getGoogleRating.and.returnValue(of(null));
+    getStoredGoogleRating.and.returnValue(of(null));
     fixture.detectChanges();
     expect(el('.google-strip')).toBeNull();
     expect(el('.google-card')).toBeNull();
@@ -149,28 +156,28 @@ describe('BusinessProfileComponent Google rating', () => {
 
   it('keeps the profile on a server error and asks again on the next load', () => {
     const log = spyOn(console, 'error');
-    getGoogleRating.and.returnValue(throwError(() => ({ status: 500 })));
+    getStoredGoogleRating.and.returnValue(throwError(() => ({ status: 500 })));
     fixture.detectChanges();
     expect(el('.google-strip')).toBeNull();
     expect(text('.business-name-text')).toBe('Business 1');
     expect(log).toHaveBeenCalled();
     open(1);
-    expect(getGoogleRating).toHaveBeenCalledTimes(2);
+    expect(getStoredGoogleRating).toHaveBeenCalledTimes(2);
   });
 
   it('does not ask again when tabs change or the same business reloads', () => {
-    getGoogleRating.and.returnValue(of({ rating: 4.1, ratingCount: 10 }));
+    getStoredGoogleRating.and.returnValue(of({ rating: 4.1, ratingCount: 10 }));
     fixture.detectChanges();
     fixture.componentInstance.setTab('reviews');
     fixture.componentInstance.setTab('overview');
     open(1);
-    expect(getGoogleRating).toHaveBeenCalledTimes(1);
+    expect(getStoredGoogleRating).toHaveBeenCalledTimes(1);
     expect(el('.google-strip')).not.toBeNull();
   });
 
   it("never shows one business's rating on another", () => {
     const slow = new Subject<any>();
-    getGoogleRating.and.callFake((id: number) =>
+    getStoredGoogleRating.and.callFake((id: number) =>
       id === 1 ? of({ rating: 4.1, ratingCount: 10 }) : id === 2 ? of(null) : slow,
     );
     fixture.detectChanges();
@@ -183,7 +190,7 @@ describe('BusinessProfileComponent Google rating', () => {
   });
 
   it('shows Claxified reviews only in the Reviews tab', () => {
-    getGoogleRating.and.returnValue(of(null));
+    getStoredGoogleRating.and.returnValue(of(null));
     fixture.detectChanges();
     expect(text('.hero-meta')).not.toContain('review');
     fixture.componentInstance.setTab('reviews');

@@ -1,72 +1,58 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
+import {
+  CURRENT_PLAN_ID,
+  PLAN_FEATURES,
+  SUBSCRIPTION_PLANS,
+  SubscriptionPlan,
+} from '../../model/subscription-plans';
 
-interface PlanTile {
-  name: string;
-  price: number;
-  period: string;
-  tagline: string;
-  popular?: boolean;
-  current?: boolean;
-  features: string[];
-}
+type BillingTab = 'plans' | 'billing' | 'invoices';
 
 @Component({
   selector: 'app-packages-billing',
   templateUrl: './packages-billing.component.html',
   styleUrls: ['./packages-billing.component.css'],
 })
-export class PackagesBillingComponent implements OnInit {
-  tab: 'plans' | 'billing' | 'invoices' = 'plans';
+export class PackagesBillingComponent {
+  tab: BillingTab = 'plans';
 
-  plans: PlanTile[] = [
+  readonly tabs: { id: BillingTab; icon: string; title: string; sub: string }[] = [
     {
-      name: 'Free Plan',
-      tagline: 'Get started with the basics.',
-      price: 0,
-      period: 'forever',
-      current: true,
-      features: [
-        'List limited ads',
-        'Basic business profile',
-        'Standard visibility',
-        'Access to core features',
-      ],
+      id: 'plans',
+      icon: 'inventory_2',
+      title: 'Plans & Packages',
+      sub: 'Find the right plan for your needs',
     },
-    // {
-    //   name: 'Pro Plan',
-    //   tagline: 'For growing individuals and small businesses.',
-    //   price: 499,
-    //   period: '/ month',
-    //   popular: true,
-    //   features: [
-    //     'List unlimited ads',
-    //     'Enhanced business profile',
-    //     'Higher visibility',
-    //     'Priority support',
-    //     'Access to analytics',
-    //   ],
-    // },
-    // {
-    //   name: 'Business Plan',
-    //   tagline: 'For established businesses with higher reach.',
-    //   price: 999,
-    //   period: '/ month',
-    //   features: [
-    //     'Everything in Pro Plan',
-    //     'Featured listings',
-    //     'Advanced analytics',
-    //     'Multiple business profiles',
-    //     'Priority support',
-    //     'Dedicated account manager',
-    //   ],
-    // },
+    {
+      id: 'billing',
+      icon: 'credit_card',
+      title: 'Billing & Payments',
+      sub: 'Manage your payments',
+    },
+    {
+      id: 'invoices',
+      icon: 'description',
+      title: 'Invoices',
+      sub: 'View and download invoices',
+    },
   ];
 
-  ngOnInit(): void {}
+  readonly plans = SUBSCRIPTION_PLANS;
+  readonly features = PLAN_FEATURES;
+  readonly currentPlan = SUBSCRIPTION_PLANS.find((p) => p.id === CURRENT_PLAN_ID)!;
 
-  planIcon(name: string): string {
-    if (name.includes('Free')) return 'send';
-    if (name.includes('Pro')) return 'workspace_premium';
-    return 'business_center';
+  /** "Compare Plans" expands / collapses the comparison table. */
+  compareOpen = true;
+
+  /** Plan the user asked to upgrade to; there is no online checkout yet. */
+  requestedPlan: SubscriptionPlan | null = null;
+
+  selectTab(tab: BillingTab): void {
+    this.tab = tab;
+    this.requestedPlan = null;
+  }
+
+  selectPlan(plan: SubscriptionPlan): void {
+    this.requestedPlan = plan;
   }
 }

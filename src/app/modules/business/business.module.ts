@@ -55,6 +55,8 @@ import { BusinessAnalyticsModule } from './business-analytics.module';
 
 import { GoogleRatingComponent } from 'src/app/shared/component/google-rating/google-rating.component';
 import { GoogleStarsComponent } from 'src/app/shared/component/google-rating/google-stars.component';
+import { OfferingBreadcrumbComponent } from './components/offering-breadcrumb/offering-breadcrumb.component';
+import { OfferingGoogleRatingComponent } from './components/offering-google-rating/offering-google-rating.component';
 import { SearchableSelectComponent } from 'src/app/shared/component/searchable-select/searchable-select.component';
 @NgModule({
   declarations: [
@@ -113,6 +115,8 @@ import { SearchableSelectComponent } from 'src/app/shared/component/searchable-s
     SearchableSelectComponent,
     GoogleRatingComponent,
     GoogleStarsComponent,
+    OfferingBreadcrumbComponent,
+    OfferingGoogleRatingComponent,
     RecordUnavailableComponent,
     NotFoundComponent,
   ],

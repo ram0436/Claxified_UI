@@ -62,6 +62,9 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
   businessName = '';
   contactWhatsApp = '';
 
+  /** Owning business, once resolved: breadcrumb and Google rating. */
+  business: BusinessViewDto | null = null;
+
   /** Owning business, set only when the logged-in user is its owner. */
   private ownedBusiness: BusinessViewDto | null = null;
 
@@ -148,6 +151,7 @@ export class BusinessOfferingDetailComponent implements OnInit, OnDestroy {
       this.offeringPage
         .resolveBusiness(this.route.snapshot.paramMap, offering.businessId)
         .subscribe((business) => {
+          this.business = business;
           if (business) {
             const owner = this.offeringPage.isOwner(business);
             this.isOwner = this.isOwner || owner;

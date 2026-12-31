@@ -15,9 +15,15 @@
 ></app-record-unavailable>
 
 <div class="pd-wrapper" *ngIf="!loading && offering">
-  <button class="back-link" (click)="goBack()">
-    <span class="material-icons-outlined">arrow_back</span> Back
-  </button>
+  <div class="pd-topbar">
+    <button class="back-link" (click)="goBack()">
+      <span class="material-icons-outlined">arrow_back</span> Back
+    </button>
+    <app-offering-breadcrumb
+      [business]="business"
+      [offeringName]="offering.name"
+    ></app-offering-breadcrumb>
+  </div>
 
   <div class="pd-layout">
     <!-- ---------- LEFT: image + content ---------- -->
@@ -107,6 +113,10 @@
 
         <h1 class="pd-title">{{ offering.name }}</h1>
         <p class="pd-type">{{ typeLabel }}</p>
+
+        <app-offering-google-rating
+          [business]="business"
+        ></app-offering-google-rating>
 
         <div class="pd-price-block">
           <span class="price-current" *ngIf="offering.price > 0"
