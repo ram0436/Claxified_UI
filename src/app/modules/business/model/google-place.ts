@@ -28,6 +28,16 @@ export interface BusinessGooglePlaceDto {
   userRatingCount: number | null;
 }
 
+/**
+ * Body of a 200 from GET Business/google-internal-rating/{businessId}: the
+ * same stored DTO as `googlePlace` in Business/List, inside an envelope.
+ */
+export interface GoogleInternalRatingResponse {
+  statusCode: number;
+  message: string;
+  data: BusinessGooglePlaceDto | null;
+}
+
 /** A rating that can be shown: both values are real. */
 export interface GoogleRating {
   rating: number;
@@ -50,7 +60,7 @@ export function readGoogleRating(
 
 const listedRatings = new Map<number, GoogleRating>();
 
-/** Keeps the ratings of a Business/List page for the profile page. */
+/** Keeps stored ratings already received, so other pages need no request. */
 export function rememberListedRatings(
   items: { id: number; googlePlace?: BusinessGooglePlaceDto | null }[],
 ): void {
@@ -60,7 +70,7 @@ export function rememberListedRatings(
   });
 }
 
-/** Rating of a business already seen in Business/List, without a request. */
+/** Stored rating of a business already received, without a request. */
 export function getListedRating(businessId: number): GoogleRating | null {
   return listedRatings.get(Number(businessId)) ?? null;
 }

@@ -71,6 +71,18 @@
   transform: translateX(-2px);
 }
 
+/* Back button with the breadcrumb beside it */
+.pd-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.pd-topbar .back-link {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
 /* ---------- Layout ---------- */
 .pd-layout {
   display: grid;

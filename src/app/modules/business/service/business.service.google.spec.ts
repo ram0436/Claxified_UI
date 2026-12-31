@@ -58,6 +58,45 @@ describe('BusinessService Google endpoints', () => {
     expect(getListedRating(9002)).toBeNull();
   });
 
+  it('reads the stored rating from the internal endpoint once', () => {
+    const next = jasmine.createSpy('next');
+    service.getStoredGoogleRating(9010).subscribe(next);
+    const req = http.expectOne(`${base}google-internal-rating/9010`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ statusCode: 200, message: 'ok', data: { businessId: 9010, rating: 4.5, userRatingCount: 725 } });
+    service.getStoredGoogleRating(9010).subscribe(next); // no second request
+    expect(next.calls.allArgs()).toEqual([
+      [{ rating: 4.5, ratingCount: 725 }],
+      [{ rating: 4.5, ratingCount: 725 }],
+    ]);
+  });
+
+  it('reuses a listing rating instead of requesting it', () => {
+    service.getBusinessList({ pageIndex: 1, pageSize: 1 }).subscribe();
+    http.expectOne((r) => r.url === `${base}List`).flush({
+      items: [{ id: 9011, googlePlace: { businessId: 9011, rating: 4.3, userRatingCount: 182 } }],
+      totalCount: 1,
+    });
+    const next = jasmine.createSpy('next');
+    service.getStoredGoogleRating(9011).subscribe(next);
+    expect(next).toHaveBeenCalledOnceWith({ rating: 4.3, ratingCount: 182 });
+  });
+
+  it('has no stored rating on 404 or null values, but passes a server error on', () => {
+    const next = jasmine.createSpy('next');
+    const error = jasmine.createSpy('error');
+    const url = `${base}google-internal-rating/9012`;
+    service.getStoredGoogleRating(9012).subscribe(next);
+    http.expectOne(url).flush(null, { status: 404, statusText: 'Not Found' });
+    service.getStoredGoogleRating(9012).subscribe(next);
+    http.expectOne(url).flush({ statusCode: 200, message: 'ok', data: { businessId: 9012, rating: null, userRatingCount: null } });
+    expect(next.calls.allArgs()).toEqual([[null], [null]]);
+    service.getStoredGoogleRating(9012).subscribe({ next, error });
+    http.expectOne(url).flush(null, { status: 500, statusText: 'x' });
+    expect(next).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
   it('deletes an offering with the business ID before the offering ID', () => {
     const next = jasmine.createSpy('next');
     service.deleteBusinessOffering(83, 31).subscribe(next);

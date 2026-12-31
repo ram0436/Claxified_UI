@@ -1,8 +1,8 @@
 <div class="page-head">
-  <nav class="breadcrumb">
-    <span>My Claxified</span>
-    <span class="material-icons-outlined">chevron_right</span>
-    <span class="current">Packages &amp; Billing</span>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/my-claxified">My Claxified</a>
+    <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+    <span class="current" aria-current="page">Packages &amp; Billing</span>
   </nav>
   <h1>Packages &amp; Billing</h1>
   <p>
@@ -13,111 +13,267 @@
 
 <!-- Tabs -->
 <div class="billing-tabs">
-  <button class="btab" [class.active]="tab === 'plans'" (click)="tab = 'plans'">
-    <span class="material-icons-outlined">inventory_2</span>
-    <div>
-      <div class="bt-title">Plans &amp; Packages</div>
-      <div class="bt-sub">Find the right plan for your needs</div>
-    </div>
-  </button>
   <button
+    type="button"
     class="btab"
-    [class.active]="tab === 'billing'"
-    (click)="tab = 'billing'"
+    *ngFor="let t of tabs"
+    [class.active]="tab === t.id"
+    [attr.aria-pressed]="tab === t.id"
+    (click)="selectTab(t.id)"
   >
-    <span class="material-icons-outlined">credit_card</span>
-    <div>
-      <div class="bt-title">Billing &amp; Payments</div>
-      <div class="bt-sub">Manage your payments</div>
-    </div>
-  </button>
-  <button
-    class="btab"
-    [class.active]="tab === 'invoices'"
-    (click)="tab = 'invoices'"
-  >
-    <span class="material-icons-outlined">description</span>
-    <div>
-      <div class="bt-title">Invoices</div>
-      <div class="bt-sub">View and download invoices</div>
-    </div>
+    <span class="tile material-icons-outlined" aria-hidden="true">{{ t.icon }}</span>
+    <span>
+      <span class="bt-title">{{ t.title }}</span>
+      <span class="bt-sub">{{ t.sub }}</span>
+    </span>
   </button>
 </div>
 
 <!-- PLANS -->
-<div *ngIf="tab === 'plans'">
-  <div class="plans-head">
-    <div class="ph-icon">
-      <span class="material-icons-outlined">inventory_2</span>
-    </div>
+<ng-container *ngIf="tab === 'plans'">
+  <div class="section-head">
+    <span class="tile material-icons-outlined" aria-hidden="true">inventory_2</span>
     <div>
-      <h3 class="ph-title">Plans &amp; Packages</h3>
-      <p class="ph-sub">
+      <h2>Plans &amp; Packages</h2>
+      <p>
         Choose a plan that fits your goals. Upgrade, downgrade or switch
         anytime.
       </p>
     </div>
-    <a class="link">Compare Plans →</a>
+    <button
+      type="button"
+      class="compare-toggle"
+      aria-controls="plan-comparison"
+      [attr.aria-expanded]="compareOpen"
+      (click)="compareOpen = !compareOpen"
+    >
+      Compare Plans
+      <span class="material-icons-outlined" aria-hidden="true">{{
+        compareOpen ? "expand_less" : "expand_more"
+      }}</span>
+    </button>
+  </div>
+
+  <div id="plan-comparison" [hidden]="!compareOpen">
+    <div
+      class="compare-card"
+      role="region"
+      aria-label="Plan comparison"
+      tabindex="0"
+    >
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col" *ngFor="let p of plans" [ngClass]="'col-' + p.id">
+              {{ p.name }}
+              <span class="th-price" *ngIf="p.price > 0"
+                >₹{{ p.price | number }} <span>{{ p.period }}</span></span
+              >
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of features" [class.highlight]="f.highlight">
+            <th scope="row">
+              <span class="feature">
+                <img
+                  *ngIf="f.icon === 'google'; else featureIcon"
+                  src="assets/google-g.svg"
+                  alt=""
+                />
+                <ng-template #featureIcon>
+                  <span class="material-icons-outlined" aria-hidden="true">{{
+                    f.icon
+                  }}</span>
+                </ng-template>
+                {{ f.label }}
+              </span>
+            </th>
+            <td *ngFor="let p of plans" [ngClass]="'col-' + p.id">
+              <ng-container
+                *ngIf="f.values[p.id] as v"
+                [ngSwitch]="v.kind"
+              >
+                <span
+                  *ngSwitchCase="'available'"
+                  class="material-icons-outlined yes"
+                  role="img"
+                  aria-label="Available"
+                  >check</span
+                >
+                <span
+                  *ngSwitchCase="'unavailable'"
+                  class="material-icons-outlined no"
+                  role="img"
+                  aria-label="Not available"
+                  >close</span
+                >
+                <span *ngSwitchCase="'included'" class="included">
+                  <span class="material-icons-outlined" aria-hidden="true"
+                    >check_circle</span
+                  >
+                  Included
+                </span>
+                <span *ngSwitchCase="'trial'" class="trial">
+                  <span class="material-icons-outlined" aria-hidden="true"
+                    >schedule</span
+                  >
+                  {{ $any(v).text }}
+                </span>
+                <span *ngSwitchCase="'limit'" [class.strong]="$any(v).strong">{{
+                  $any(v).amount | number
+                }}</span>
+                <span *ngSwitchDefault>{{ $any(v).text }}</span>
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div class="plans-grid">
-    <div class="plan-card" *ngFor="let p of plans" [class.popular]="p.popular">
-      <div class="plan-head">
-        <div class="plan-icon">
-          <span class="material-icons-outlined">{{ planIcon(p.name) }}</span>
+    <article
+      class="plan-card"
+      *ngFor="let p of plans"
+      [ngClass]="'plan-' + p.id"
+    >
+      <div class="plan-top">
+        <span class="tile" aria-hidden="true" [ngSwitch]="p.id">
+          <span *ngSwitchCase="'free'" class="material-icons-outlined">send</span>
+          <svg *ngSwitchCase="'growth'" viewBox="0 0 24 24" fill="none">
+            <g stroke="currentColor" stroke-width="2">
+              <rect x="2.5" y="14" width="4.5" height="7" rx="1.5" />
+              <rect x="9.75" y="9" width="4.5" height="12" rx="1.5" />
+              <rect x="17" y="3" width="4.5" height="18" rx="1.5" />
+            </g>
+          </svg>
+          <svg *ngSwitchCase="'premium'" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 3.2a1.7 1.7 0 0 1 .9 3.1l2.9 4.6 3.6-2.6a1.6 1.6 0 1 1 1.6.8L19.3 16H4.7L3 9.1a1.6 1.6 0 1 1 1.6-.8l3.6 2.6 2.9-4.6A1.7 1.7 0 0 1 12 3.2zM4.9 18h14.2v2.6H4.9z"
+            />
+          </svg>
+        </span>
+        <div>
+          <h3>{{ p.name }}</h3>
+          <p class="plan-tag">{{ p.tagline }}</p>
+          <p class="plan-price">
+            <strong>₹{{ p.price | number }}</strong> {{ p.period }}
+          </p>
         </div>
-        <span class="pop-badge" *ngIf="p.popular">Most Popular</span>
       </div>
-      <h3 class="plan-name">{{ p.name }}</h3>
-      <p class="plan-tag">{{ p.tagline }}</p>
-      <div class="plan-price">
-        <span class="currency">₹</span>
-        <span class="amount">{{ p.price }}</span>
-        <span class="period">{{ p.period }}</span>
-      </div>
-      <div class="save-tag" *ngIf="p.price > 0">Save 17%</div>
+
       <ul class="plan-features">
-        <li *ngFor="let f of p.features">
-          <span class="material-icons-outlined">check_circle</span> {{ f }}
+        <li *ngFor="let h of p.highlights" [class.strong]="h.strong">
+          <img *ngIf="h.icon === 'google'" src="assets/google-g.svg" alt="" />
+          <span
+            *ngIf="h.icon !== 'google'"
+            class="material-icons-outlined"
+            [class.clock]="h.icon === 'clock'"
+            aria-hidden="true"
+            >{{ h.icon === "clock" ? "schedule" : "check_circle" }}</span
+          >
+          <span
+            >{{ h.text }}
+            <strong *ngIf="h.strongText">{{ h.strongText }}</strong></span
+          >
         </li>
       </ul>
-      <button class="plan-btn" [class.current]="p.current">
-        {{ p.current ? "Current Plan" : "Upgrade Now →" }}
+
+      <button
+        type="button"
+        class="plan-btn current"
+        disabled
+        *ngIf="p.id === currentPlan.id; else upgrade"
+      >
+        Current Plan
       </button>
-    </div>
+      <ng-template #upgrade>
+        <button type="button" class="plan-btn" (click)="selectPlan(p)">
+          Upgrade to {{ p.shortName }}
+        </button>
+      </ng-template>
+    </article>
+  </div>
+
+  <div role="status">
+    <p class="upgrade-note" *ngIf="requestedPlan as p">
+      <span class="material-icons-outlined" aria-hidden="true">info</span>
+      <span
+        >Online payment isn't available yet, so nothing has been charged or
+        changed. Please <a routerLink="/page/contact">contact support</a> to
+        upgrade to the {{ p.name }}.</span
+      >
+    </p>
   </div>
 
   <div class="help-banner">
-    <div class="hb-icon">
-      <span class="material-icons-outlined">lightbulb</span>
+    <span class="tile material-icons-outlined" aria-hidden="true">lightbulb</span>
+    <div>
+      <h3>Need help choosing the right plan?</h3>
+      <p>Our team is here to help you find the best plan for your goals.</p>
     </div>
-    <div class="hb-body">
-      <div class="hb-title">Need help choosing the right plan?</div>
-      <div class="hb-sub">
-        Our team is here to help you find the best plan for your goals.
-      </div>
-    </div>
-    <button class="btn-secondary">
-      <span
-        class="material-icons-outlined"
-        style="font-size: 16px; vertical-align: -3px"
-        >headset_mic</span
-      >
+    <a class="support-btn" routerLink="/page/contact">
+      <span class="material-icons-outlined" aria-hidden="true">headset_mic</span>
       Contact Support
+    </a>
+  </div>
+</ng-container>
+
+<!-- BILLING: no payment API yet, so no payment data is shown or implied -->
+<ng-container *ngIf="tab === 'billing'">
+  <div class="section-head">
+    <span class="tile material-icons-outlined" aria-hidden="true">credit_card</span>
+    <div>
+      <h2>Billing &amp; Payments</h2>
+      <p>Your plan, payment methods and payment history.</p>
+    </div>
+  </div>
+
+  <div class="panel plan-summary">
+    <div>
+      <h3>{{ currentPlan.name }}</h3>
+      <p>{{ currentPlan.tagline }}</p>
+    </div>
+    <p class="plan-price">
+      <strong>₹{{ currentPlan.price | number }}</strong> {{ currentPlan.period }}
+    </p>
+    <button type="button" class="support-btn" (click)="selectTab('plans')">
+      View Plans
     </button>
   </div>
-</div>
 
-<!-- BILLING (placeholder) -->
-<div *ngIf="tab === 'billing'" class="card">
-  <p style="color: #6b7280; text-align: center; padding: 60px 0; margin: 0">
-    Billing &amp; Payments content — coming soon.
-  </p>
-</div>
+  <div class="panel-grid">
+    <div class="panel empty">
+      <span class="tile material-icons-outlined" aria-hidden="true">credit_card</span>
+      <h3>Payment methods</h3>
+      <p>Online payments aren't available yet, so no payment method is needed.</p>
+    </div>
+    <div class="panel empty">
+      <span class="tile material-icons-outlined" aria-hidden="true">history</span>
+      <h3>Payment history</h3>
+      <p>Your payments will be listed here once online payments are available.</p>
+    </div>
+  </div>
+</ng-container>
 
-<!-- INVOICES (placeholder) -->
-<div *ngIf="tab === 'invoices'" class="card">
-  <p style="color: #6b7280; text-align: center; padding: 60px 0; margin: 0">
-    Invoices content — coming soon.
-  </p>
-</div>
+<!-- INVOICES: no invoice API yet -->
+<ng-container *ngIf="tab === 'invoices'">
+  <div class="section-head">
+    <span class="tile material-icons-outlined" aria-hidden="true">description</span>
+    <div>
+      <h2>Invoices</h2>
+      <p>View and download invoices for your paid plans.</p>
+    </div>
+  </div>
+
+  <div class="panel empty">
+    <span class="tile material-icons-outlined" aria-hidden="true">description</span>
+    <h3>Invoices aren't available yet</h3>
+    <p>
+      Invoices will be listed here once online payments are available. The Free
+      Plan has no charges.
+    </p>
+  </div>
+</ng-container>

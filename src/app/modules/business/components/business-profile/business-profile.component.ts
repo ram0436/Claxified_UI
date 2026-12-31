@@ -29,7 +29,6 @@ import {
 } from '../../model/Business';
 import {
   GoogleRating,
-  getListedRating,
   readGoogleRating,
 } from '../../model/google-place';
 import { googleMapsUrl } from '../../utils/google-maps-url.util';
@@ -2295,18 +2294,40 @@ export class BusinessProfileComponent implements OnInit, OnDestroy {
     this.googleRatingFor = null;
     if (!businessId) return;
 
-    // Rating already received with the business or the listing page. The
-    // request below refreshes it and adds the Google Maps link of the place.
-    const known =
-      readGoogleRating(this.business?.googlePlace) ??
-      getListedRating(businessId);
-    this.googleRating = known;
+    // Previous implementation: GET Business/{id}/google-rating on every
+    // profile view, which ran into Google's rate limit. Replaced by the stored
+    // rating below (same data as the listing cards).
+    //
+    // // Rating already received with the business or the listing page. The
+    // // request below refreshes it and adds the Google Maps link of the place.
+    // const known =
+    //   readGoogleRating(this.business?.googlePlace) ??
+    //   getListedRating(businessId);
+    // this.googleRating = known;
+    //
+    // this.googleRatingSub = this.businessService
+    //   .getGoogleRating(businessId)
+    //   .subscribe({
+    //     next: (rating) => {
+    //       this.googleRating = rating ?? known;
+    //       this.googleRatingFor = businessId;
+    //     },
+    //     error: (error) =>
+    //       console.error('Google rating could not be loaded:', error?.status),
+    //   });
+
+    const included = readGoogleRating(this.business?.googlePlace);
+    if (included) {
+      this.googleRating = included;
+      this.googleRatingFor = businessId;
+      return;
+    }
 
     this.googleRatingSub = this.businessService
-      .getGoogleRating(businessId)
+      .getStoredGoogleRating(businessId)
       .subscribe({
         next: (rating) => {
-          this.googleRating = rating ?? known;
+          this.googleRating = rating;
           this.googleRatingFor = businessId;
         },
         // A real failure, not "no Google rating": the profile stays usable

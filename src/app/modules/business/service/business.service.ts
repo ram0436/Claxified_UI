@@ -54,9 +54,11 @@ import {
 } from '../model/Business';
 import {
   GooglePlaceSuggestion,
+  GoogleInternalRatingResponse,
   GoogleRating,
   GoogleRatingResponse,
   readGoogleRating,
+  getListedRating,
   rememberListedRatings,
 } from '../model/google-place';
 import { EntityType } from '../enum/business-product.enum';
@@ -582,6 +584,35 @@ export class BusinessService {
   }
 
   /**
+   * Google rating of a business as stored in the Claxified database: the data
+   * the listing cards show. Makes no Google request. A rating already received
+   * (Business/List or an earlier call) is reused; otherwise it is read with
+   * GET Business/google-internal-rating/{businessId}, because Business/List
+   * cannot be asked for one business. Emits null when none is stored (404, or
+   * null values); any other failure is passed on as an error.
+   */
+  getStoredGoogleRating(businessId: number): Observable<GoogleRating | null> {
+    const known = getListedRating(businessId);
+    if (known) return of(known);
+    return this.http
+      .get<GoogleInternalRatingResponse | null>(
+        `${this.baseUrl}Business/google-internal-rating/${businessId}`,
+      )
+      .pipe(
+        map((body) => {
+          rememberListedRatings([{ id: businessId, googlePlace: body?.data }]);
+          return readGoogleRating(body?.data);
+        }),
+        catchError((error: HttpErrorResponse) =>
+          error?.status === 404 ? of(null) : throwError(() => error),
+        ),
+      );
+  }
+
+  /**
+   * Not used by any page: the backend may query Google for this one, which
+   * counts against the Google rate limit. Use getStoredGoogleRating().
+   *
    * GET Business/{businessId}/google-rating (internal Claxified ID). Emits
    * null when there is no Google rating: the API answers 404 for a business
    * without a Google Place. Any other failure is passed on as an error.
