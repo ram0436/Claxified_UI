@@ -1,0 +1,347 @@
+import { BusinessPage } from "./business-page.model";
+
+/** Footer pages: Verification & Trust. */
+export const VERIFICATION_PAGES: Record<string, BusinessPage> = {
+  "verify-your-business": {
+    name: "Verify Your Business",
+    heading: "Verify Your Business on Claxified and Build Customer Confidence",
+    summary: "Business verification will let Claxified check selected details submitted by a business owner, so that customers know which details have been confirmed. It will not guarantee product quality or service.",
+    comingSoon: true,
+    notice: "Business verification is not open for applications yet. Today, you confirm your mobile number with an OTP when you register or claim a business.",
+    features: [
+      "Guided business verification process",
+      "Mobile number and email verification",
+      "Business information and document submission options",
+      "Verification progress and status visibility",
+      "Access to relevant support for verification issues",
+      "Verified indicators displayed when eligibility requirements are met",
+    ],
+    benefits: [
+      "Help customers distinguish businesses that completed platform checks",
+      "Improve confidence in the accuracy of submitted business details",
+      "Show commitment to transparent business information",
+      "Support a more reliable business discovery experience",
+      "Understand which verification steps remain incomplete",
+    ],
+    steps: [
+      "Sign in and select the business you want to verify.",
+      "Review the verification requirements displayed for that business.",
+      "Submit the requested information or supporting documents through the secure process.",
+      "Complete any OTP or additional checks requested.",
+      "Monitor the verification status and respond to requests for clarification.",
+    ],
+    example: "A local service provider could verify its contact details and submit the required business information so customers can see that the profile has completed the applicable Claxified checks.",
+    faqs: [
+      {
+        question: "Why will verification be useful?",
+        answer: "It will show customers that selected business details have been checked, which gives them one more piece of information when they compare businesses.",
+      },
+      {
+        question: "What can I do now?",
+        answer: "Register or claim your business with your own mobile number, and keep your address, contact details and photos accurate.",
+      },
+      {
+        question: "Will verification cost anything?",
+        answer: "The requirements and any charges will be published before applications open.",
+      },
+      {
+        question: "Does verification guarantee that my business is genuine or reliable in every respect?",
+        answer: "No. Verification will confirm only the details that were checked. It does not guarantee service quality, product authenticity, financial standing or future conduct.",
+      },
+    ],
+    cta: { label: "Register Your Business", register: true },
+  },
+  "verification-status": {
+    name: "Verification Status",
+    heading: "Track Your Claxified Business Verification Status and Progress",
+    summary: "Verification Status will show business owners which checks are complete, which are in progress and whether we need anything else from them.",
+    comingSoon: true,
+    notice: "There is no verification status to show until applications open.",
+    features: [
+      "Overall business verification status",
+      "Individual verification check status",
+      "Pending action and document requirements",
+      "Submission or review updates",
+      "Reasons or guidance for unsuccessful checks",
+      "Access to resubmission or support actions",
+    ],
+    benefits: [
+      "Understand the current verification progress",
+      "Identify incomplete verification steps",
+      "Respond to requests for additional information",
+      "Avoid repeated submissions of the same information",
+      "Keep track of verification changes in one place",
+    ],
+    steps: [
+      "Open Verification Status for the selected business.",
+      "Review the overall status and individual checks.",
+      "Read any pending action or review message.",
+      "Provide additional information if requested.",
+      "Check again for the updated result.",
+    ],
+    example: "A business owner could see that mobile verification is complete while company document review is still pending, and then provide the additional information requested.",
+    faqs: [
+      {
+        question: "Which statuses will I see?",
+        answer: "We expect to show whether a check has not started, is in review, is verified or was not approved.",
+      },
+      {
+        question: "Someone contacted me about my verification. Is it genuine?",
+        answer: "Applications are not open yet, so treat such messages with care. Do not share documents or OTPs, and email hello@claxified.com to check.",
+      },
+      {
+        question: "Where will I find my status?",
+        answer: "In My Claxified, once verification opens.",
+      },
+    ],
+    cta: { label: "About Business Verification", link: "/business/page/verify-your-business" },
+  },
+  "verified-badge": {
+    name: "Verified Badge",
+    heading: "Earn a Claxified Verified Badge and Highlight Your Business Trust Signals",
+    summary: "The Verified badge appears next to a business name when Claxified has confirmed the business. It describes the checks that were completed and is not an endorsement of the products or services.",
+    comingSoon: true,
+    notice: "Businesses cannot apply for the badge yet.",
+    features: [
+      "Visible verified indicator on eligible business profiles",
+      "Badge eligibility based on defined verification checks",
+      "Status review and renewal or recheck where required",
+      "Clear distinction between verified and unverified information",
+      "Badge display subject to Claxified policy and account status",
+    ],
+    benefits: [
+      "Make completed verification checks easier for customers to identify",
+      "Support transparency on business profiles",
+      "Encourage owners to keep business information accurate",
+      "Help customers compare available trust information",
+      "Reinforce responsible business profile management",
+    ],
+    steps: [
+      "Review the Verified Badge eligibility requirements.",
+      "Complete the required verification checks.",
+      "Submit any required information or documents.",
+      "Wait for the verification decision.",
+      "Once approved, check that the badge appears on eligible profile views.",
+    ],
+    example: "A retailer that has been confirmed would show the badge next to its name, so visitors could see that the checks were completed.",
+    faqs: [
+      {
+        question: "What does the Claxified Verified Badge mean?",
+        answer: "It means Claxified has confirmed the business. It appears next to the business name on its page and card.",
+      },
+      {
+        question: "Does the badge guarantee product quality or customer satisfaction?",
+        answer: "No. The badge is not a guarantee, warranty or endorsement of products, services, transactions or business conduct.",
+      },
+      {
+        question: "How will my business get the badge?",
+        answer: "The requirements will be published when applications open. The badge cannot be bought.",
+      },
+      {
+        question: "Can a Verified Badge be removed?",
+        answer: "Yes. It may be removed if the information is found to be inaccurate or the business breaks our rules.",
+      },
+      {
+        question: "What do the ticks for Mobile, WhatsApp and Email mean?",
+        answer: "They show that the business has added those details to its profile. They are separate from the Verified badge.",
+      },
+    ],
+    cta: { label: "About Business Verification", link: "/business/page/verify-your-business" },
+  },
+  "identity-verification": {
+    name: "Identity Verification",
+    heading: "Complete Identity Verification to Secure Your Claxified Business Account",
+    summary: "Identity verification will help confirm that the person managing a business is who they say they are, or is allowed to act for the business.",
+    comingSoon: true,
+    notice: "Identity verification is not available yet. Claxified does not currently ask business owners for identity documents.",
+    features: [
+      "Identity check guidance and requirements",
+      "OTP or identity-document checks",
+      "Authorized representative verification",
+      "Verification progress and result visibility",
+      "Secure submission process for requested information",
+      "Support guidance for failed or incomplete checks",
+    ],
+    benefits: [
+      "Help protect business accounts from unauthorized access",
+      "Support confidence in account ownership or authorized representation",
+      "Reduce the risk of impersonation",
+      "Clarify who is permitted to manage a business profile",
+      "Support secure handling of sensitive account actions",
+    ],
+    steps: [
+      "Read the identity verification instructions carefully.",
+      "Confirm that you are using the correct business account.",
+      "Provide only the requested information through the secure verification flow.",
+      "Complete any OTP, document or provider checks.",
+      "Review the result and follow any further instructions.",
+    ],
+    example: "A company administrator could be asked to confirm their identity before they are allowed to manage sensitive business settings.",
+    faqs: [
+      {
+        question: "Why will Claxified check identity?",
+        answer: "To protect business accounts, confirm who may manage them and make impersonation harder.",
+      },
+      {
+        question: "Is identity verification the same as business verification?",
+        answer: "No. Identity verification checks a person, while business verification checks details about the business.",
+      },
+      {
+        question: "Should I send my identity documents by email?",
+        answer: "No. Do not send identity documents by email, chat or phone. If checks are introduced, you will submit documents through your account.",
+      },
+      {
+        question: "How is my account protected today?",
+        answer: "You log in with an OTP sent to your mobile number. Never share an OTP with anyone.",
+      },
+    ],
+    cta: { label: "Read Safety Tips", link: "/business/page/safety-tips" },
+  },
+  "gst-verification": {
+    name: "GST Verification",
+    heading: "Verify Your Business GST Details and Display Relevant Tax Information",
+    summary: "GST verification will check the GSTIN submitted by a business against its registration details. It will confirm only the details checked and is not tax advice.",
+    comingSoon: true,
+    notice: "GST verification is not available yet.",
+    features: [
+      "GSTIN submission and format checks",
+      "Business name and GST detail matching",
+      "Verification status and result display",
+      "Guidance for correcting submitted GST information",
+      "Recheck or review process",
+      "Clear indication of the scope of GST verification",
+    ],
+    benefits: [
+      "Help customers review submitted GST-related business information",
+      "Reduce errors in displayed tax identifiers",
+      "Support more transparent business profiles",
+      "Help businesses keep tax details accurate",
+      "Make relevant GST verification status easier to understand",
+    ],
+    steps: [
+      "Open GST Verification for the relevant business.",
+      "Enter the GSTIN exactly as registered.",
+      "Provide any additional details requested.",
+      "Complete the available verification process.",
+      "Review the result and correct discrepancies if required.",
+    ],
+    example: "A supplier could submit its GSTIN for the available check so customers can review the GST-related verification indicator on its business profile.",
+    faqs: [
+      {
+        question: "What information will be needed?",
+        answer: "A GSTIN and the business details needed to match it with the registration.",
+      },
+      {
+        question: "Does GST verification mean my business is fully GST compliant?",
+        answer: "No. It only indicates the specific GST information checked through the process. It does not confirm all tax filings, payments or legal obligations.",
+      },
+      {
+        question: "Can I list my business without a GST registration?",
+        answer: "Yes. A GSTIN is not needed to register a business on Claxified.",
+      },
+      {
+        question: "How can a buyer check a GSTIN today?",
+        answer: "Ask the business for its GSTIN and look it up on the official GST portal before paying.",
+      },
+    ],
+    cta: { label: "Register Your Business", register: true },
+  },
+  "company-verification": {
+    name: "Company Verification",
+    heading: "Complete Company Verification to Establish a More Transparent Business Profile",
+    summary: "Company verification will check selected details of a company or other organization using its registration documents. Approval will confirm only the details that were checked.",
+    comingSoon: true,
+    notice: "Company verification is not available yet.",
+    features: [
+      "Company or business registration detail submission",
+      "Review of registration documents",
+      "Business name and registration detail checks",
+      "Verification status and follow-up guidance",
+      "Authorized representative information where required",
+      "Secure document submission and review process",
+    ],
+    benefits: [
+      "Support transparency about the business entity",
+      "Help identify inconsistencies in submitted company details",
+      "Give customers additional context when evaluating a business",
+      "Encourage accurate and up-to-date company information",
+      "Support trust-building alongside other verification checks",
+    ],
+    steps: [
+      "Select Company Verification for your business.",
+      "Review the accepted entity types and document requirements.",
+      "Submit the requested company or registration details securely.",
+      "Complete any additional checks requested by Claxified.",
+      "Monitor the review status and respond to clarification requests.",
+    ],
+    example: "A registered private limited company could submit the company information requested by Claxified so the platform can review the relevant entity details.",
+    faqs: [
+      {
+        question: "Which businesses will be able to apply?",
+        answer: "The supported business types, such as companies, partnerships and proprietorships, will be confirmed when applications open.",
+      },
+      {
+        question: "What documents will be needed?",
+        answer: "The list will be published when applications open. Please do not send documents before then.",
+      },
+      {
+        question: "Does company verification guarantee that a business is financially sound?",
+        answer: "No. It does not represent a credit check, financial audit, investment endorsement or guarantee of business performance.",
+      },
+      {
+        question: "What should I do if my company details change?",
+        answer: "Edit your business from My Businesses, so customers always see the current details.",
+      },
+    ],
+    cta: { label: "Update Your Business Details", account: "/my-claxified/my-businesses" },
+  },
+  "verification-benefits": {
+    name: "Benefits of Verification",
+    heading: "Understand the Benefits of Business Verification on Claxified",
+    summary: "Verification will make selected business details clearer to customers. It is one part of building trust, alongside accurate listings, clear communication and genuine reviews.",
+    comingSoon: true,
+    notice: "Verification is not open for applications yet. This page explains what it will offer.",
+    features: [
+      "Clear visibility of completed verification checks",
+      "More transparent business identity information",
+      "Customer-facing trust indicators where approved",
+      "Guidance on keeping verification details current",
+      "Support for responsible business profile management",
+      "Information about the limits of each verification type",
+    ],
+    benefits: [
+      "Help customers understand which details have been checked",
+      "Show commitment to accurate business information",
+      "Reduce uncertainty about selected profile details",
+      "Support a more informed business discovery experience",
+      "Complement reviews, ratings and professional customer service",
+    ],
+    steps: [
+      "Review the verification options relevant to your business.",
+      "Complete the checks that apply to your business and account.",
+      "Keep submitted business details accurate and current.",
+      "Display approved verification indicators as permitted.",
+      "Continue providing reliable products, services and customer support.",
+    ],
+    example: "A customer comparing two service providers could use visible verification information as one factor alongside reviews, service details, pricing and direct communication.",
+    faqs: [
+      {
+        question: "How will verification benefit my business?",
+        answer: "It will show customers which of your details have been checked.",
+      },
+      {
+        question: "Will verification increase sales or enquiries?",
+        answer: "It may support customer confidence, but it does not guarantee traffic, enquiries or sales.",
+      },
+      {
+        question: "Is verification enough to build customer trust?",
+        answer: "No. Trust also depends on accurate information, reliable service, fair practices, genuine reviews and prompt replies.",
+      },
+      {
+        question: "How can I build trust today?",
+        answer: "Complete your profile, use real photos, show clear prices, reply quickly and invite customers to leave honest reviews.",
+      },
+    ],
+    cta: { label: "Complete Your Profile", account: "/my-claxified/my-businesses" },
+  },
+};

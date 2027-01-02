@@ -320,7 +320,7 @@
   <section class="section-wrapper" id="ads-section">
     <div class="section-header">
       <h2 class="section-title">
-        {{ isSearching ? "Search Results" : "All Ads" }}
+        {{ isSearching ? "Search Results" : "All Claxified Ads" }}
         <ng-container *ngIf="hasLocationFilter">
           in {{ locationFilterLabel }}
         </ng-container>
@@ -328,6 +328,31 @@
       <span class="ads-count-badge" *ngIf="isSearching">
         {{ filteredAds.length }} found
       </span>
+    </div>
+
+    <div
+      class="spotlight-row"
+      *ngIf="!isSearching && spotlightCategories.length > 0"
+    >
+      <a
+        class="spotlight-card"
+        *ngFor="let card of spotlightCategories"
+        [ngClass]="card.theme"
+        [routerLink]="['/classified-ads', card.route, 'view-posts']"
+        [queryParams]="{ type: card.route }"
+      >
+        <img [src]="card.image" alt="" />
+        <span class="spotlight-text">
+          <strong>{{ card.name }}</strong>
+          <span>{{ card.text }}</span>
+          <span class="spotlight-cta">
+            Browse {{ card.name }}
+            <span class="material-icons-outlined" aria-hidden="true"
+              >arrow_forward</span
+            >
+          </span>
+        </span>
+      </a>
     </div>
 
     <div class="state-block" *ngIf="adsLoading">

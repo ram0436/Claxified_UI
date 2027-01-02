@@ -20,6 +20,10 @@ import { NewsArticle, NewsCategory } from '../news/model/News';
 import { EventService } from '../event/service/event.service';
 import { EventCategory, EventItem } from '../event/model/Event';
 import { buildBusinessCommands } from '../business/utils/business-url.util';
+import { buildBusinessSearchUrl } from '../business/utils/business-search-url.util';
+import { businessCategoryIcon } from '../business/utils/business-category-icon.util';
+import { BusinessSearchUrlService } from '../business/service/business-search-url.service';
+import { ExploreItem } from '../../shared/component/explore-banner/explore-banner.component';
 import { buildPostCommands } from 'src/app/shared/utils/post-url.util';
 import { formatRelativeTime, timestampMs } from '../../shared/utils/date-time.util';
 import {
@@ -72,6 +76,11 @@ export class MarketplaceComponent implements OnInit {
   categories: any[] = [];
   categoriesLoading: boolean = true;
   categoriesError: boolean = false;
+  adCategoryItems: ExploreItem[] = [];
+
+  /** First business categories; "Explore Businesses" leads to all of them. */
+  private readonly BUSINESS_CATEGORY_LIMIT = 12;
+  businessCategoryItems: ExploreItem[] = [];
 
   // Offers
   offers: OfferViewModel[] = [];
@@ -93,10 +102,12 @@ export class MarketplaceComponent implements OnInit {
   categoryIcons: { [key: string]: string } = {
     'Mobiles & Tablets': 'smartphone',
     Mobiles: 'smartphone',
+    Gadgets: 'smartphone',
     Cars: 'directions_car',
     Vehicles: 'directions_car',
     Bikes: 'two_wheeler',
     Property: 'home',
+    Properties: 'home',
     'Real Estate': 'home',
     Jobs: 'work',
     Furniture: 'weekend',
@@ -250,12 +261,14 @@ export class MarketplaceComponent implements OnInit {
     private userService: UserService,
     private newsService: NewsService,
     private eventService: EventService,
+    private businessSearchUrl: BusinessSearchUrlService,
   ) {}
 
   ngOnInit(): void {
     this.fetchBusinesses();
     this.fetchAds();
     this.fetchCategories();
+    this.fetchBusinessCategories();
     this.fetchBusinessNews();
     this.fetchBusinessEvents();
   }
@@ -597,13 +610,20 @@ export class MarketplaceComponent implements OnInit {
 
     this.commonService.getAllCategory().subscribe(
       (data: any) => {
-        this.categories = (data || [])
-          .slice(0, 10)
-          .map((c: any, i: number) => ({
-            ...c,
-            colorClass:
-              this.categoryColorClasses[i % this.categoryColorClasses.length],
-          }));
+        this.categories = (data || []).map((c: any, i: number) => ({
+          ...c,
+          colorClass:
+            this.categoryColorClasses[i % this.categoryColorClasses.length],
+        }));
+        this.adCategoryItems = this.categories.map((c: any) => {
+          const route = this.getCategoryRoute(c.categoryName);
+          return {
+            name: c.categoryName,
+            icon: this.getCategoryIcon(c.categoryName),
+            link: ['/classified-ads', route, 'view-posts'],
+            queryParams: { type: route },
+          };
+        });
 
         this.categoriesLoading = false;
         this.updateCategoryCounts();
@@ -614,6 +634,29 @@ export class MarketplaceComponent implements OnInit {
         this.categoriesLoading = false;
       },
     );
+  }
+
+  /** Same cached list and URLs the Business pages use. */
+  fetchBusinessCategories(): void {
+    this.businessSearchUrl.getCategories().subscribe((categories) => {
+      this.businessCategoryItems = categories
+        .slice(0, this.BUSINESS_CATEGORY_LIMIT)
+        .map((category) => {
+          const url = buildBusinessSearchUrl({
+            query: '',
+            cityName: null,
+            nearbyName: null,
+            category,
+            subCategory: null,
+          });
+          return {
+            name: category.name,
+            icon: businessCategoryIcon(category.name),
+            link: url.commands,
+            queryParams: url.queryParams,
+          };
+        });
+    });
   }
 
   // =========================================================
@@ -837,8 +880,7 @@ export class MarketplaceComponent implements OnInit {
     return this.categoryIcons[categoryName] || 'category';
   }
 
-  navigateToCategory(category: any): void {
-    const categoryName = category.categoryName;
+  private getCategoryRoute(categoryName: string): string {
     const routeMap: { [key: string]: string } = {
       Electronics: 'Electronics',
       Automobile: 'Vehicles',
@@ -853,7 +895,11 @@ export class MarketplaceComponent implements OnInit {
       'Health & Care': 'Commercial Services',
     };
 
-    const route = routeMap[categoryName] || categoryName;
+    return routeMap[categoryName] || categoryName;
+  }
+
+  navigateToCategory(category: any): void {
+    const route = this.getCategoryRoute(category.categoryName);
     this.router.navigate([`classified-ads/${route}/view-posts`], {
       queryParams: { type: route },
     });

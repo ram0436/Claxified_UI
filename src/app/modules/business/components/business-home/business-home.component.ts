@@ -2,12 +2,19 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
 } from '@angular/core';
 import { SeoService } from 'src/app/shared/service/seo.service';
-import { ActivatedRoute, Router, Scroll } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationSkipped,
+  Router,
+  Scroll,
+} from '@angular/router';
+import { Location } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -18,6 +25,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   filter,
+  finalize,
   map,
   mergeMap,
   switchMap,
@@ -52,17 +60,33 @@ import {
   parseBusinessSearchUrl,
   parsedSearchKey,
 } from '../../utils/business-search-url.util';
+import {
+  BusinessSupply,
+  SUPPLY_FILTERS,
+  SupplyFilter,
+  declaredSupply,
+  matchesSupply,
+  requiredSupply,
+} from '../../utils/business-supply.util';
+import { readGoogleRating } from '../../model/google-place';
+import { businessCategoryIcon } from '../../utils/business-category-icon.util';
+
+/**
+ * State of the in-page listing ("View All Businesses"). It lives in the
+ * browser history entry, not in the URL: the address stays /business, while
+ * back / forward / refresh still restore what was on screen.
+ */
+interface ListingState {
+  categoryId: number | null;
+  subCategoryId: number | null;
+  ratingMin: number | null;
+  supply: SupplyFilter | null;
+}
+const LISTING_STATE_KEY = 'businessListing';
 
 interface OfferViewModel extends BusinessOfferDto {
   businessName: string;
   icon?: string;
-}
-
-interface TrustItem {
-  icon: string;
-  title: string;
-  subtitle: string;
-  colorClass: string;
 }
 
 interface FilterBucket {
@@ -152,6 +176,24 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   categoriesError: boolean = false;
   categoryDisplayLimit: number = 10;
   showAllCategories: boolean = false;
+  /** "View all categories": the category row opened into a grid, in place. */
+  categoriesExpanded: boolean = false;
+
+  // ---------- Homepage <-> all businesses (same URL) ----------
+  /** True after "View All Businesses" or a category pick on /business. */
+  allBusinessesView: boolean = false;
+  readonly featuredLimit: number = 5;
+
+  readonly heroImages = [
+    { src: 'assets/business-home/hero-manufacturing.webp', alt: 'Manufacturing' },
+    { src: 'assets/business-home/hero-retail.webp', alt: 'Retail store' },
+    { src: 'assets/business-home/hero-construction.webp', alt: 'Construction site' },
+    { src: 'assets/business-home/hero-service.webp', alt: 'Service technician at work' },
+  ];
+  /** The URL itself carries a search (city, category or text). */
+  private urlHasSearch: boolean = false;
+  private homeScrollY: number = 0;
+  private listSub?: Subscription;
 
   // ---------- Subcategory (URL segment; matched on the loaded businesses) ----------
   /** Business/search and Business/List take no subcategory id. */
@@ -168,6 +210,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private pendingScrollToResults = false;
   private routeSub?: Subscription;
   private scrollSub?: Subscription;
+  private homeLinkSub?: Subscription;
 
   // ---------- View / sort ----------
   viewMode: 'grid' | 'list' = 'grid';
@@ -183,6 +226,11 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedRatingMin: number | null = null;
   selectedExperience: string | null = null;
   verifiedOnly: boolean = false;
+  readonly supplyFilters = SUPPLY_FILTERS;
+  selectedSupply: SupplyFilter | null = null;
+  /** Product / service lookups still running for the Business Type filter. */
+  supplyPending: number = 0;
+  private supplyById = new Map<number, BusinessSupply>();
   cityOptions: CityOption[] = [];
 
   favoriteIds: Set<number> = new Set();
@@ -201,9 +249,10 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ---------- Offers ----------
   offers: OfferViewModel[] = [];
-  offersLoading: boolean = true;
+  offersLoading: boolean = false;
   offersError: boolean = false;
-  private readonly OFFER_SOURCE_BUSINESS_LIMIT = 100;
+  private offersRequested: boolean = false;
+  private readonly OFFER_SOURCE_BUSINESS_LIMIT = 12;
   private readonly OFFER_DISPLAY_LIMIT = 6;
 
   // Lookups (label → id) so we can pass ids to the server
@@ -229,39 +278,6 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     Legal: 'gavel',
   };
 
-  trustItems: TrustItem[] = [
-    {
-      icon: 'verified_user',
-      title: 'Trusted & Verified',
-      subtitle: 'Verified businesses you can trust',
-      colorClass: 'c-purple',
-    },
-    {
-      icon: 'sell',
-      title: 'Great Deals',
-      subtitle: 'Find the best deals near you',
-      colorClass: 'c-pink',
-    },
-    {
-      icon: 'shield',
-      title: 'Safe & Secure',
-      subtitle: 'Your safety is our top priority',
-      colorClass: 'c-orange',
-    },
-    {
-      icon: 'support_agent',
-      title: '24/7 Support',
-      subtitle: "We're here to help you anytime",
-      colorClass: 'c-green',
-    },
-    {
-      icon: 'smartphone',
-      title: 'Easy to Use',
-      subtitle: 'Simple, fast and seamless experience',
-      colorClass: 'c-indigo',
-    },
-  ];
-
   // ---------- Mobile filter drawer ----------
   mobileFiltersOpen = false;
 
@@ -286,14 +302,19 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     private route: ActivatedRoute,
     private searchUrl: BusinessSearchUrlService,
     private seo: SeoService,
+    private location: Location,
   ) {}
 
   ngOnInit(): void {
+    // Known before the first paint, so a search URL never flashes the homepage.
+    this.urlHasSearch = this.carriesSearch(this.parseUrl());
+    this.allBusinessesView = this.isInPage && !!this.savedListing;
     this.fetchCategories();
     // this.loadBusinesses(true);
     // The first load now comes from the URL (watchSearchUrl): /business loads
     // the directory, /business/{city}/... restores and runs that search.
     this.watchSearchUrl();
+    this.watchHomeLinks();
     this.loadWishlist();
   }
 
@@ -304,8 +325,10 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.intersectionObserver?.disconnect();
     this.searchSub?.unsubscribe();
+    this.listSub?.unsubscribe();
     this.routeSub?.unsubscribe();
     this.scrollSub?.unsubscribe();
+    this.homeLinkSub?.unsubscribe();
     this.subCategoriesSub?.unsubscribe();
     document.body.style.overflow = '';
   }
@@ -343,6 +366,9 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   loadBusinesses(reset: boolean): void {
     if (reset) {
+      // A slower answer for the previous filters must not replace this one.
+      this.listSub?.unsubscribe();
+      this.isLoadingMore = false;
       this.pageIndex = 1;
       this.businessesError = false;
 
@@ -356,7 +382,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.isLoadingMore = true;
     }
 
-    this.businessService
+    this.listSub = this.businessService
       .getBusinessList({
         pageIndex: this.pageIndex,
         pageSize: this.pageSize,
@@ -383,6 +409,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
           // Review stats only for newly fetched batch
           this.loadReviewStats(items);
+          this.loadSupply(items);
 
           // Rebuild type / seller option lists from everything loaded
           this.updateBusinessTypeOptions(accumulated);
@@ -394,9 +421,8 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
           if (reset) {
             this.updateCityOptions(accumulated);
             this.updateCategoryCounts(accumulated);
-            this.fetchOffers(
-              accumulated.slice(0, this.OFFER_SOURCE_BUSINESS_LIMIT),
-            );
+            // Offers are shown on the homepage only.
+            if (!this.isListingView) this.fetchOffers(accumulated);
           }
 
           // Re-arm the observer (sentinel may have been re-created)
@@ -407,8 +433,6 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
           this.businessesLoading = false;
           this.businessesRefreshing = false;
           this.isLoadingMore = false;
-          this.offersLoading = false;
-          this.offersError = true;
         },
       );
   }
@@ -469,6 +493,8 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     if (this.isLoadingMore || !this.hasMoreFromServer) return;
     if (this.businessesLoading || this.businessesRefreshing) return;
+    // More pages are only needed once the ones loaded have been checked.
+    if (this.supplyPending > 0) return;
 
     this.pageIndex += 1;
     this.loadBusinesses(false);
@@ -561,6 +587,10 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!query && !this.searchLocation) {
       // Both boxes empty -> back to the normal, unfiltered directory.
       this.resetFilters();
+      if (this.isInPage) {
+        this.showInPageListing(null, null, true);
+        return;
+      }
       this.navigateToSearch(
         { query: '', location: null, categoryId: null, subCategoryId: null },
         true,
@@ -601,6 +631,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedRatingMin = null;
     this.selectedExperience = null;
     this.verifiedOnly = false;
+    this.selectedSupply = null;
     this.closeMobileFilters();
   }
 
@@ -961,7 +992,10 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   visibleCategoryFilters(): any[] {
     if (this.showAllCategories) return this.businessCategories;
-    return this.businessCategories.slice(0, this.categoryDisplayLimit);
+    // The selected category stays listed (its subcategories hang below it).
+    return this.businessCategories.filter(
+      (c, i) => i < this.categoryDisplayLimit || c.id === this.selectedCategoryId,
+    );
   }
 
   toggleShowAllCategories(): void {
@@ -992,8 +1026,10 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   // =========================================================
 
   fetchOffers(businesses: BusinessDirectoryItem[]): void {
+    this.offersRequested = true;
     this.offersLoading = true;
     this.offersError = false;
+    businesses = (businesses || []).slice(0, this.OFFER_SOURCE_BUSINESS_LIMIT);
 
     if (!businesses || businesses.length === 0) {
       this.offers = [];
@@ -1095,6 +1131,13 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     return Number((business as any).rating) || 0;
   }
 
+  /** Google rating shown on the card, else the average of Claxified reviews. */
+  private filterRating(business: BusinessDirectoryItem): number {
+    return (
+      readGoogleRating(business.googlePlace)?.rating ?? this.getRating(business)
+    );
+  }
+
   getReviewCount(business: BusinessDirectoryItem): number {
     return Number((business as any).reviewCount) || 0;
   }
@@ -1108,6 +1151,10 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     //   this.selectedCategoryId === categoryId ? null : categoryId;
     // this.onFiltersChanged();
     const next = this.selectedCategoryId === categoryId ? null : categoryId;
+    if (this.isInPage) {
+      this.showInPageListing(next, null);
+      return;
+    }
     this.navigateToSearch({ categoryId: next, subCategoryId: null });
   }
 
@@ -1124,7 +1171,67 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   toggleRatingFilter(value: number): void {
     this.selectedRatingMin = this.selectedRatingMin === value ? null : value;
+    this.onClientFilterChanged();
+  }
+
+  /** Business Type filter: Products / Services / Both. */
+  toggleSupplyFilter(value: SupplyFilter): void {
+    this.selectedSupply = this.selectedSupply === value ? null : value;
+    this.loadSupply(this.businesses);
+    this.onClientFilterChanged();
+  }
+
+  /** Filters applied in the browser: keep them in history, load more if needed. */
+  private onClientFilterChanged(): void {
     this.businesses = [...this.businesses];
+    this.saveListingState();
+    setTimeout(() => this.setupInfiniteScroll());
+  }
+
+  /**
+   * Finds out what the given businesses supply, for the active filter only and
+   * once per business. The declared business type answers most of them; the
+   * rest need the business's own products / services.
+   */
+  private loadSupply(items: BusinessDirectoryItem[]): void {
+    const filterValue = this.selectedSupply;
+    if (!filterValue) return;
+    const lookups = items.reduce<Observable<unknown>[]>((calls, b) => {
+      const supply = this.supplyOf(b);
+      requiredSupply(filterValue).forEach((side) => {
+        if (supply[side] !== undefined) return;
+        supply[side] = false; // being looked up: never requested twice
+        const call$: Observable<unknown[]> =
+          side === 'products'
+            ? this.businessService.getBusinessProducts(b.id)
+            : this.businessService.getBusinessServices(b.id);
+        calls.push(
+          call$.pipe(
+            map((rows) => (supply[side] = Array.isArray(rows) && !!rows.length)),
+            catchError(() => {
+              supply[side] = undefined; // asked again next time
+              return of(null);
+            }),
+          ),
+        );
+      });
+      return calls;
+    }, []);
+    if (!lookups.length) return;
+
+    this.supplyPending += lookups.length;
+    from(lookups)
+      .pipe(mergeMap((call$) => call$.pipe(finalize(() => this.supplyPending--)), 6))
+      .subscribe({ complete: () => setTimeout(() => this.setupInfiniteScroll()) });
+  }
+
+  private supplyOf(b: BusinessDirectoryItem): BusinessSupply {
+    let supply = this.supplyById.get(b.id);
+    if (!supply) {
+      supply = declaredSupply(b.businessType);
+      this.supplyById.set(b.id, supply);
+    }
+    return supply;
   }
 
   toggleExperienceFilter(value: string): void {
@@ -1150,6 +1257,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       !!this.selectedCity ||
       this.selectedRatingMin !== null ||
       !!this.selectedExperience ||
+      this.selectedSupply !== null ||
       this.verifiedOnly
     );
   }
@@ -1157,6 +1265,11 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   clearAllFilters(): void {
     this.resetFilters();
     // this.reload();
+    if (this.isInPage) {
+      this.showInPageListing(null, null, true);
+      return;
+    }
+    this.saveListingState();
     this.navigateToSearch({ categoryId: null, subCategoryId: null });
   }
 
@@ -1169,13 +1282,182 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     //   .getElementById('businesses-section')
     //   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const next = this.selectedCategoryId === category.id ? null : category.id;
+    if (this.isInPage) {
+      this.showInPageListing(next, null);
+      this.scrollToResults();
+      return;
+    }
     this.navigateToSearch({ categoryId: next, subCategoryId: null }, true);
   }
 
   /** Subcategory chip (shown for the selected category). */
   selectSubCategory(sub: NamedRef): void {
     const next = this.selectedSubCategoryId === sub.id ? null : sub.id;
+    if (this.isInPage) {
+      this.showInPageListing(this.selectedCategoryId, next);
+      return;
+    }
     this.navigateToSearch({ subCategoryId: next }, true);
+  }
+
+  // =========================================================
+  // HOMEPAGE <-> ALL BUSINESSES (in place, the URL stays /business)
+  // =========================================================
+
+  /** The full listing with filters is on screen instead of the homepage. */
+  get isListingView(): boolean {
+    return this.allBusinessesView || this.urlHasSearch;
+  }
+
+  /**
+   * On plain /business, categories and filters change the page in place. On a
+   * search URL (/business/bangalore/...) they keep updating the URL as before.
+   */
+  private get isInPage(): boolean {
+    return !this.urlHasSearch;
+  }
+
+  get featuredBusinesses(): BusinessDirectoryItem[] {
+    return this.businesses.slice(0, this.featuredLimit);
+  }
+
+  viewAllBusinesses(): void {
+    this.showInPageListing(null, null);
+    this.scrollToResults();
+  }
+
+  /** "Business home" link of the listing. */
+  backToHome(): void {
+    // The listing entry always follows the homepage entry in the history.
+    if (this.isInPage) this.location.back();
+    else this.clearSearch();
+  }
+
+  toggleCategoriesExpanded(): void {
+    this.categoriesExpanded = !this.categoriesExpanded;
+  }
+
+  private showInPageListing(
+    categoryId: number | null,
+    subCategoryId: number | null,
+    forceReload: boolean = false,
+  ): void {
+    const entering = !this.allBusinessesView;
+    if (entering) {
+      this.homeScrollY = window.scrollY;
+      this.allBusinessesView = true;
+      this.categoriesExpanded = false;
+    }
+    this.applyCategory(categoryId, subCategoryId, forceReload);
+    if (entering) {
+      // A history entry of its own, so Back returns to the homepage.
+      this.location.go(this.location.path(true), '', this.historyState());
+    } else {
+      this.saveListingState();
+    }
+    setTimeout(() => this.setupInfiniteScroll());
+  }
+
+  /** Only the category is a server-side filter; the rest needs no request. */
+  private applyCategory(
+    categoryId: number | null,
+    subCategoryId: number | null,
+    forceReload: boolean = false,
+  ): void {
+    const changed = categoryId !== this.selectedCategoryId;
+    this.selectedCategoryId = categoryId;
+    this.selectedSubCategoryId = subCategoryId;
+    this.loadSubCategoryOptions(categoryId);
+    if (changed || forceReload) this.loadBusinesses(true);
+  }
+
+  private historyState(): Record<string, unknown> {
+    const listing: ListingState = {
+      categoryId: this.selectedCategoryId,
+      subCategoryId: this.selectedSubCategoryId,
+      ratingMin: this.selectedRatingMin,
+      supply: this.selectedSupply,
+    };
+    return {
+      ...((this.location.getState() as object) || {}),
+      [LISTING_STATE_KEY]: listing,
+    };
+  }
+
+  private saveListingState(): void {
+    if (!this.isListingView) return;
+    this.location.replaceState(this.location.path(true), '', this.historyState());
+  }
+
+  private get savedListing(): ListingState | null {
+    const state = this.location.getState() as Record<string, unknown> | null;
+    return (state?.[LISTING_STATE_KEY] as ListingState) || null;
+  }
+
+  /** Back / forward between the homepage and the listing (same URL). */
+  @HostListener('window:popstate')
+  onPopState(): void {
+    // Any other URL is handled by watchSearchUrl.
+    if (!this.isInPage || this.location.path() !== this.router.url) return;
+    const saved = this.savedListing;
+    if (saved) {
+      this.allBusinessesView = true;
+      this.restoreFilters(saved);
+      this.applyCategory(saved.categoryId, saved.subCategoryId);
+      this.scrollToResults();
+    } else if (this.allBusinessesView) {
+      this.showHome();
+    }
+  }
+
+  private restoreFilters(saved: ListingState): void {
+    this.selectedRatingMin = saved.ratingMin;
+    this.selectedSupply = saved.supply;
+    this.loadSupply(this.businesses);
+  }
+
+  private showHome(): void {
+    const hadCategory = this.selectedCategoryId !== null;
+    this.allBusinessesView = false;
+    this.sortBy = 'relevance';
+    this.resetFilters();
+    // Featured businesses come from the unfiltered list.
+    if (hadCategory) this.businesses = [];
+    this.selectedSubCategoryId = null;
+    this.loadSubCategoryOptions(null);
+    if (hadCategory || this.businessesError) this.loadBusinesses(true);
+    else if (!this.offersRequested) this.fetchOffers(this.businesses);
+    setTimeout(() => window.scrollTo({ top: this.homeScrollY }));
+  }
+
+  /** Header links to /business are ignored by the router when already there. */
+  private watchHomeLinks(): void {
+    this.homeLinkSub = this.router.events
+      .pipe(filter((e) => e instanceof NavigationSkipped))
+      .subscribe(() => {
+        const imperative =
+          this.router.getCurrentNavigation()?.trigger === 'imperative';
+        if (imperative && this.allBusinessesView && this.isInPage) {
+          this.homeScrollY = 0;
+          this.backToHome();
+        }
+      });
+  }
+
+  // =========================================================
+  // LIST YOUR BUSINESS / PLANS
+  // =========================================================
+
+  /** Plans live in My Claxified, which needs a logged-in user. */
+  openPlans(): void {
+    if (!this.currentUserId) {
+      this.promptLogin(
+        () => this.openPlans(),
+        'Please log in to see plans and pricing.',
+      );
+      return;
+    }
+    this.router.navigate(['/my-claxified/billing']);
   }
 
   trackBySubCategory(_i: number, sub: NamedRef): number {
@@ -1273,12 +1555,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(
         // Both emit for one navigation; act once, on the final state.
         debounceTime(0),
-        map(() =>
-          parseBusinessSearchUrl(
-            this.route.snapshot.paramMap.get(SEARCH_PATH_PARAM),
-            this.route.snapshot.queryParamMap,
-          ),
-        ),
+        map(() => this.parseUrl()),
         distinctUntilChanged((a, b) => parsedSearchKey(a) === parsedSearchKey(b)),
         switchMap((parsed) => {
           this.resolvingUrl = true;
@@ -1294,6 +1571,17 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
       });
   }
 
+  private parseUrl(): ParsedBusinessSearchUrl {
+    return parseBusinessSearchUrl(
+      this.route.snapshot.paramMap.get(SEARCH_PATH_PARAM),
+      this.route.snapshot.queryParamMap,
+    );
+  }
+
+  private carriesSearch(p: ParsedBusinessSearchUrl): boolean {
+    return !!(p.query || p.segments.length || p.categorySlug || p.subCategorySlug);
+  }
+
   private unresolvedSearch(parsed: ParsedBusinessSearchUrl): ResolvedBusinessSearch {
     return {
       query: parsed.query,
@@ -1306,6 +1594,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private applyResolvedSearch(r: ResolvedBusinessSearch): void {
     const wasSearchMode = this.isSearchMode;
+    const hadCategory = this.selectedCategoryId !== null;
     this.setCanonical(r);
 
     this.searchQuery = r.query;
@@ -1314,6 +1603,8 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.appliedLocation = r.location ? { ...r.location } : null;
     this.selectedCategoryId = r.category?.id ?? null;
     this.selectedSubCategoryId = r.subCategory?.id ?? null;
+    this.urlHasSearch = !!(r.query || r.location || r.category || r.unresolved.length);
+    this.restoreListing();
     this.loadSubCategoryOptions(this.selectedCategoryId);
     this.searchHint = r.unresolved.length
       ? `We couldn't match “${r.unresolved.join(' / ')}”, so it is not applied.`
@@ -1326,9 +1617,30 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.searchSub?.unsubscribe();
       this.resetSearchState();
+      // Featured businesses must not show the previous category meanwhile.
+      if (!this.isListingView && hadCategory) this.businesses = [];
       this.loadBusinesses(true);
     }
     setTimeout(() => this.setupInfiniteScroll());
+  }
+
+  /** Applies the listing state kept in this history entry, if there is one. */
+  private restoreListing(): void {
+    const saved = this.savedListing;
+    this.allBusinessesView = this.isInPage && !!saved;
+    if (this.isSearchMode || (this.isInPage && !saved)) {
+      // Search results and the homepage have no filter sidebar.
+      this.selectedRatingMin = null;
+      this.selectedSupply = null;
+    } else if (saved) {
+      this.restoreFilters(saved);
+    } else if (this.selectedRatingMin !== null || this.selectedSupply) {
+      this.saveListingState(); // carried over from the previous search URL
+    }
+    if (this.isInPage && saved) {
+      this.selectedCategoryId = saved.categoryId;
+      this.selectedSubCategoryId = saved.subCategoryId;
+    }
   }
 
   /** The search path without ?q= etc.; none if part of it was not recognised. */
@@ -1383,18 +1695,30 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Location / subcategory are applied in the browser (no API parameter). */
   get hasClientOnlyFilters(): boolean {
-    return !!this.appliedLocation || this.selectedSubCategoryId !== null;
+    return (
+      !!this.appliedLocation ||
+      this.selectedSubCategoryId !== null ||
+      this.selectedRatingMin !== null ||
+      this.selectedSupply !== null
+    );
   }
 
   get directoryTitle(): string {
+    if (this.resolvingUrl) return 'Businesses';
     const where = this.appliedLocation?.displayName;
-    return where ? `Businesses in ${where}` : 'Businesses Near You';
+    if (where) return `Businesses in ${where}`;
+    return this.categoryRef(this.selectedCategoryId)?.name || 'All Businesses';
+  }
+
+  /** Nothing matches so far, but not every business has been checked yet. */
+  get stillLooking(): boolean {
+    return this.hasMoreFromServer || this.supplyPending > 0;
   }
 
   get directoryCountLabel(): string {
     if (!this.hasClientOnlyFilters) return `${this.totalBusinessCount} found`;
     const n = this.displayedBusinesses.length;
-    return `${n}${this.hasMoreFromServer ? '+' : ''} found`;
+    return `${n}${this.stillLooking ? '+' : ''} found`;
   }
 
   // =========================================================
@@ -1433,7 +1757,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
       if (
         this.selectedRatingMin !== null &&
-        (b.rating || 0) < this.selectedRatingMin
+        this.filterRating(b) < this.selectedRatingMin
       ) {
         return false;
       }
@@ -1445,6 +1769,8 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       }
 
+      if (!matchesSupply(this.supplyOf(b), this.selectedSupply)) return false;
+
       if (this.verifiedOnly && !b.businessVerificationDto?.isBusinessVerified) {
         return false;
       }
@@ -1454,7 +1780,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     switch (this.sortBy) {
       case 'rating':
-        result.sort((a: any, b: any) => (b.rating || 0) - (a.rating || 0));
+        result.sort((a, b) => this.filterRating(b) - this.filterRating(a));
         break;
       case 'reviews':
         result.sort(
@@ -1523,10 +1849,13 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private loginDialogOpen = false;
 
   /** Opens the normal user login; resumes the wishlist action once logged in. */
-  private promptLogin(then: () => void): void {
+  private promptLogin(
+    then: () => void,
+    message: string = 'Please log in to use your wishlist.',
+  ): void {
     if (this.loginDialogOpen) return;
     this.loginDialogOpen = true;
-    this.notify('Please log in to use your wishlist.');
+    this.notify(message);
     const ref = this.dialog.open(LoginComponent, {
       panelClass: 'login-dialog-container',
       autoFocus: false,
@@ -1758,144 +2087,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   // =========================================================
 
   getCategoryIcon(categoryName: string): string {
-    if (!categoryName) return 'category';
-    const key = categoryName.toLowerCase();
-
-    if (
-      key.includes('real estate') ||
-      key.includes('property') ||
-      key.includes('construction')
-    )
-      return 'apartment';
-    if (
-      key.includes('home service') ||
-      key.includes('repair') ||
-      key.includes('maintenance') ||
-      key.includes('plumb') ||
-      key.includes('electric') ||
-      key.includes('carpenter')
-    )
-      return 'handyman';
-    if (
-      key.includes('education') ||
-      key.includes('school') ||
-      key.includes('college') ||
-      key.includes('coaching') ||
-      key.includes('tutor') ||
-      key.includes('class')
-    )
-      return 'school';
-    if (
-      key.includes('health') ||
-      key.includes('care') ||
-      key.includes('hospital') ||
-      key.includes('clinic') ||
-      key.includes('doctor') ||
-      key.includes('medical')
-    )
-      return 'health_and_safety';
-    if (
-      key.includes('automotive') ||
-      key.includes('car') ||
-      key.includes('vehicle') ||
-      key.includes('auto') ||
-      key.includes('bike') ||
-      key.includes('garage')
-    )
-      return 'directions_car';
-    if (
-      key.includes('electronic') ||
-      key.includes('gadget') ||
-      key.includes('mobile') ||
-      key.includes('computer') ||
-      key.includes('appliance')
-    )
-      return 'devices_other';
-    if (
-      key.includes('beauty') ||
-      key.includes('wellness') ||
-      key.includes('spa') ||
-      key.includes('salon') ||
-      key.includes('parlour') ||
-      key.includes('parlor')
-    )
-      return 'spa';
-    if (
-      key.includes('food') ||
-      key.includes('restaurant') ||
-      key.includes('cafe') ||
-      key.includes('bakery') ||
-      key.includes('catering') ||
-      key.includes('hotel')
-    )
-      return 'restaurant';
-    if (key.includes('music') || key.includes('dj') || key.includes('band'))
-      return 'music_note';
-    if (
-      key.includes('fitness') ||
-      key.includes('gym') ||
-      key.includes('yoga') ||
-      key.includes('sport')
-    )
-      return 'fitness_center';
-    if (
-      key.includes('photograph') ||
-      key.includes('photo') ||
-      key.includes('video') ||
-      key.includes('studio')
-    )
-      return 'photo_camera';
-    if (
-      key.includes('legal') ||
-      key.includes('law') ||
-      key.includes('advocate') ||
-      key.includes('court')
-    )
-      return 'gavel';
-    if (
-      key.includes('finance') ||
-      key.includes('account') ||
-      key.includes('insurance') ||
-      key.includes('bank') ||
-      key.includes('tax')
-    )
-      return 'account_balance';
-    if (
-      key.includes('software') ||
-      key.includes('it ') ||
-      key.includes('tech') ||
-      key.includes('web') ||
-      key.includes('app')
-    )
-      return 'computer';
-    if (key.includes('travel') || key.includes('tour') || key.includes('trip'))
-      return 'flight';
-    if (key.includes('security') || key.includes('guard')) return 'security';
-    if (key.includes('clean') || key.includes('housekeeping'))
-      return 'cleaning_services';
-    if (
-      key.includes('market') ||
-      key.includes('advertis') ||
-      key.includes('brand')
-    )
-      return 'campaign';
-    if (
-      key.includes('event') ||
-      key.includes('wedding') ||
-      key.includes('party')
-    )
-      return 'celebration';
-    if (key.includes('pet') || key.includes('vet') || key.includes('animal'))
-      return 'pets';
-    if (
-      key.includes('fashion') ||
-      key.includes('cloth') ||
-      key.includes('tailor') ||
-      key.includes('boutique')
-    )
-      return 'checkroom';
-
-    return 'category';
+    return businessCategoryIcon(categoryName);
   }
 
   private readonly categoryColorClasses: string[] = [
@@ -2074,7 +2266,7 @@ export class BusinessHomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   getRatingCount(minRating: number): number {
-    return this.businesses.filter((b: any) => (b.rating || 0) >= minRating)
+    return this.businesses.filter((b) => this.filterRating(b) >= minRating)
       .length;
   }
 

@@ -456,6 +456,19 @@
     </div>
   </section>
 
+  <app-explore-banner
+    *ngIf="!isSearching"
+    theme="ads"
+    heading="Explore Classified Ads by Category"
+    text="Buy, sell, rent or hire anything in your area."
+    [items]="adCategoryItems"
+  >
+    <a class="explore-btn" routerLink="/classified-ads">
+      Browse All Categories
+      <span class="material-icons-outlined">arrow_forward</span>
+    </a>
+  </app-explore-banner>
+
   <!-- Browse by Category Section -->
   <!-- <section class="section-wrapper categories-section" *ngIf="!isSearching">
     <div class="section-header">
@@ -734,6 +747,23 @@
     </div>
   </section>
 
+  <app-explore-banner
+    *ngIf="!isSearching"
+    theme="business"
+    heading="Explore Businesses by Category"
+    text="Find local businesses, services and professionals near you."
+    [items]="businessCategoryItems"
+  >
+    <button type="button" class="explore-btn" (click)="openBusinessLoginModal()">
+      List Your Business
+      <span class="material-icons-outlined">arrow_forward</span>
+    </button>
+    <a class="explore-btn filled" routerLink="/business">
+      Explore Businesses
+      <span class="material-icons-outlined">arrow_forward</span>
+    </a>
+  </app-explore-banner>
+
   <!-- Top Offers & Deals Section -->
   <!-- <section class="section-wrapper offers-section" *ngIf="!isSearching">
     <div class="section-header">
@@ -901,6 +931,18 @@
     </div>
   </section>
 
+  <app-explore-banner
+    *ngIf="!isSearching"
+    theme="news"
+    heading="Browse Business News"
+    text="Latest updates, trends and insights from the world of business."
+  >
+    <a class="explore-btn" routerLink="/news">
+      Browse All News
+      <span class="material-icons-outlined">arrow_forward</span>
+    </a>
+  </app-explore-banner>
+
   <!-- Business Events Section -->
   <section class="section-wrapper" *ngIf="!isSearching">
     <div class="section-header">
@@ -1027,6 +1069,18 @@
       </button>
     </div>
   </section>
+
+  <app-explore-banner
+    *ngIf="!isSearching"
+    theme="events"
+    heading="Browse Business Events"
+    text="Discover workshops, conferences, summits and networking events."
+  >
+    <a class="explore-btn" routerLink="/events">
+      Browse All Events
+      <span class="material-icons-outlined">arrow_forward</span>
+    </a>
+  </app-explore-banner>
 
   <!-- Trust Bar -->
   <div class="trust-bar">
