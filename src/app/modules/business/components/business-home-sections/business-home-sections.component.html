@@ -1,0 +1,205 @@
+<!-- List your business -->
+<section class="promo" aria-labelledby="bhs-list-title">
+  <img
+    class="promo-photo"
+    src="assets/business-home/list-your-business.webp"
+    alt="Business owner serving a customer at the counter"
+    width="760"
+    height="500"
+    loading="lazy"
+  />
+  <div class="promo-body">
+    <span class="pill">Grow Your Business</span>
+    <h2 id="bhs-list-title">List Your Business on <em>Claxified</em></h2>
+    <p>
+      Showcase your products and services, build trust with ratings and reviews,
+      and let more customers in your area reach you.
+    </p>
+    <div class="promo-actions">
+      <button type="button" class="btn-primary" (click)="listBusiness.emit()">
+        <span class="material-icons-outlined" aria-hidden="true">add</span>
+        List Your Business
+      </button>
+      <button type="button" class="link" (click)="viewPlans.emit()">
+        See Plans &amp; Pricing
+        <span class="material-icons-outlined" aria-hidden="true"
+          >arrow_forward</span
+        >
+      </button>
+    </div>
+  </div>
+  <ul class="benefits">
+    <li *ngFor="let b of listingBenefits">
+      <span class="tile {{ b.color }}"
+        ><span class="material-icons-outlined" aria-hidden="true">{{
+          b.icon
+        }}</span></span
+      >
+      <div>
+        <h3>{{ b.title }}</h3>
+        <p>{{ b.text }}</p>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<!-- Business types (informational only) -->
+<section aria-labelledby="bhs-types-title">
+  <h2 class="heading" id="bhs-types-title">Made for Every Type of Business</h2>
+  <ul class="types">
+    <li class="card type" *ngFor="let t of businessTypes">
+      <img [src]="t.image" alt="" width="640" height="280" loading="lazy" />
+      <div class="type-body">
+        <span class="tile {{ t.color }}"
+          ><span class="material-icons-outlined" aria-hidden="true">{{
+            t.icon
+          }}</span></span
+        >
+        <div>
+          <h3>{{ t.title }}</h3>
+          <p>{{ t.text }}</p>
+        </div>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<!-- Find, compare, connect -->
+<section class="promo find" aria-labelledby="bhs-find-title">
+  <img
+    class="promo-photo"
+    src="assets/business-home/find-connect.webp"
+    alt="Customer with a phone at a local shop"
+    width="640"
+    height="440"
+    loading="lazy"
+  />
+  <div class="promo-body">
+    <span class="pill">For Customers</span>
+    <h2 id="bhs-find-title">
+      Find, Compare &amp; Connect with Businesses Near You
+    </h2>
+    <p>
+      Explore local businesses, see what they offer and contact the one that
+      suits you.
+    </p>
+  </div>
+  <ul class="steps">
+    <li class="card" *ngFor="let s of userSteps">
+      <span class="tile {{ s.color }}"
+        ><span class="material-icons-outlined" aria-hidden="true">{{
+          s.icon
+        }}</span></span
+      >
+      <h3>{{ s.title }}</h3>
+      <p>{{ s.text }}</p>
+    </li>
+  </ul>
+</section>
+
+<!-- Cities -->
+<section
+  #citySection
+  aria-labelledby="bhs-city-title"
+  [hidden]="
+    citiesState === 'failed' || (citiesState === 'ready' && !cities.length)
+  "
+>
+  <div class="heading-row">
+    <h2 class="heading" id="bhs-city-title">Explore Businesses by City</h2>
+    <button
+      type="button"
+      class="link"
+      *ngIf="cities.length > cityLimit"
+      [attr.aria-expanded]="showAllCities"
+      (click)="showAllCities = !showAllCities"
+    >
+      {{ showAllCities ? "Show fewer cities" : "View all cities" }}
+    </button>
+  </div>
+  <ul class="cities">
+    <ng-container *ngIf="citiesState === 'loading'">
+      <li class="card city skeleton" *ngFor="let i of [1, 2, 3, 4, 5, 6]"></li>
+    </ng-container>
+    <li *ngFor="let c of visibleCities">
+      <a class="card city" [routerLink]="c.link">
+        <img
+          *ngIf="c.image; else skyline"
+          [src]="c.image"
+          alt=""
+          width="200"
+          height="160"
+          loading="lazy"
+        />
+        <ng-template #skyline>
+          <svg class="skyline" viewBox="0 0 100 80" aria-hidden="true">
+            <rect width="100" height="80" fill="#ece5ff" />
+            <circle cx="74" cy="20" r="9" fill="#ffd9a8" />
+            <path
+              fill="#c3b2f5"
+              d="M0 80V46h14V34h14v20h10V26h16v24h12V38h16v16h18v26z"
+            />
+            <path
+              fill="#7c5ce0"
+              d="M6 80V58h16V48h12v16h12V42l9-8 9 8v20h10V52h14v28z"
+            />
+          </svg>
+        </ng-template>
+        <span>
+          <strong>{{ c.name }}</strong>
+          <small>{{ c.count }} {{ c.count === 1 ? "Business" : "Businesses" }}</small>
+        </span>
+      </a>
+    </li>
+  </ul>
+</section>
+
+<!-- Why Claxified + FAQ -->
+<div class="why-faq">
+  <section aria-labelledby="bhs-why-title">
+    <h2 class="heading" id="bhs-why-title">Why Choose Claxified?</h2>
+    <ul class="reasons">
+      <li class="card" *ngFor="let r of reasons">
+        <span class="tile {{ r.color }}">
+          <img
+            *ngIf="r.icon === 'google'; else icon"
+            src="assets/google-g.svg"
+            alt=""
+            width="24"
+            height="24"
+          />
+          <ng-template #icon
+            ><span class="material-icons-outlined" aria-hidden="true">{{
+              r.icon
+            }}</span></ng-template
+          >
+        </span>
+        <h3>{{ r.title }}</h3>
+        <p>{{ r.text }}</p>
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="bhs-faq-title">
+    <h2 class="heading" id="bhs-faq-title">Frequently Asked Questions</h2>
+    <div class="faqs">
+      <details *ngFor="let f of faqs">
+        <summary>
+          {{ f.question }}
+          <span class="material-icons-outlined" aria-hidden="true">add</span>
+        </summary>
+        <p>
+          {{ f.answer }}
+          <button
+            type="button"
+            class="link"
+            *ngIf="f.plans"
+            (click)="viewPlans.emit()"
+          >
+            See Plans &amp; Pricing
+          </button>
+        </p>
+      </details>
+    </div>
+  </section>
+</div>

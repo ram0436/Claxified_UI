@@ -36,7 +36,11 @@ describe('BusinessSearchUrlService', () => {
     business = jasmine.createSpyObj<BusinessService>('BusinessService', [
       'getBusinessCategories',
       'getBusinessSubCategories',
+      'getBusinessCityCounts',
     ]);
+    business.getBusinessCityCounts.and.returnValue(
+      of([{ city: 'North West Delhi', count: 1 }]),
+    );
     business.getBusinessCategories.and.returnValue(of(CATEGORIES) as any);
     business.getBusinessSubCategories.and.callFake((id: number) =>
       of(id === 12 ? HEALTHCARE_SUBS : []) as any,
@@ -52,6 +56,15 @@ describe('BusinessSearchUrlService', () => {
       ],
     });
     service = TestBed.inject(BusinessSearchUrlService);
+  });
+
+  it('a city known only from business addresses: browsing yes, text search no', () => {
+    const browse = resolve('north-west-delhi');
+    expect(browse.location?.cityName).toBe('North West Delhi');
+    expect(browse.unresolved).toEqual([]);
+    const search = resolve('north-west-delhi', { q: 'plumber' });
+    expect(search.location).toBeNull();
+    expect(search.unresolved).toEqual(['north-west-delhi']);
   });
 
   function resolve(path: string, query: Record<string, string> = {}): ResolvedBusinessSearch {

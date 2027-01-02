@@ -43,6 +43,7 @@ import { AddBusinessOfferComponent } from './components/add-business-offer/add-b
 import { AddBusinessReviewComponent } from './components/add-business-review/add-business-review.component';
 import { BusinessAttributeMappingComponent } from './components/business-attribute-mapping/business-attribute-mapping.component';
 import { BusinessHomeComponent } from './components/business-home/business-home.component';
+import { BusinessHomeSectionsComponent } from './components/business-home-sections/business-home-sections.component';
 import { HeaderComponent } from 'src/app/shared/component/header/header.component';
 import { AddBusinessOfferingComponent } from './components/add-business-offering/add-business-offering.component';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -84,6 +85,7 @@ import { SearchableSelectComponent } from 'src/app/shared/component/searchable-s
     AddBusinessReviewComponent,
     BusinessAttributeMappingComponent,
     BusinessHomeComponent,
+    BusinessHomeSectionsComponent,
     AddBusinessOfferingComponent,
     BusinessOfferingQuickviewComponent,
     BusinessOfferingDetailComponent,

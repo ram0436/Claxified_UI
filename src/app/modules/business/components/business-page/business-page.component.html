@@ -1,48 +1,126 @@
-<div class="page-container" *ngIf="pageData; else notFound">
-  <!-- ================= TITLE ================= -->
-  <h1 class="page-title">
-    {{ pageData.title }}
-  </h1>
-
-  <!-- ================= PARAGRAPHS ================= -->
-  <div class="page-paragraphs">
-    <p *ngFor="let para of pageData.paragraphs">
-      {{ para }}
+<article class="page" *ngIf="state === 'ready' && page as p">
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <p class="eyebrow">
+      {{ sectionTitle }}
+      <span class="soon" *ngIf="p.comingSoon">Coming soon</span>
     </p>
+    <h1>{{ p.heading }}</h1>
+    <p class="summary">{{ p.summary }}</p>
+    <ng-container *ngTemplateOutlet="ctaButton"></ng-container>
+  </header>
+
+  <p class="notice" *ngIf="p.notice">
+    <span class="material-icons-outlined" aria-hidden="true">info</span>
+    {{ p.notice }}
+  </p>
+
+  <!-- ================= INTRO ================= -->
+  <section class="intro" *ngIf="p.intro" aria-labelledby="bp-intro">
+    <h2 id="bp-intro">Overview</h2>
+    <p>{{ p.intro }}</p>
+  </section>
+
+  <!-- ================= FEATURES ================= -->
+  <section *ngIf="p.features.length" aria-labelledby="bp-features">
+    <h2 id="bp-features">
+      {{
+        p.featuresTitle || (p.comingSoon ? "Planned features" : "Key features")
+      }}
+    </h2>
+    <ul class="features">
+      <li *ngFor="let f of p.features">
+        <span class="material-icons-outlined" aria-hidden="true"
+          >check_circle</span
+        >
+        {{ f }}
+      </li>
+    </ul>
+  </section>
+
+  <!-- ================= STEPS + BENEFITS ================= -->
+  <div class="columns" *ngIf="p.steps.length || p.benefits.length">
+    <section *ngIf="p.steps.length" aria-labelledby="bp-steps">
+      <h2 id="bp-steps">
+        {{
+          p.stepsTitle ||
+            (p.comingSoon ? "How it is expected to work" : "How it works")
+        }}
+      </h2>
+      <ol class="steps">
+        <li *ngFor="let s of p.steps">{{ s }}</li>
+      </ol>
+    </section>
+
+    <section *ngIf="p.benefits.length" aria-labelledby="bp-benefits">
+      <h2 id="bp-benefits">{{ p.benefitsTitle || (p.comingSoon ? "How it will help" : "Why it helps") }}</h2>
+      <ul class="benefits">
+        <li *ngFor="let b of p.benefits">{{ b }}</li>
+      </ul>
+    </section>
   </div>
 
-  <!-- ================= SECTIONS ================= -->
-  <div class="page-sections">
-    <div
-      class="section-card"
-      *ngFor="let section of pageData.sections"
-      [ngClass]="section.type"
-    >
-      <!-- Section Heading -->
-      <h3>
-        {{ section.heading }}
-      </h3>
+  <section class="example" *ngIf="p.example" aria-labelledby="bp-example">
+    <h2 id="bp-example">Example</h2>
+    <p>{{ p.example }}</p>
+  </section>
 
-      <!-- Section Text -->
-      <p *ngIf="section.text">
-        {{ section.text }}
-      </p>
+  <!-- ================= FAQ ================= -->
+  <section *ngIf="p.faqs.length" aria-labelledby="bp-faq">
+    <h2 id="bp-faq">Frequently asked questions</h2>
+    <div class="faqs">
+      <details *ngFor="let f of p.faqs">
+        <summary>
+          {{ f.question }}
+          <span class="material-icons-outlined" aria-hidden="true">add</span>
+        </summary>
+        <p>{{ f.answer }}</p>
+      </details>
+    </div>
+  </section>
 
-      <!-- ================= BULLET LIST ================= -->
-      <ul *ngIf="section.list?.length" class="section-list">
-        <li *ngFor="let item of section.list">
-          {{ item }}
-        </li>
-      </ul>
-
-      <p *ngIf="section.footer">
-        {{ section.footer }}
+  <!-- ================= FINAL CTA ================= -->
+  <section class="final" aria-labelledby="bp-next">
+    <div>
+      <h2 id="bp-next">
+        {{ p.comingSoon ? "What you can do today" : "Next step" }}
+      </h2>
+      <p>
+        Questions? Email
+        <a href="mailto:hello@claxified.com">hello@claxified.com</a>
       </p>
     </div>
-  </div>
-</div>
+    <ng-container *ngTemplateOutlet="ctaButton"></ng-container>
+  </section>
 
-<!-- ================= 404 PAGE ================= -->
-<ng-template #notFound>
-  <app-not-found></app-not-found>
-</ng-template>
+  <!-- ================= RELATED ================= -->
+  <nav *ngIf="related.length" aria-labelledby="bp-related">
+    <h2 id="bp-related">More in {{ sectionTitle }}</h2>
+    <ul class="related">
+      <li *ngFor="let r of related">
+        <a [routerLink]="['/business/page', r.slug]">{{ r.label }}</a>
+      </li>
+    </ul>
+  </nav>
+
+  <ng-template #ctaButton>
+    <a class="cta" *ngIf="link" [routerLink]="link">{{ p.cta.label }}</a>
+    <a class="cta" *ngIf="mailto" [href]="mailto">{{ p.cta.label }}</a>
+    <button
+      type="button"
+      class="cta"
+      *ngIf="!link && !mailto"
+      (click)="runCta()"
+    >
+      {{ p.cta.label }}
+    </button>
+  </ng-template>
+</article>
+
+<p class="status" *ngIf="state === 'loading'" role="status">Loading…</p>
+
+<p class="status" *ngIf="state === 'failed'" role="alert">
+  We couldn't load this page. Check your connection and refresh the page.
+</p>
+
+<app-not-found *ngIf="state === 'missing'"></app-not-found>

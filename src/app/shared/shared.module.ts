@@ -24,6 +24,7 @@ import { GetHelpComponent } from "./component/get-help/get-help.component";
 import { ScrollSentinelDirective } from "./directive/scroll-sentinel.directive";
 import { LocationModule } from "./location/location.module";
 import { RecordUnavailableComponent } from "./component/record-unavailable/record-unavailable.component";
+import { ExploreBannerComponent } from "./component/explore-banner/explore-banner.component";
 
 @NgModule({
   declarations: [
@@ -34,6 +35,7 @@ import { RecordUnavailableComponent } from "./component/record-unavailable/recor
     VacancyOpeningComponent,
     GetHelpComponent,
     ScrollSentinelDirective,
+    ExploreBannerComponent,
   ],
   imports: [
     CommonModule,
@@ -61,6 +63,7 @@ import { RecordUnavailableComponent } from "./component/record-unavailable/recor
     FooterComponent,
     LocationsComponent,
     ScrollSentinelDirective,
+    ExploreBannerComponent,
     LocationModule,
     RecordUnavailableComponent,
   ],

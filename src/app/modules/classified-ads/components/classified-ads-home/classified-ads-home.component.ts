@@ -6,6 +6,7 @@ import { UserService } from 'src/app/modules/user/service/user.service';
 import { LoginComponent } from 'src/app/modules/user/component/login/login.component';
 import {
   CATEGORY_MAPPING,
+  CategoryId,
   getCategoryRoute,
   WishlistItem,
 } from '../../model/ads';
@@ -36,6 +37,36 @@ interface AdCategory {
   colorClass: string;
   route: string;
 }
+
+/** Large entry card above the ads; name and route come from the category. */
+interface SpotlightCategory {
+  name: string;
+  route: string;
+  text: string;
+  image: string;
+  theme: string;
+}
+
+const SPOTLIGHTS = [
+  {
+    id: CategoryId.Vehicles,
+    text: 'Find cars, bikes and more from sellers near you.',
+    image: 'assets/classified-home/vehicles.webp',
+    theme: 'spot-blue',
+  },
+  {
+    id: CategoryId.Properties,
+    text: 'Homes, plots and commercial spaces to buy or rent.',
+    image: 'assets/classified-home/properties.webp',
+    theme: 'spot-amber',
+  },
+  {
+    id: CategoryId.Jobs,
+    text: 'Find your next opportunity close to home.',
+    image: 'assets/classified-home/jobs.webp',
+    theme: 'spot-violet',
+  },
+];
 
 interface ClassifiedAd {
   id: string; // tableRefGuid
@@ -101,6 +132,7 @@ export class ClassifiedAdsHomeComponent implements OnInit {
   dialogRef: MatDialogRef<any> | null = null;
 
   browseCategories: AdCategory[] = [];
+  spotlightCategories: SpotlightCategory[] = [];
   mappedAds: ClassifiedAd[] = [];
 
   private readonly ADS_PER_LOAD = 30;
@@ -393,6 +425,12 @@ export class ClassifiedAdsHomeComponent implements OnInit {
             route:
               this.categoryRouteMap[name] || getCategoryRoute(c.id) || name,
           } as AdCategory;
+        });
+        this.spotlightCategories = SPOTLIGHTS.flatMap(({ id, ...card }) => {
+          const category = this.browseCategories.find((c) => c.id === id);
+          return category
+            ? [{ ...card, name: category.name, route: category.route }]
+            : [];
         });
         this.categoriesLoading = false;
         this.updateCategoryCounts();

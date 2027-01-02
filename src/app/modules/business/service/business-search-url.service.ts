@@ -27,7 +27,8 @@ export interface ResolvedBusinessSearch {
 }
 
 interface CityRef {
-  cityId: number;
+  /** Null for a city known only from business addresses. */
+  cityId: number | null;
   cityName: string;
 }
 
@@ -134,7 +135,13 @@ export class BusinessSearchUrlService {
     }
 
     const [citySlug, ...rest] = parsed.segments;
-    return forkJoin([this.resolveCity(citySlug), this.getCategories()]).pipe(
+    const city$ = this.resolveCity(citySlug).pipe(
+      // Business/search needs a cityId, so this applies to browsing only.
+      switchMap((city) =>
+        city || parsed.query ? of(city) : this.cityFromBusinesses(citySlug),
+      ),
+    );
+    return forkJoin([city$, this.getCategories()]).pipe(
       switchMap(([city, categories]) => {
         if (!city) {
           return of({ ...base, unresolved: [...parsed.segments] });
@@ -231,6 +238,20 @@ export class BusinessSearchUrlService {
       tap((city) => {
         if (city) this.cities.set(slug, city);
       }),
+    );
+  }
+
+  /**
+   * Some businesses carry a city name the location list does not have (e.g.
+   * "North West Delhi"). The directory is matched by name, so the name is enough.
+   */
+  private cityFromBusinesses(slug: string): Observable<CityRef | null> {
+    return this.businessService.getBusinessCityCounts().pipe(
+      map((rows) => {
+        const row = rows.find((r) => toSearchSlug(r.city) === slug);
+        return row ? { cityId: null, cityName: row.city } : null;
+      }),
+      catchError(() => of(null)),
     );
   }
 

@@ -15,11 +15,10 @@
 .hero-section {
   position: relative;
   overflow: hidden;
-  padding: 56px 24px;
+  padding: 28px 24px;
   margin: 24px 0 0;
   border-radius: 24px;
   background: linear-gradient(120deg, #efe9fc 0%, #f6ecf6 45%, #ffffff 100%);
-  min-height: var(--hero-height);
 }
 
 .hero-glow {
@@ -224,7 +223,7 @@
 }
 
 .hero-illustration {
-  width: 260px;
+  width: 220px;
   flex-shrink: 0;
 }
 
@@ -1079,7 +1078,7 @@
   }
 
   .hero-section {
-    padding: 32px 16px;
+    padding: 24px 16px;
     margin-top: 16px;
     border-radius: 18px;
   }
@@ -1155,7 +1154,7 @@
   }
 
   .hero-section {
-    padding: 28px 14px;
+    padding: 20px 14px;
   }
 
   .hero-title {
@@ -2373,4 +2372,57 @@ a.event-card {
 .news-category .material-icons-outlined,
 .event-category .material-icons-outlined {
   font-size: 14px;
+}
+
+/* =========================================================
+   EXPLORE BANNER BUTTONS
+   ========================================================= */
+
+.explore-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border: 1px solid #d93a4a;
+  border-radius: 50px;
+  background: #fff;
+  color: #c92f40;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.explore-btn:hover {
+  background: #fff1f2;
+}
+
+.explore-btn.filled {
+  background: #d23546;
+  color: #fff;
+}
+
+.explore-btn.filled:hover {
+  background: #b92a3a;
+}
+
+.explore-btn:focus-visible {
+  outline: 2px solid #1c1533;
+  outline-offset: 2px;
+}
+
+.explore-btn .material-icons-outlined {
+  font-size: 16px;
+}
+
+@media (max-width: 480px) {
+  .explore-btn {
+    flex: 1;
+    padding: 9px 8px;
+    font-size: 12.5px;
+  }
 }

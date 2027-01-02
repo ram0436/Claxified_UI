@@ -333,6 +333,12 @@ export interface BusinessDirectoryItem {
   googlePlace?: BusinessGooglePlaceDto | null;
 }
 
+/** A city with the number of businesses listed in it. */
+export interface BusinessCityCount {
+  city: string;
+  count: number;
+}
+
 export class BusinessProductAttribute {
   id: number = 0;
   businessProductId: number = 0;

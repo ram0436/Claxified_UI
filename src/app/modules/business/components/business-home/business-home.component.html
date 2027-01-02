@@ -1,16 +1,14 @@
 <div class="business-page-wrapper">
   <!-- Hero Section -->
-  <section class="business-hero">
-    <div class="business-hero-overlay"></div>
-
-    <div class="business-hero-inner">
-      <div class="business-hero-text">
-        <h1 class="business-hero-title">
-          Discover <span class="hero-accent">Local Businesses</span>
+  <section class="biz-hero">
+      <div class="biz-hero-text">
+        <h1 class="biz-hero-title">
+          Discover Local Businesses,
+          <span>Manufacturers &amp; Service Providers</span>
         </h1>
-        <p class="business-hero-subtitle">
-          Find verified businesses, services, products and great offers near
-          you.
+        <p class="biz-hero-subtitle">
+          Find businesses near you, explore their products and services, and
+          connect with them directly.
         </p>
 
         <!-- Search Bar -->
@@ -51,26 +49,59 @@
             {{ searchHint }}
           </p>
         </div>
+
+        <ul class="biz-hero-points">
+          <li>
+            <span class="material-icons-outlined" aria-hidden="true">storefront</span>
+            All kinds of businesses
+          </li>
+          <li>
+            <img src="assets/google-g.svg" alt="" width="18" height="18" />
+            Google Ratings
+          </li>
+          <li>
+            <span class="material-icons-outlined" aria-hidden="true">inventory_2</span>
+            Products &amp; Services
+          </li>
+          <li>
+            <span class="material-icons-outlined" aria-hidden="true">call</span>
+            Direct Contact
+          </li>
+        </ul>
       </div>
-    </div>
+
+      <div class="biz-hero-collage">
+        <div *ngFor="let image of heroImages">
+          <img
+            [src]="image.src"
+            [alt]="image.alt"
+            width="520"
+            height="320"
+          />
+        </div>
+      </div>
   </section>
 
-  <!-- Popular Business Categories (tab style) -->
-  <section class="section-wrapper">
+  <!-- Business categories (tab style) -->
+  <section class="section-wrapper categories-section">
     <div class="section-header">
-      <h2 class="section-title">Popular Business Categories</h2>
-      <a
-        routerLink="/categories"
+      <h2 class="section-title">Explore Business Categories</h2>
+      <button
+        type="button"
         class="view-all-link"
+        [attr.aria-expanded]="categoriesExpanded"
+        (click)="toggleCategoriesExpanded()"
         *ngIf="
           !categoriesLoading &&
           !categoriesError &&
           businessCategories.length > 0
         "
       >
-        View all categories
-        <span class="material-icons-outlined">arrow_forward</span>
-      </a>
+        {{ categoriesExpanded ? "Show fewer categories" : "View all categories" }}
+        <span class="material-icons-outlined" aria-hidden="true">{{
+          categoriesExpanded ? "expand_less" : "expand_more"
+        }}</span>
+      </button>
     </div>
 
     <div class="state-block" *ngIf="categoriesLoading">
@@ -100,6 +131,7 @@
 
     <div
       class="category-row-wrapper"
+      [class.expanded]="categoriesExpanded"
       *ngIf="
         !categoriesLoading && !categoriesError && businessCategories.length > 0
       "
@@ -113,10 +145,12 @@
       </button>
 
       <div class="category-row" #categoryScroll>
-        <div
+        <button
+          type="button"
           class="category-tab"
           *ngFor="let category of businessCategories"
           [class.active]="selectedCategoryId === category.id"
+          [attr.aria-pressed]="selectedCategoryId === category.id"
           (click)="selectCategoryTab(category)"
         >
           <div
@@ -127,8 +161,8 @@
               getCategoryIcon(category.name)
             }}</span>
           </div>
-          <h4>{{ category.name }}</h4>
-        </div>
+          <span class="category-tab-name">{{ category.name }}</span>
+        </button>
       </div>
 
       <button
@@ -169,8 +203,58 @@
     </div>
   </section>
 
-  <!-- Businesses Near You -->
-  <section class="section-wrapper" id="businesses-section">
+  <!-- Featured businesses (homepage) -->
+  <section
+    class="section-wrapper"
+    id="businesses-section"
+    *ngIf="!isListingView"
+  >
+    <div class="section-header">
+      <h2 class="section-title">Featured Businesses</h2>
+      <button
+        type="button"
+        class="view-all-link"
+        *ngIf="!businessesLoading && !businessesError"
+        (click)="viewAllBusinesses()"
+      >
+        View all businesses
+        <span class="material-icons-outlined" aria-hidden="true"
+          >arrow_forward</span
+        >
+      </button>
+    </div>
+
+    <div class="state-block" *ngIf="businessesLoading">
+      <div class="spinner"></div>
+      <p>Loading businesses…</p>
+    </div>
+
+    <div class="state-block" *ngIf="!businessesLoading && businessesError">
+      <span class="material-icons-outlined state-icon">wifi_off</span>
+      <p>We couldn't load the businesses right now.</p>
+      <button class="retry-button" (click)="loadBusinesses(true)">
+        Try Again
+      </button>
+    </div>
+
+    <div
+      class="business-grid featured-grid"
+      *ngIf="!businessesLoading && !businessesError"
+    >
+      <ng-container
+        *ngFor="let business of featuredBusinesses; trackBy: trackByBusinessId"
+        [ngTemplateOutlet]="businessCard"
+        [ngTemplateOutletContext]="{ $implicit: business }"
+      ></ng-container>
+    </div>
+  </section>
+
+  <!-- All businesses / search results -->
+  <section class="section-wrapper" id="businesses-section" *ngIf="isListingView">
+    <button type="button" class="back-home-link" (click)="backToHome()">
+      <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+      Business home
+    </button>
     <div class="section-header">
       <div class="section-title-group" *ngIf="!isSearchMode">
         <!-- <h2 class="section-title">Businesses Near You</h2> -->
@@ -205,19 +289,17 @@
           isSearchMode ? !searchError : !businessesLoading && !businessesError
         "
       >
-        <!--
-          Filter UI hidden for now (users search instead of filtering); kept for
-          possible future use.
+
         <button
           type="button"
           class="mobile-filter-btn"
+          *ngIf="!isSearchMode"
           (click)="openMobileFilters()"
         >
           <span class="material-icons-outlined">tune</span>
           Filters
           <span class="mobile-filter-dot" *ngIf="hasActiveFilters()"></span>
         </button>
-        -->
 
         <div class="sort-control">
           <label for="sortBySelect">Sort by</label>
@@ -284,119 +366,128 @@
       class="businesses-layout"
       *ngIf="isSearchMode || (!businessesLoading && !businessesError)"
     >
-      <!--
-        Filters sidebar (category / business type / seller type) and its mobile
-        drawer are hidden for now: users rarely used them, so the search box is
-        the primary way to find businesses. Implementation kept for possible
-        future use; the component logic (filter state, reload, reset) is intact.
-      [ Filters sidebar ]
-      [ Mobile backdrop ]
-      <div
-        class="filters-backdrop"
-        [class.show]="mobileFiltersOpen"
-        (click)="closeMobileFilters()"
-      ></div>
+      <!-- Filters sidebar (a bottom sheet on small screens) -->
+      <ng-container *ngIf="!isSearchMode">
+        <div
+          class="filters-backdrop"
+          [class.show]="mobileFiltersOpen"
+          (click)="closeMobileFilters()"
+        ></div>
 
-      [ Filters sidebar ]
-      <aside class="filters-sidebar" [class.mobile-open]="mobileFiltersOpen">
-        <div class="filters-head">
-          <span class="filter-heading">Filters</span>
-          <span
-            class="clear-filters"
-            *ngIf="hasActiveFilters()"
-            (click)="clearAllFilters()"
-            >Reset</span
-          >
+        <aside
+          class="filters-sidebar"
+          [class.mobile-open]="mobileFiltersOpen"
+          aria-label="Filter businesses"
+        >
+          <div class="filters-head">
+            <span class="filter-heading">Filter Businesses</span>
+            <button
+              type="button"
+              class="clear-filters"
+              *ngIf="hasActiveFilters()"
+              (click)="clearAllFilters()"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              class="filters-close"
+              aria-label="Close filters"
+              (click)="closeMobileFilters()"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="filter-group" role="group" aria-label="Category">
+            <h4 class="filter-group-title">Category</h4>
+            <ng-container *ngFor="let category of visibleCategoryFilters()">
+              <label class="filter-checkbox-row">
+                <span class="filter-checkbox-label">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedCategoryId === category.id"
+                    (change)="toggleCategoryFilter(category.id)"
+                  />
+                  {{ category.name }}
+                </span>
+              </label>
+              <div
+                class="filter-subcategories"
+                *ngIf="selectedCategoryId === category.id"
+                role="group"
+                aria-label="Subcategories"
+              >
+                <span class="subcategory-loading" *ngIf="subCategoriesLoading"
+                  >Loading subcategories…</span
+                >
+                <label
+                  class="filter-checkbox-row"
+                  *ngFor="let sub of subCategories; trackBy: trackBySubCategory"
+                >
+                  <span class="filter-checkbox-label">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedSubCategoryId === sub.id"
+                      (change)="selectSubCategory(sub)"
+                    />
+                    {{ sub.name }}
+                  </span>
+                </label>
+              </div>
+            </ng-container>
+            <button
+              type="button"
+              class="show-more-btn"
+              *ngIf="businessCategories.length > categoryDisplayLimit"
+              (click)="toggleShowAllCategories()"
+            >
+              {{ showAllCategories ? "Show Less" : "Show More" }}
+            </button>
+          </div>
+
+          <hr class="filter-separator" />
+
+          <div class="filter-group" role="group" aria-label="Rating">
+            <h4 class="filter-group-title">Rating</h4>
+            <label class="filter-checkbox-row" *ngFor="let r of ratingBuckets">
+              <span class="filter-checkbox-label">
+                <input
+                  type="checkbox"
+                  [checked]="selectedRatingMin === r.value"
+                  (change)="toggleRatingFilter(+r.value)"
+                />
+                <app-google-stars [rating]="+r.value"></app-google-stars>
+                {{ r.label }}
+              </span>
+            </label>
+          </div>
+
+          <hr class="filter-separator" />
+
+          <div class="filter-group" role="group" aria-label="Business Type">
+            <h4 class="filter-group-title">Business Type</h4>
+            <label class="filter-checkbox-row" *ngFor="let t of supplyFilters">
+              <span class="filter-checkbox-label">
+                <input
+                  type="checkbox"
+                  [checked]="selectedSupply === t.value"
+                  (change)="toggleSupplyFilter(t.value)"
+                />
+                {{ t.label }}
+              </span>
+            </label>
+          </div>
+
           <button
             type="button"
-            class="filters-close"
-            aria-label="Close filters"
+            class="filters-apply-btn"
             (click)="closeMobileFilters()"
           >
-            <span class="material-icons-outlined">close</span>
+            Show results
           </button>
-        </div>
-
-        [ Category (single-select) ]
-        <div class="filter-group">
-          <h4 class="filter-group-title">Category</h4>
-          <label
-            class="filter-checkbox-row"
-            *ngFor="let category of visibleCategoryFilters()"
-          >
-            <span class="filter-checkbox-label">
-              <input
-                type="checkbox"
-                [checked]="selectedCategoryId === category.id"
-                (change)="toggleCategoryFilter(category.id)"
-              />
-              {{ category.name }}
-            </span>
-            [ <span class="filter-checkbox-count">{{ category.count || 0 }}</span> ]
-          </label>
-          <button
-            class="show-more-btn"
-            *ngIf="businessCategories.length > categoryDisplayLimit"
-            (click)="toggleShowAllCategories()"
-          >
-            {{ showAllCategories ? "Show Less" : "Show More" }}
-          </button>
-        </div>
-
-        <hr class="filter-separator" />
-
-        [ Business Type (single-select) ]
-        <div class="filter-group" *ngIf="businessTypeOptions.length">
-          <h4 class="filter-group-title">Business Type</h4>
-          <label
-            class="filter-checkbox-row"
-            *ngFor="let opt of businessTypeOptions"
-          >
-            <span class="filter-checkbox-label">
-              <input
-                type="checkbox"
-                [checked]="selectedBusinessType === opt.value"
-                (change)="toggleBusinessTypeFilter(opt.value)"
-              />
-              {{ opt.value }}
-            </span>
-            [ <span class="filter-checkbox-count">{{ opt.count }}</span> ]
-          </label>
-        </div>
-
-        <hr class="filter-separator" />
-
-        [ Seller Type (single-select) ]
-        <div class="filter-group" *ngIf="sellerTypeOptions.length">
-          <h4 class="filter-group-title">Seller Type</h4>
-          <label
-            class="filter-checkbox-row"
-            *ngFor="let opt of sellerTypeOptions"
-          >
-            <span class="filter-checkbox-label">
-              <input
-                type="checkbox"
-                [checked]="selectedSellerType === opt.value"
-                (change)="toggleSellerTypeFilter(opt.value)"
-              />
-              {{ opt.value }}
-            </span>
-            [ <span class="filter-checkbox-count">{{ opt.count }}</span> ]
-          </label>
-        </div>
-        <button
-          type="button"
-          class="filters-apply-btn"
-          (click)="closeMobileFilters()"
-        >
-          {{
-            isSearchMode
-              ? "Show results"
-              : "Show " + totalBusinessCount + " results"
-          }}
-        </button>
-      </aside>
-      -->
+        </aside>
+      </ng-container>
 
       <!-- Results -->
       <div class="businesses-content">
@@ -673,7 +764,23 @@
 
         <div
           class="state-block"
-          *ngIf="filteredBusinesses.length === 0 && !businessesRefreshing"
+          *ngIf="
+            filteredBusinesses.length === 0 &&
+            !businessesRefreshing &&
+            stillLooking
+          "
+        >
+          <div class="spinner"></div>
+          <p>Looking for matching businesses…</p>
+        </div>
+
+        <div
+          class="state-block"
+          *ngIf="
+            filteredBusinesses.length === 0 &&
+            !businessesRefreshing &&
+            !stillLooking
+          "
         >
           <span class="material-icons-outlined state-icon">search_off</span>
           <p *ngIf="appliedQuery.trim()">
@@ -696,179 +803,21 @@
           [class.list-view]="viewMode === 'list'"
           *ngIf="filteredBusinesses.length > 0"
         >
-          <div
-            class="business-card"
+          <ng-container
             *ngFor="
               let business of filteredBusinesses;
               trackBy: trackByBusinessId
             "
-          >
-            <a
-              class="business-card-link"
-              [href]="getBusinessUrl(business) || null"
-              [attr.aria-label]="'Open ' + business.businessName"
-              (click)="onBusinessLinkClick($event, business)"
-            ></a>
-            <div class="business-card-image-wrapper">
-              <div class="img-frame" *ngIf="business.coverImageUrl">
-                <img
-                  class="img-frame__bg"
-                  [src]="business.coverImageUrl"
-                  alt=""
-                  aria-hidden="true"
-                  loading="lazy"
-                />
-                <img
-                  class="img-frame__main"
-                  [src]="business.coverImageUrl"
-                  [alt]="business.businessName"
-                  loading="lazy"
-                />
-              </div>
-              <div
-                class="business-card-image-placeholder"
-                *ngIf="!business.coverImageUrl"
-              >
-                <span class="material-icons-outlined">storefront</span>
-              </div>
-
-              <div
-                class="business-card-verified"
-                *ngIf="business.businessVerificationDto?.isBusinessVerified"
-              >
-                <span class="material-icons-outlined">verified</span>
-              </div>
-              <button
-                class="business-card-favorite"
-                [class.active]="isFavorite(business)"
-                (click)="toggleFavorite(business, $event)"
-                aria-label="Save business"
-              >
-                <span
-                  [ngClass]="
-                    isFavorite(business)
-                      ? 'material-icons'
-                      : 'material-icons-outlined'
-                  "
-                  >{{ isFavorite(business) ? "favorite" : "favorite_border" }}</span
-                >
-              </button>
-
-              <div class="business-card-image-overlay">
-                <div class="business-card-logo">
-                  <img
-                    *ngIf="business.logoUrl"
-                    [src]="business.logoUrl"
-                    [alt]="business.businessName"
-                  />
-                  <span
-                    *ngIf="!business.logoUrl"
-                    class="business-card-initials"
-                  >
-                    {{ getInitials(business.businessName) }}
-                  </span>
-                </div>
-
-                <div class="business-card-heading">
-                  <h3 class="business-name">
-                    {{ business.businessName || "Unnamed Business" }}
-                  </h3>
-                  <app-google-rating
-                    [place]="business.googlePlace"
-                  ></app-google-rating>
-                  <div class="business-rating">
-                    <ng-container *ngIf="getReviewCount(business) > 0">
-                      <span class="rating-stars">
-                        <span class="material-icons-outlined">star</span
-                        >{{ getRating(business) | number: "1.1-1" }}
-                      </span>
-                      <span class="rating-count"
-                        >({{ getReviewCount(business) }} review{{
-                          getReviewCount(business) === 1 ? "" : "s"
-                        }})</span
-                      >
-                      <span class="rating-divider">•</span>
-                    </ng-container>
-                    <span
-                      class="business-open-state"
-                      [class.closed]="!isOpenNow(business)"
-                    >
-                      <span class="open-dot"></span
-                      >{{ isOpenNow(business) ? "Open Now" : "Closed" }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="business-card-body">
-              <div class="business-tags">
-                <span
-                  class="business-tag"
-                  *ngFor="
-                    let tag of (business.businessSubCategory || []).slice(0, 2)
-                  "
-                >
-                  {{ tag }}
-                </span>
-                <span
-                  class="business-tag more"
-                  *ngIf="(business.businessSubCategory || []).length > 2"
-                >
-                  +{{ business.businessSubCategory.length - 2 }}
-                </span>
-              </div>
-              <p class="business-category">
-                {{ business.businessCategory || "Business" }}
-              </p>
-              <p class="business-desc">
-                {{ getBusinessDescription(business) }}
-              </p>
-
-              <div class="business-card-footer">
-                <a
-                  class="view-details-btn"
-                  [href]="getBusinessUrl(business) || null"
-                  (click)="
-                    onBusinessLinkClick($event, business);
-                    $event.stopPropagation()
-                  "
-                >
-                  View Profile
-                  <span class="material-icons-outlined">arrow_forward</span>
-                </a>
-
-                <a
-                  class="pill-btn pill-call"
-                  [href]="
-                    getBusinessPhone(business)
-                      ? 'tel:' + getBusinessPhone(business)
-                      : null
-                  "
-                  (click)="onCallClick($event, business)"
-                >
-                  <span class="material-icons-outlined">call</span> Call
-                </a>
-
-                <a
-                  class="pill-btn pill-whatsapp"
-                  [href]="getWhatsAppLink(business) || null"
-                  target="_blank"
-                  rel="noopener"
-                  (click)="onWhatsAppClick($event, business)"
-                >
-                  <span class="material-icons-outlined">chat</span> WhatsApp
-                </a>
-              </div>
-            </div>
-          </div>
+            [ngTemplateOutlet]="businessCard"
+            [ngTemplateOutletContext]="{ $implicit: business }"
+          ></ng-container>
         </div>
         </ng-container>
 
         <!-- Infinite scroll loading row -->
         <div
           class="infinite-loading-row"
-          [class.hidden]="!(isSearchMode ? isLoadingMoreSearch : isLoadingMore)"
+          [class.hidden]="!(isSearchMode ? isLoadingMoreSearch : isLoadingMore || (supplyPending > 0 && filteredBusinesses.length > 0))"
         >
           <div class="spinner small"></div>
           <p>Loading more businesses…</p>
@@ -883,7 +832,7 @@
                 !searchRefreshing &&
                 !searchLoading &&
                 searchResults.length > 0
-              : !hasMoreFromServer &&
+              : !stillLooking &&
                 !businessesRefreshing &&
                 filteredBusinesses.length > 0
           "
@@ -898,7 +847,10 @@
   </section>
 
   <!-- Offers & Deals from Local Businesses -->
-  <section class="section-wrapper offers-section">
+  <section
+    class="section-wrapper offers-section"
+    *ngIf="!isListingView && !businessesError && (offersError || offers.length > 0)"
+  >
     <div class="section-header">
       <h2 class="section-title">Offers & Deals from Local Businesses</h2>
       <a routerLink="/offers" class="view-all-link">
@@ -907,25 +859,12 @@
       </a>
     </div>
 
-    <div class="state-block" *ngIf="offersLoading">
-      <div class="spinner"></div>
-      <p>Loading offers…</p>
-    </div>
-
     <div class="state-block" *ngIf="!offersLoading && offersError">
       <span class="material-icons-outlined state-icon">wifi_off</span>
       <p>We couldn't load offers right now.</p>
       <button class="retry-button" (click)="loadBusinesses(true)">
         Try Again
       </button>
-    </div>
-
-    <div
-      class="state-block"
-      *ngIf="!offersLoading && !offersError && offers.length === 0"
-    >
-      <span class="material-icons-outlined state-icon">local_offer</span>
-      <p>No offers available right now.</p>
     </div>
 
     <div
@@ -957,129 +896,173 @@
     </div>
   </section>
 
-  <!-- Why List Your Business -->
-  <section class="section-wrapper why-list-section">
-    <div class="why-list-content">
-      <div class="why-list-left">
-        <h2 class="section-title">Why List Your Business on Claxified?</h2>
-        <div class="why-list-grid">
-          <div class="why-list-item">
-            <div class="why-icon c-purple">
-              <span class="material-icons-outlined">people</span>
-            </div>
-            <div>
-              <h4>Reach More Customers</h4>
-              <p>Get discovered by local buyers</p>
-            </div>
-          </div>
-          <div class="why-list-item">
-            <div class="why-icon c-indigo">
-              <span class="material-icons-outlined">verified</span>
-            </div>
-            <div>
-              <h4>Build Trust & Credibility</h4>
-              <p>Verified badge builds confidence</p>
-            </div>
-          </div>
-          <div class="why-list-item">
-            <div class="why-icon c-pink">
-              <span class="material-icons-outlined">trending_up</span>
-            </div>
-            <div>
-              <h4>Get More Leads</h4>
-              <p>Generate calls & inquiries</p>
-            </div>
-          </div>
-          <div class="why-list-item">
-            <div class="why-icon c-orange">
-              <span class="material-icons-outlined">rocket_launch</span>
-            </div>
-            <div>
-              <h4>Grow Your Business</h4>
-              <p>Expand your reach and sales</p>
-            </div>
-          </div>
-        </div>
-      </div>
+  <app-business-home-sections
+    *ngIf="!isListingView"
+    (listBusiness)="openBusinessLoginModal()"
+    (viewPlans)="openPlans()"
+  ></app-business-home-sections>
 
-      <div class="why-list-card">
-        <h3>Grow your business with Claxified</h3>
-        <p>
-          List your business in minutes and start getting noticed by thousands
-          of potential customers.
-        </p>
-        <button class="list-business-btn" (click)="openBusinessLoginModal()">
-          <span class="material-icons-outlined">add</span>
-          List Your Business
+  <!-- Business card, shared by Featured Businesses and the full listing -->
+  <ng-template #businessCard let-business>
+    <div class="business-card">
+      <a
+        class="business-card-link"
+        [href]="getBusinessUrl(business) || null"
+        [attr.aria-label]="'Open ' + business.businessName"
+        (click)="onBusinessLinkClick($event, business)"
+      ></a>
+      <div class="business-card-image-wrapper">
+        <div class="img-frame" *ngIf="business.coverImageUrl">
+          <img
+            class="img-frame__bg"
+            [src]="business.coverImageUrl"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+          />
+          <img
+            class="img-frame__main"
+            [src]="business.coverImageUrl"
+            [alt]="business.businessName"
+            loading="lazy"
+          />
+        </div>
+        <div
+          class="business-card-image-placeholder"
+          *ngIf="!business.coverImageUrl"
+        >
+          <span class="material-icons-outlined">storefront</span>
+        </div>
+
+        <div
+          class="business-card-verified"
+          *ngIf="business.businessVerificationDto?.isBusinessVerified"
+        >
+          <span class="material-icons-outlined">verified</span>
+        </div>
+        <button
+          class="business-card-favorite"
+          [class.active]="isFavorite(business)"
+          (click)="toggleFavorite(business, $event)"
+          aria-label="Save business"
+        >
+          <span
+            [ngClass]="
+              isFavorite(business)
+                ? 'material-icons'
+                : 'material-icons-outlined'
+            "
+            >{{ isFavorite(business) ? "favorite" : "favorite_border" }}</span
+          >
         </button>
-        <div class="why-list-card-illustration" aria-hidden="true">
-          <svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
-            <rect
-              x="30"
-              y="40"
-              width="100"
-              height="80"
-              rx="4"
-              fill="#ffffff"
-              stroke="#e4d9fb"
-              stroke-width="2"
+
+        <div class="business-card-image-overlay">
+          <div class="business-card-logo">
+            <img
+              *ngIf="business.logoUrl"
+              [src]="business.logoUrl"
+              [alt]="business.businessName"
             />
-            <path d="M24 40 L136 40 L124 16 Q80 6 36 16 Z" fill="#6C4CE0" />
-            <path d="M24 40 L136 40 L130 52 L30 52 Z" fill="#8B6CF1" />
-            <rect x="30" y="40" width="13" height="12" fill="#ffffff" />
-            <rect x="56" y="40" width="13" height="12" fill="#ffffff" />
-            <rect x="82" y="40" width="13" height="12" fill="#ffffff" />
-            <rect x="108" y="40" width="13" height="12" fill="#ffffff" />
-            <rect
-              x="70"
-              y="84"
-              width="20"
-              height="36"
-              rx="2"
-              fill="#FCEFE3"
-              stroke="#F0954B"
-              stroke-width="2"
-            />
-            <rect
-              x="42"
-              y="60"
-              width="18"
-              height="18"
-              rx="2"
-              fill="#EAF1FB"
-              stroke="#8B6CF1"
-              stroke-width="2"
-            />
-            <rect
-              x="100"
-              y="60"
-              width="18"
-              height="18"
-              rx="2"
-              fill="#EAF1FB"
-              stroke="#8B6CF1"
-              stroke-width="2"
-            />
-          </svg>
+            <span
+              *ngIf="!business.logoUrl"
+              class="business-card-initials"
+            >
+              {{ getInitials(business.businessName) }}
+            </span>
+          </div>
+
+          <div class="business-card-heading">
+            <h3 class="business-name">
+              {{ business.businessName || "Unnamed Business" }}
+            </h3>
+            <app-google-rating
+              [place]="business.googlePlace"
+            ></app-google-rating>
+            <div class="business-rating">
+              <ng-container *ngIf="getReviewCount(business) > 0">
+                <span class="rating-stars">
+                  <span class="material-icons-outlined">star</span
+                  >{{ getRating(business) | number: "1.1-1" }}
+                </span>
+                <span class="rating-count"
+                  >({{ getReviewCount(business) }} review{{
+                    getReviewCount(business) === 1 ? "" : "s"
+                  }})</span
+                >
+                <span class="rating-divider">•</span>
+              </ng-container>
+              <span
+                class="business-open-state"
+                [class.closed]="!isOpenNow(business)"
+              >
+                <span class="open-dot"></span
+                >{{ isOpenNow(business) ? "Open Now" : "Closed" }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="business-card-body">
+        <div class="business-tags">
+          <span
+            class="business-tag"
+            *ngFor="
+              let tag of (business.businessSubCategory || []).slice(0, 2)
+            "
+          >
+            {{ tag }}
+          </span>
+          <span
+            class="business-tag more"
+            *ngIf="(business.businessSubCategory || []).length > 2"
+          >
+            +{{ business.businessSubCategory.length - 2 }}
+          </span>
+        </div>
+        <p class="business-category">
+          {{ business.businessCategory || "Business" }}
+        </p>
+        <p class="business-desc">
+          {{ getBusinessDescription(business) }}
+        </p>
+
+        <div class="business-card-footer">
+          <a
+            class="view-details-btn"
+            [href]="getBusinessUrl(business) || null"
+            (click)="
+              onBusinessLinkClick($event, business);
+              $event.stopPropagation()
+            "
+          >
+            View Profile
+            <span class="material-icons-outlined">arrow_forward</span>
+          </a>
+
+          <a
+            class="pill-btn pill-call"
+            [href]="
+              getBusinessPhone(business)
+                ? 'tel:' + getBusinessPhone(business)
+                : null
+            "
+            (click)="onCallClick($event, business)"
+          >
+            <span class="material-icons-outlined">call</span> Call
+          </a>
+
+          <a
+            class="pill-btn pill-whatsapp"
+            [href]="getWhatsAppLink(business) || null"
+            target="_blank"
+            rel="noopener"
+            (click)="onWhatsAppClick($event, business)"
+          >
+            <span class="material-icons-outlined">chat</span> WhatsApp
+          </a>
         </div>
       </div>
     </div>
-  </section>
-
-  <div class="trust-bar">
-    <div class="trust-bar-inner">
-      <ng-container *ngFor="let item of trustItems; let last = last">
-        <div class="trust-item">
-          <div class="trust-icon" [ngClass]="item.colorClass">
-            <span class="material-icons-outlined">{{ item.icon }}</span>
-          </div>
-          <div class="trust-text">
-            <h4>{{ item.title }}</h4>
-            <p>{{ item.subtitle }}</p>
-          </div>
-        </div>
-        <div class="trust-divider" *ngIf="!last"></div>
-      </ng-container>
-    </div>
-  </div>
+  </ng-template>
 </div>

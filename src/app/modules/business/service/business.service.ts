@@ -25,6 +25,7 @@ import {
 } from '../utils/business-url.util';
 import { environment } from 'src/environments/environment';
 import {
+  BusinessCityCount,
   BusinessDirectoryItem,
   BusinessSearchQuery,
   BusinessSearchResult,
@@ -261,6 +262,35 @@ export class BusinessService {
           rememberListedRatings(res.items || []);
         }),
       );
+  }
+
+  private cityCounts$?: Observable<BusinessCityCount[]>;
+
+  /**
+   * Cities that have businesses, with how many, most first. No endpoint
+   * returns this, so it is counted over the whole directory, once per session.
+   */
+  getBusinessCityCounts(): Observable<BusinessCityCount[]> {
+    if (!this.cityCounts$) {
+      this.cityCounts$ = this.getBusinessList().pipe(
+        map((items) => {
+          const counts = new Map<string, number>();
+          items.forEach((b) => {
+            const city = (b.businessAddressDto?.city || '').trim();
+            if (city) counts.set(city, (counts.get(city) || 0) + 1);
+          });
+          return Array.from(counts, ([city, count]) => ({ city, count })).sort(
+            (a, b) => b.count - a.count || a.city.localeCompare(b.city),
+          );
+        }),
+        catchError((err) => {
+          this.cityCounts$ = undefined; // retried next time
+          return throwError(() => err);
+        }),
+        shareReplay(1),
+      );
+    }
+    return this.cityCounts$;
   }
 
   // ---------- Claim ----------
